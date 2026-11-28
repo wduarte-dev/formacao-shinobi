@@ -111,3 +111,176 @@ function chaseOutcome(ch,connected){
   BUS.emit('perseguiu',ch);
   return ch;
 }
+
+function rollInitiative(){ return prova?.chance?.initiative||1+Math.floor(battleRandom()*6); }   // Campo de Provas pode fixar a face
+const initiativeSide=face=>face%2===0?'p':'e';
+function* turnOrder(face){
+  const eligible=side=>byFormationCell(team(side).filter(u=>u.alive&&(!u.owner||u.summonedRound<round)));
+  const queues={p:eligible('p'),e:eligible('e')};
+  let side=initiativeSide(face);
+  while(queues.p.length||queues.e.length){
+    const queue=queues[side];
+    while(queue.length&&!queue[0].alive)queue.shift();
+    if(queue.length)yield queue.shift();
+    side=side==='p'?'e':'p';
+  }
+}
+// Resolve o início da rodada sem esperar a apresentação. Cada marca preserva a ordem visual dos eventos.
+function resolveInicioRodada(){
+  round++; hitsR={p:0,e:0}; recolheClones(); BUS.emit('rodada');
+  for(const side of ['p','e']){
+    const bonus=fieldA?.side===side?fieldA.fx.chakra||0:0;
+    chakra[side]=Math.min(CHAKRA_MAX,chakra[side]+chakraGain(round)+bonus);
+  }
+  mostraChakra();
+  const roteiro={round, inicio:marca(), passos:[]};
+  if(round>1){
+    for(const u of all())if(u.alive&&u.cd>0){ u.cd--; mostra(u); }
+    roteiro.recargas=marca();
+    if(fieldA&&--fieldA.rounds<=0){ const visual=fieldA.fx.visual; clearField(); roteiro.passos.push({tipo:'campo',visual,n:marca()}); }
+    for(const u of all()){
+      if(!u.alive)continue;
+      if(u.owner&&round>=u.expires){ vanishClone(u); roteiro.passos.push({tipo:'eventos',n:marca()}); continue; }
+      if(u.shR>0&&--u.shR===0){u.shield=0; mostra(u);}
+      if(u.power&&round>=u.power.end){u.power=null; mostra(u);}
+      if(u.sR>0&&--u.sR===0&&u.solto){
+        u.solto=false; roteiro.passos.push({tipo:'capuz',u,n:marca()});
+      }
+      if(u.dot){
+        const el=u.dot.el; curSide=u.side==='p'?'e':'p'; hurt(u,u.dot.dmg,'dot');
+        if(u.alive&&--u.dot.rounds<=0)u.dot=null; mostra(u);
+        roteiro.passos.push({tipo:'dot',u,el,n:marca()});
+      }
+    }
+  }
+  all().forEach(u=>{u.chaseUsed=false; u.comboUsed=false;});
+  roteiro.fim=marca();
+  return roteiro;
+}
+
+// Cada avanço roda no mesmo turno de JS até devolver um comando. A ação mantém a
+// fronteira de entrada existente: doSkill resolve o golpe e a tela toca seu roteiro
+// antes de procurar outro instantâneo ou iniciar a vez seguinte.
+function simulaAte(simulacao){ return simulacao.next(); }
+
+function* resolveReacoesCombo(){
+  for(let c=comboReady(); c; c=comboReady()){
+    yield {tipo:'pausa'};
+    if(result())return;
+    const combo=c.d.combo;
+    c.comboUsed=true;
+    yield {tipo:'acao',u:c,sk:combo.use?c.d[combo.use]:combo,isJ:false,combo};
+  }
+}
+function* resolveInstantaneos(opening){
+  yield* resolveReacoesCombo();
+  let cast;
+  do{
+    cast=false;
+    for(const u of all()){
+      yield {tipo:'pausa'};
+      if(result())return;
+      const j=selectedJutsu(u);
+      if(!j?.instant||!u.alive||u.cd>0||u.seal>0)continue;
+      if(!u.armedSkill){
+        const taxa=u.side==='p'?Number(autoP):foe.ai;
+        if(!opening||!taxa||!prepareJutsu(u,j,taxa))continue;
+      }
+      const sk=commitJutsu(u);
+      yield {tipo:'barra'};
+      yield {tipo:'acao',u,sk,isJ:true};
+      yield* resolveReacoesCombo();
+      cast=true;
+    }
+    opening=false;
+  }while(cast&&all().some(u=>u.armedSkill?.instant));
+}
+function* resolveVez(u){
+  if(u.owner){
+    yield {tipo:'acao',u,sk:u.d.normal,isJ:false};
+    u.stunned=false; mostra(u);
+    return;
+  }
+  if(u.sleep>0){
+    yield {tipo:'aviso',u,texto:'Dormindo...',log:'está dormindo e perde a ação'};
+    u.sleep--; mostra(u);
+    return;
+  }
+  const wasStun=u.stunned;
+  if(wasStun)yield {tipo:'aviso',u,texto:'sem perseguir',log:'está paralisado: age, mas não persegue'};
+  let sk=u.d.normal, isJ=false;
+  const j=selectedJutsu(u);
+  if(u.seal>0){
+    if(u.armedSkill&&!j.instant){ refundJutsu(u); mostra(u); }
+    yield {tipo:'aviso',u,texto:'Selado'};
+  }else if(!j.instant){
+    if(j.charge&&u.side==='e'){
+      u.chg=(u.chg||0)+1;
+      if(u.chg>=j.charge){ u.chg=0; sk=j; isJ=true; }
+      else yield {tipo:'aviso',u,texto:j.name+': '+(j.charge-u.chg)};
+      mostra(u);
+    }else if(u.armedSkill||((u.side==='e'||autoP)&&prepareJutsu(u,j,u.side==='p'?1:foe.ai))){
+      sk=commitJutsu(u); isJ=true;
+    }
+  }
+  if(!isJ&&u.d.strong&&battleRandom()<strongChance())sk=u.d.strong;
+  if(u.blind>0&&!isJ)yield {tipo:'aviso',u,texto:'Cego: sem básico',log:'está cego e não ataca'};
+  else yield {tipo:'acao',u,sk,isJ,vez:true};
+  if(u.alive){
+    if(u.seal>0)u.seal--;
+    if(u.blind>0)u.blind--;
+    mostra(u);
+    if(wasStun){ u.stunned=false; mostra(u); }
+  }
+  yield {tipo:'barra'};
+}
+function* resolveBatalha(){
+  let res=null, byTime=false, firstInitiative=1;
+  batalha: while(true){
+    yield {tipo:'rodada',roteiro:adianta(resolveInicioRodada)};
+    if((res=result()))break;
+    if(round===1)firstInitiative=rollInitiative();
+    const iniciativa=round%2===1?firstInitiative:(firstInitiative%2===0?1:2);
+    if(round===1)yield {tipo:'abertura',iniciativa};
+    yield {tipo:'ordem',unidades:[...U.p,...U.e].filter(u=>u.alive)};
+    yield* resolveInstantaneos(true);
+    if((res=result()))break;
+    for(const u of turnOrder(iniciativa)){
+      if(!u.alive)continue;
+      yield {tipo:'pausa'};
+      yield* resolveInstantaneos(false);
+      if((res=result()))break batalha;
+      if(!u.alive)continue;
+      if(!u.owner){
+        const j=availableJutsu(u);
+        if(!u.sleep&&!u.seal&&!j.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,j)){
+          yield {tipo:'janela',u};
+          // A tela mantém a janela de 1,1 s, em até 19 intervalos de 60 ms.
+          for(let passo=0;passo<19&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep;passo++){
+            yield {tipo:'esperaJanela'};
+            yield* resolveInstantaneos(false);
+          }
+          yield {tipo:'fimJanela',u};
+        }
+      }
+      if((res=result()))break batalha;
+      if(!u.alive)continue;
+      yield* resolveVez(u);
+      if((res=result()))break batalha;
+    }
+    yield* resolveInstantaneos(false);
+    if((res=result()))break;
+    if(round>=(prova?.rounds||20)){
+      const vida=side=>U[side].reduce((a,u)=>a+u.hp/u.max,0);
+      res=acad?'lose':vida('p')>vida('e')?'win':'lose';
+      byTime=!acad;
+      break;
+    }
+  }
+  if(fieldA){
+    const visual=fieldA.fx.visual;
+    adianta(()=>clearField());
+    yield {tipo:'fimCampo',visual,n:marca()};
+  }
+  return {res,byTime};
+}

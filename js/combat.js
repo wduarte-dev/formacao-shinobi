@@ -424,12 +424,7 @@ function randomFoes(u,main,n){ const rest=foes(u).filter(x=>x!==main), out=[main
   while(out.length<n&&rest.length)out.push(rest.splice(Math.floor(battleRandom()*rest.length),1)[0]);
   return out; }
 async function comboReactions(){
-  for(let c=comboReady(); c; c=comboReady()){
-    await gate(); if(result())return;
-    const cc=c.d.combo; c.comboUsed=true;
-    sfx.chaseGo(); fl(c,`Combo ${cc.at}!`,'chasec');
-    await doSkill(c,cc.use?c.d[cc.use]:cc,false);
-  }
+  await tocaCombate(resolveReacoesCombo());
 }
 // no começo do combo já destaca TODOS que vão combar (estilo NO), não só quem começa; a lista vem do roteiro (comboPlan na regra)
 function comboShowList(u,t,pl){ if(!pl?.length)return;
@@ -693,28 +688,7 @@ function wants(u,j,rate){
   if(j.aura)return !u.power&&u.hp>u.max*.25&&battleRandom()<rate;
   return battleRandom()<rate;}
 async function castInstants(opening=false){
-  await comboReactions();
-  // O laço da luta é o único que executa jutsus: cliques durante uma ação aguardam a próxima janela.
-  let cast;
-  do{
-    cast=false;
-    for(const u of all()){
-      await gate();
-      if(result())return;
-      const j=selectedJutsu(u);
-      if(!j?.instant||!u.alive||u.cd>0||u.seal>0)continue;
-      if(!u.armedSkill){
-        const autoRate=u.side==='p'?Number(autoP):foe.ai;
-        if(!opening||!autoRate||!prepareJutsu(u,j,autoRate))continue;
-      }
-      const skill=commitJutsu(u);
-      drawJ();
-      await doSkill(u,skill,true);
-      await comboReactions();
-      cast=true;
-    }
-    opening=false;
-  }while(cast&&all().some(u=>u.armedSkill?.instant));
+  await tocaCombate(resolveInstantaneos(opening));
 }
 async function intro(){
   // cada ninja entra pela LATERAL da própria área (time da esquerda pelo alto à esquerda, o inimigo pelo alto à direita) e faz uma curva até a sua casa (desenho do dono):
@@ -731,101 +705,72 @@ async function intro(){
   await Promise.all(all().filter(u=>u.d.stationary).map(kazanSit));
   $('rd').textContent='Rodada 1'; ink('Rodada 1'); await sleep(700);
 }
-function rollInitiative(){ return prova?.chance?.initiative||1+Math.floor(battleRandom()*6); }   // Campo de Provas pode fixar a face
-const initiativeSide=face=>face%2===0?'p':'e';
-function* turnOrder(face){
-  const eligible=side=>byFormationCell(team(side).filter(u=>u.alive&&(!u.owner||u.summonedRound<round)));
-  const queues={p:eligible('p'),e:eligible('e')};
-  let side=initiativeSide(face);
-  while(queues.p.length||queues.e.length){
-    const queue=queues[side];
-    while(queue.length&&!queue[0].alive)queue.shift();
-    if(queue.length)yield queue.shift();
-    side=side==='p'?'e':'p';
+async function tocaInicioRodada(R){
+  $('rd').textContent='Rodada '+R.round; log('Rodada '+R.round,'r'); tocaAte(R.inicio);
+  if(R.round>1){
+    sfx.round(); sfx.chakra(); tocaAte(R.recargas);
+    for(const p of R.passos){
+      if(p.tipo==='campo'){
+        if(p.visual)await transitionField(p.visual,false,()=>tocaAte(p.n)); else tocaAte(p.n);
+      }else if(p.tipo==='capuz'){
+        tocaAte(p.n); log(`${nm(p.u)} recoloca o capuz`); await rehoodCine(p.u);
+      }else if(p.tipo==='dot'){
+        sfx.dot(p.el); tocaAte(p.n); spark(p.u,'#ef9a5b',5);
+      }else tocaAte(p.n);
+    }
+  }
+  tocaAte(R.fim); drawJ();
+}
+// O tocador entrega cada comando antes de pedir à regra a próxima decisão.
+async function tocaCombate(simulacao){
+  for(;;){
+    const passo=simulaAte(simulacao);
+    if(passo.done)return passo.value;
+    const cmd=passo.value;
+    switch(cmd.tipo){
+      case 'pausa': await gate(); break;
+      case 'rodada': await tocaInicioRodada(cmd.roteiro); break;
+      case 'abertura': {
+        const units=$('units');
+        units.classList.add('waiting-entry');
+        await showInitiative(cmd.iniciativa);
+        const entrada=intro();
+        units.classList.remove('waiting-entry');
+        await entrada;
+        ink('LUTAR!'); sfx.start(); await sleep(1000);
+        break;
+      }
+      case 'ordem':
+        for(const u of cmd.unidades)fl(u,String(formationCellNumber(u)),'ord');
+        break;
+      case 'janela':
+        cmd.u.el.classList.add('turn'); cmd.u.sk.classList.add('ready');
+        break;
+      case 'fimJanela':
+        cmd.u.sk.classList.remove('ready'); cmd.u.el.classList.remove('turn');
+        break;
+      case 'esperaJanela': await sleep(60); break;
+      case 'aviso':
+        fl(cmd.u,cmd.texto,'info2'); if(cmd.log)log(nm(cmd.u)+' '+cmd.log);
+        break;
+      case 'barra': drawJ(); break;
+      case 'acao':
+        if(cmd.combo){ sfx.chaseGo(); fl(cmd.u,`Combo ${cmd.combo.at}!`,'chasec'); }
+        if(cmd.vez){ cmd.u.el.classList.add('turn'); drawJ(); }
+        await doSkill(cmd.u,cmd.sk,cmd.isJ);
+        if(cmd.vez)cmd.u.el.classList.remove('turn');
+        break;
+      case 'fimCampo':
+        if(cmd.visual)await transitionField(cmd.visual,false,()=>tocaAte(cmd.n));
+        else tocaAte(cmd.n);
+        break;
+    }
   }
 }
 async function run(){
-  let res=null, byTime=false, firstInitiative=1; finDone=false;
+  let res, byTime; finDone=false;
   try{
-    outer: while(true){
-      round++; hitsR={p:0,e:0}; recolheClones(); $('rd').textContent='Rodada '+round; BUS.emit('rodada'); log('Rodada '+round,'r');
-      for(const side of ['p','e']){   // curva de chakra (regra.js): rodada 1 já ganha (+20), depois 20, 40, 40, 60…
-        const bonus=fieldA?.side===side?fieldA.fx.chakra||0:0;
-        chakra[side]=Math.min(CHAKRA_MAX,chakra[side]+chakraGain(round)+bonus);
-      }
-      mostraChakra();
-      if(round>1){
-        sfx.round(); sfx.chakra();
-        for(const u of all())if(u.alive&&u.cd>0){ u.cd--; mostra(u); }
-        if(fieldA&&--fieldA.rounds<=0)await dismissField();
-        for(const u of all()){ if(!u.alive)continue; if(u.owner&&round>=u.expires){vanishClone(u);continue;} if(u.shR>0&&--u.shR===0){u.shield=0; mostra(u);}
-          if(u.power&&round>=u.power.end){u.power=null; mostra(u);}
-          if(u.sR>0&&--u.sR===0&&u.solto){ u.solto=false; log(`${nm(u)} recoloca o capuz`); await rehoodCine(u); }
-          if(u.dot){sfx.dot(u.dot.el); curSide=u.side==='p'?'e':'p'; hurt(u,u.dot.dmg,'dot'); spark(u,'#ef9a5b',5); if(u.alive&&--u.dot.rounds<=0)u.dot=null; mostra(u);} }
-      }
-      all().forEach(u=>{ u.chaseUsed=false; u.comboUsed=false; });
-      drawJ();
-      if((res=result()))break;
-      if(round===1)firstInitiative=rollInitiative();
-      const initiative=round%2===1?firstInitiative:(firstInitiative%2===0?1:2);   // dado só na rodada 1; depois alterna quem começa
-      const opening=round===1, units=$('units');
-      if(opening)units.classList.add('waiting-entry');
-      if(opening)await showInitiative(initiative);
-      if(opening){
-        const entrance=intro();
-        units.classList.remove('waiting-entry');
-        await entrance;
-        ink('LUTAR!'); sfx.start(); await sleep(1000);
-      }
-      for(const u of [...U.p,...U.e])if(u.alive)fl(u,String(formationCellNumber(u)),'ord');
-      await castInstants(true);
-      if((res=result()))break;
-      for(const u of turnOrder(initiative)){
-        if(!u||!u.alive)continue;
-        await gate();
-        await castInstants();
-        if((res=result()))break outer;
-        if(!u.alive)continue;
-        if(u.owner){
-          await doSkill(u,u.d.normal,false); u.stunned=false; mostra(u);
-          if((res=result()))break outer;
-          continue;
-        }
-        let sk=u.d.normal,isJ=false;
-        const available=availableJutsu(u);
-        if(!u.sleep&&!u.seal&&!available.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,available)){   // o botão pulsa antes do golpe
-          u.el.classList.add('turn'); u.sk.classList.add('ready');
-          for(let w=0;w<1100&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep;w+=60){ await sleep(60); await castInstants(); }
-          u.sk.classList.remove('ready'); u.el.classList.remove('turn');
-        }
-        if((res=result()))break outer;
-        if(!u.alive)continue;
-        if(u.sleep>0){ fl(u,'Dormindo...','info2'); log(`${nm(u)} está dormindo e perde a ação`); u.sleep--; mostra(u); continue; }
-        const wasStun=u.stunned;   // paralisia bloqueia só a perseguição e passa depois da ação do ninja
-        if(wasStun){ fl(u,'sem perseguir','info2'); log(`${nm(u)} está paralisado: age, mas não persegue`); }
-        const j=selectedJutsu(u);
-        if(u.seal>0){
-          if(u.armedSkill&&!j.instant){ refundJutsu(u); mostra(u); }
-          fl(u,'Selado','info2');
-        }else if(!j.instant){
-          if(j.charge&&u.side==='e'){ u.chg=(u.chg||0)+1; if(u.chg>=j.charge){u.chg=0;sk=j;isJ=true;} else fl(u,`${j.name}: ${j.charge-u.chg}`,'info2'); mostra(u); }   // Selo Final do Mestre
-          else if(u.armedSkill||((u.side==='e'||autoP)&&prepareJutsu(u,j,u.side==='p'?1:foe.ai))){
-            sk=commitJutsu(u); isJ=true;
-          }
-        }
-        if(!isJ&&u.d.strong&&battleRandom()<strongChance())sk=u.d.strong;   // ação sem jutsu tem STRONG_CHANCE (30%) de virar o golpe Forte (o Campo de Provas pode mudar)
-        if(u.blind>0&&!isJ){ fl(u,'Cego: sem básico','info2'); log(`${nm(u)} está cego e não ataca`); }   // cegueira: só o jutsu sai
-        else{ u.el.classList.add('turn'); drawJ(); await doSkill(u,sk,isJ); u.el.classList.remove('turn'); }
-        if(u.alive){ if(u.seal>0)u.seal--; if(u.blind>0)u.blind--; mostra(u); }
-        if(wasStun&&u.alive){u.stunned=false; mostra(u);}
-        drawJ();
-        if((res=result()))break outer;
-      }
-      await castInstants();
-      if((res=result()))break;
-      if(round>=(prova?.rounds||20)){const s=t=>U[t].reduce((a,u)=>a+u.hp/u.max,0); res=acad?'lose':s('p')>s('e')?'win':'lose'; byTime=!acad; break;}
-    }
-    if(fieldA)await dismissField();
+    ({res,byTime}=await tocaCombate(resolveBatalha()));
     musStop(); await sleep(350);
     if(res==='win')for(const u of U.p)if(u.alive&&u.d.stationary)setAnim(u,'victory',0,true);
     $('flash').className='long'; sfx.end(); ink('FIM DO COMBATE',true); await sleep(1500);
