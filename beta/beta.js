@@ -23,7 +23,7 @@ const STEPS=[
   run:async()=>{ await intro(); }},
  {t:'Idle de luta',x:'Esse é o IDLE do Kaen: a postura de luta parada, em loop (48 quadros suaves). Fique de olho no balanço e no cachecol.',
   run:async()=>{ await wait(4200); }},
- {t:'Pulo (no lugar do dash)',x:'Esse é o PULO: o Kaen salta até o alvo (3 poses: agacha, no ar, aterrissa), deixando um ECHO sutil na ida, e VOLTA pulando pra trás (~250 ms, sem echo). O tamanho do sprite tem que ser igual ao das outras poses.',
+ {t:'Pulo (no lugar do dash)',x:'O Kaen salta até o alvo com a pose de luta, sobe um pouco e flexiona no pouso. Há ecos na ida e na volta. A volta dura cerca de 250 ms.',
   run:async()=>{ const k=K(), t=F(0); await dashTo(k,t); await wait(350); home(k); await wait(500); }},
  {t:'Corte Ardente (ataque básico)',x:'Esse é o ATAQUE BÁSICO, o Corte Ardente: dois cortes de espada, cada um com seu hit-stop e o tranco no alvo. Golpe sutil: sem câmera nem flash.',
   run:async()=>{ mark=F(0); await doSkill(K(),K().d.normal,false); await wait(500); }},

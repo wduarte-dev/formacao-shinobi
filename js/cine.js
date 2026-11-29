@@ -164,20 +164,76 @@ async function rehoodCine(u){ const p=cur(u), sz=u.d.size||1;
   if(u.vsolto)setForm(u,false); setAnim(u,'idle'); flashSoft(); fl(u,'capuz lacrado','shieldf'); await sleep(400);
   zoomOut(true); sceneOff(); await sleep(250); }
 function endCine(){ $('jtag').classList.remove('on'); }
-// echo do pulo (ida): cópias atrasadas do próprio quadro, sutis, só transform/opacity (modo leve: 1 cópia). Posições ao longo do caminho nos instantes em que o ninja passa por elas
-function hopEcho(u,dx,dy,ms){ const n=lite?1:2;
-  for(let k=1;k<=n;k++){ const f=k/(n+1), w=u.el.cloneNode(false), mv=u.mv.cloneNode(false), st=u.st.cloneNode(false); w.className=u.el.className.replace(/\b(hov|armed|tgt|cmb|ghost)\b/g,'')+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none';
-    mv.style.transition='none'; mv.style.transform=`translate(${dx*f}px,${dy*f}px)`; st.className='st'; st.appendChild(u.spr.cloneNode(true)); mv.appendChild(st); w.appendChild(mv); w.style.opacity='0';
-    battleAfter(()=>{ if(!u.el.isConnected)return; $('units').appendChild(w); w.animate([{opacity:.42},{opacity:0}],{duration:Math.max(120,ms*.9)/speed,easing:'ease-out',fill:'forwards'}); battleAfter(()=>w.remove(),ms/speed+60); },ms*f/speed); } }
-async function dashTo(u,t,keep){const a=pos(u), b=cur(t), dir=u.side==='p'?1:-1;
-  if(!keep&&an_of(u).hop)setAnim(u,'hop');   // sem pulo próprio (ainda), desliza no idle: walk/run foram removidos
-  if(!keep&&an_of(u).hop)hopEcho(u,b.x-dir*82*((u.d.size||1)+(t.d.size||1))/2-a.x,b.y-a.y+2,190); u.el.style.zIndex=60; const reach=82*((u.d.size||1)+(t.d.size||1))/2; u.mv.style.transform=`translate(${b.x-dir*reach-a.x}px,${b.y-a.y+2}px)`; await sleep(190);}
-// volta do golpe: quem tem pulo volta PULANDO pra trás (mesma pose do pulo, inclinado, ~1,3x o tempo da ida, sem echo); os demais deslizam em idle
-function home(u){ const moved=u.v?.alive&&!u.vs&&!u.d.stationary&&an_of(u).hop&&u.mv.style.transform&&!/^translate\(0(px)?,\s*0(px)?\)$/.test(u.mv.style.transform), dir=u.side==='p'?1:-1;
-  if(moved){ const ms=250; u.mv.style.transition=`transform ${ms/speed}ms cubic-bezier(.3,.7,.4,1)`; u.mv.style.transform=''; u.el.style.zIndex=u.z; setAnim(u,'hop',0,true);
-    u.st.animate([{rotate:'0deg'},{rotate:`${-dir*7}deg`,offset:.5},{rotate:'0deg'}],{duration:ms/speed,easing:'ease-in-out'});
-    battleAfter(()=>{ u.mv.style.transition=''; if(u.v?.alive&&!u.vs&&u.an==='hop')setAnim(u,'idle'); },ms/speed+20); return; }
-  u.mv.style.transform=''; u.el.style.zIndex=u.z; if(u.v?.alive&&!u.vs)setAnim(u,u.d.stationary&&u.v.stunned?'stun':'idle'); }
+const HOP_IDA=190, HOP_VOLTA=250, HOP_LIFT=10, HOP_SQUASH=.07;
+const hopTranslate=(x,y)=>`translate(${x}px,${y}px)`;
+function hopState(t){
+  const squash=HOP_SQUASH*Math.max(0,1-Math.min(t,1-t)/.12);
+  return {lift:HOP_LIFT*Math.sin(Math.PI*t),sx:1+squash*.6,sy:1-squash};
+}
+function hopAnimation(el,frames,duration){
+  const animation=el.animate(frames,{duration});
+  if(timeHeld){ animation.pause(); freezeAnimations.add(animation); }
+  return animation;
+}
+function hopEcho(u,from,to,duration,life){
+  for(const f of lite?[.5]:[1/3,2/3]){
+    battleAfter(()=>{
+      if(!u.el.isConnected)return;
+      const w=u.el.cloneNode(false), mv=u.mv.cloneNode(false), st=u.st.cloneNode(false);
+      const x=from.x+(to.x-from.x)*f, y=from.y+(to.y-from.y)*f;
+      w.className='u '+u.side+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none'; w.style.opacity='0';
+      mv.style.transition='none'; mv.style.transform=hopTranslate(x,y-hopState(f).lift);
+      st.className='st'; st.appendChild(u.spr.cloneNode(true));
+      mv.appendChild(st); w.appendChild(mv); $('units').appendChild(w);
+      hopAnimation(w,[{opacity:.42},{opacity:0}],life);
+      battleAfter(()=>w.remove(),life,()=>w.remove());
+    },duration*f);
+  }
+}
+// A reprodução chama este movimento no ponto do roteiro em que o ninja sai da casa.
+function tocaMovimento({u,to,ms}){
+  const matrix=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform);
+  const from={x:matrix.m41,y:matrix.m42}, duration=ms/speed;
+  u.hopMotion?.forEach(a=>a.cancel());
+  u.mv.style.transition='none';
+  u.mv.style.transform=to.x||to.y?hopTranslate(to.x,to.y):'';
+  setAnim(u,'idle',0);
+  if(Math.hypot(to.x-from.x,to.y-from.y)<1){ u.hopMotion=null; u.mv.style.transition=''; return; }
+  const move=hopAnimation(u.mv,[
+    {transform:hopTranslate(from.x,from.y),easing:'cubic-bezier(.333,.667,.667,1)'},
+    {transform:hopTranslate(to.x,to.y)}
+  ],duration);
+  const arc=hopAnimation(u.st,[0,.12,.25,.5,.75,.88,1].map(offset=>{
+    const {lift,sx,sy}=hopState(offset);
+    return {offset,transformOrigin:'0 0',transform:`translateY(${-lift}px) scale(${sx},${sy})`};
+  }),duration);
+  const motion=[move,arc]; u.hopMotion=motion;
+  hopEcho(u,from,to,duration,HOP_IDA*.9/speed);
+  const termina=()=>{
+    if(u.hopMotion!==motion)return;
+    motion.forEach(a=>a.cancel()); u.hopMotion=null; u.mv.style.transition='';
+  };
+  battleAfter(termina,duration,termina);
+}
+async function dashTo(u,t,keep){
+  const a=pos(u), b=cur(t), dir=u.side==='p'?1:-1;
+  const reach=82*((u.d.size||1)+(t.d.size||1))/2;
+  const to={x:b.x-dir*reach-a.x,y:b.y-a.y+2};
+  u.el.style.zIndex=60;
+  if(!keep&&!u.d.stationary)tocaMovimento({u,to,ms:HOP_IDA});
+  else u.mv.style.transform=hopTranslate(to.x,to.y);
+  await sleep(HOP_IDA);
+}
+function home(u){
+  u.el.style.zIndex=u.z;
+  const podePular=u.v?.alive&&!u.vs&&!u.d.stationary;
+  if(podePular&&u.mv.style.transform){
+    tocaMovimento({u,to:{x:0,y:0},ms:HOP_VOLTA});
+    return;
+  }
+  u.mv.style.transform='';
+  if(u.v?.alive&&!u.vs)setAnim(u,u.d.stationary&&u.v.stunned?'stun':'idle');
+}
 // frasco que se multiplica no ar (split): sobe até um ponto no meio do campo, estoura em vários e cada um cai num alvo
 async function shootSplit(u,ts){ const a=cur(u), d=u.side==='p'?1:-1, ax=ts.reduce((m,t)=>m+cur(t).x,0)/ts.length, m={x:(a.x+ax)/2, y:a.y-190};
   if(!fxShot(u,{x:m.x,y:m.y+66},220))flyDot(u,m,190); await sleep(220);
