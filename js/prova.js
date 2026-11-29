@@ -20,14 +20,19 @@ const provaMerge=(a,b)=>{ if(!b||typeof b!=='object'||Array.isArray(b))return b=
 const provaFoe=()=>({name:prova.name,lvl:prova.lvl,bg:prova.bg,mult:prova.mult,ai:prova.ai,team:prova.e.map(u=>[u.id,u.row,u.depth])});
 const strongChance=()=>prova?.chance?.strong??STRONG_CHANCE;
 const provaKey=u=>`${u.side}${u.owner?'c':''}${u.depth*3+u.row+1}:${u.id}`;
+function provaConfig(cfg={}){
+  prova=provaMerge(PROVA_BASE,cfg);
+  if(cfg.p)prova.p=cfg.p;
+  if(cfg.e)prova.e=cfg.e;
+}
 function provaStart(cfg={}){
-  prova=provaMerge(PROVA_BASE,cfg); if(cfg.p)prova.p=cfg.p; if(cfg.e)prova.e=cfg.e;   // times vêm inteiros, não mesclados
+  provaConfig(cfg);
   acad=null; startBattle();
 }
 function provaOff(){ prova=null; }
 // chamado por startBattle2 com U montado e antes do run(): aplica a config e zera o gravador
 function provaApply(){
-  battleRandom=seededRandom(prova.seed); autoP=!!prova.auto; speed=prova.speed; chakra={...prova.chakra};
+  battleRandom=seededRandom(prova.seed); autoP=!!prova.auto; chakra={...prova.chakra};
   for(const side of ['p','e'])prova[side].forEach((c,i)=>{ const u=U[side][i]; if(!u)return;
     if(c.patch)u.d=provaMerge(u.d,c.patch);
     if(c.mult){ u.max=Math.round(u.d.hp*c.mult); u.hp=u.max; u.atk=u.d.atk*c.mult; }
@@ -49,13 +54,13 @@ BUS.on('rodada',()=>provaEv('rodada',{ch:[chakra.p,chakra.e],u:provaSnap()}));
 function provaCopia(){ const out=all().filter(u=>JSON.stringify(u.v)!==JSON.stringify(vista(u))).map(provaKey);
   if(vChakra.p!==chakra.p||vChakra.e!==chakra.e)out.push('chakra'); return out; }
 // resumo + hash (FNV-1a 32 bits, duas passadas) do log de eventos
-function provaDigital(){
+function provaDigital(res=result()){
   const s=JSON.stringify(provaEvs); let h1=0x811c9dc5, h2=0x01000193;
   for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,0x01000193)>>>0; h2=Math.imul(h2^c,0x811c9dc5)>>>0; }
   const n=k=>provaEvs.filter(e=>e.k===k);
   const estados={}; n('estado').forEach(e=>estados[e.s]=(estados[e.s]||0)+1);
   const dmg=side=>n('dano').filter(e=>e.t[0]!==side&&e.cls!=='cost').reduce((a,e)=>a+e.d,0);
-  return {hash:h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0'), res:result(), rodadas:round, eventos:provaEvs.length,
+  return {hash:h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0'), res, rodadas:round, eventos:provaEvs.length,
     acoes:n('acao').length, jutsus:n('acao').filter(e=>e.j).length, fortes:n('acao').filter(e=>e.forte).length,
     perseguicoes:n('persegue').length, maiorCombo:maxCombo, estados, danoP:dmg('p'), danoE:dmg('e'),
     absorvido:n('dano').reduce((a,e)=>a+(e.esc>0?e.esc:0),0), dot:n('dano').filter(e=>e.cls==='dot').length,

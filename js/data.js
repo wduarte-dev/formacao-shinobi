@@ -152,10 +152,12 @@ function readSave(){
   catch(error){ console.warn('Falha ao ler o save local.',error); }
   return normalizeSave(saved,!!navigator.deviceMemory&&navigator.deviceMemory<=4);
 }
-({placed,unlocked,lite,own,dev,acadDone}=readSave());
 function save(){
   try{ localStorage.setItem('shinobi-save',JSON.stringify({schema:1,placed,unlocked,lite,own,dev,acadDone})); }
   catch(error){ console.warn('Falha ao gravar o save local.',error); }
 }
 
-document.body.classList.toggle('lite',lite);
+if(typeof document!=='undefined'){
+  ({placed,unlocked,lite,own,dev,acadDone}=readSave());
+  document.body.classList.toggle('lite',lite);
+}

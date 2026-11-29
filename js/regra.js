@@ -158,10 +158,43 @@ function resolveInicioRodada(){
   return roteiro;
 }
 
-// Cada avanço roda no mesmo turno de JS até devolver um comando. A ação mantém a
-// fronteira de entrada existente: doSkill resolve o golpe e a tela toca seu roteiro
-// antes de procurar outro instantâneo ou iniciar a vez seguinte.
-function simulaAte(simulacao){ return simulacao.next(); }
+// A apresentação guarda os cliques enquanto toca um roteiro. A regra valida
+// cada comando no estado da próxima fronteira, na ordem em que foi recebido.
+function aplicaComando({tipo,u,sk}){
+  if(result())return false;
+  if(tipo==='marcar'){
+    if(!u.alive||!team('e').includes(u))return false;
+    const anterior=mark;
+    mark=mark===u?null:u;
+    BUS.emit('marcaAlvo',{anterior,atual:mark});
+    return true;
+  }
+  if(tipo==='armar'&&U.p.includes(u)&&sk===availableJutsu(u)&&prepareJutsu(u,sk)){
+    BUS.emit('jutsuArmado',{u});
+    return true;
+  }
+  return false;
+}
+function simulaAte(simulacao,comandos=[]){
+  for(const cmd of comandos)aplicaComando(cmd);
+  return simulacao.next();
+}
+function resolveAcaoDaVez(u,sk,isJ){
+  BUS.emit('acao',{u,sk,isJ});
+  curSide=u.side;
+  return resolveAcao(u,sk,isJ);
+}
+// O mesmo gerador pode avançar sem relógio nem apresentação, até o resultado.
+function simulaLuta(){
+  const simulacao=resolveBatalha();
+  let passo=simulaAte(simulacao);
+  while(!passo.done){
+    const {tipo,u,sk,isJ}=passo.value;
+    if(tipo==='acao')resolveAcaoDaVez(u,sk,isJ);
+    passo=simulaAte(simulacao);
+  }
+  return passo.value;
+}
 
 function* resolveReacoesCombo(){
   for(let c=comboReady(); c; c=comboReady()){

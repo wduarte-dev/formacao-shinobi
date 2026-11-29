@@ -23,8 +23,19 @@ function refundJutsu(u){
   u.armedSkill=null;
   mostraChakra(); mostra(u);
 }
-// clique no botão de jutsu = INPUT do jogador pra regra (na 3c vira buffer aplicado na próxima parada)
-function armClick(u){ if(!battleOn||result()||!prepareJutsu(u,availableJutsu(u)))return; sfx.arm(); drawJ(); }
+let comandosJogador=[], tocandoRegra=false;
+function limpaComandos(){ comandosJogador=[]; tocandoRegra=false; }
+function enviaComando(cmd){
+  if(!battleOn)return;
+  if(tocandoRegra)comandosJogador.push(cmd);
+  else aplicaComando(cmd);
+}
+function armClick(u){
+  const sk=tocandoRegra?shownJutsu(u):availableJutsu(u);
+  if(tocandoRegra&&!shownReady(u,sk))return;
+  enviaComando({tipo:'armar',u,sk});
+}
+telaOn('jutsuArmado',()=>{ sfx.arm(); drawJ(); });
 // barra de jutsus: desenha SÓ pela cópia da tela (vChakra + u.v), como a HUD
 let vChakra={p:0,e:0};
 telaOn('chakra',c=>{ vChakra={p:c.p,e:c.e}; });
@@ -117,7 +128,7 @@ telaOn('dano',e=>{ const {t,d:r,cls,adv,evt,impact}=e, v=e.v; t.v=v;
   upd(t); });
 telaOn('substitui',({t,clone,hits,side})=>{ sceneAdd(clone); dust(t,8); fl(t,t.d.passive,'info2'); log(nm(t)+' usa <b>Substituição</b>'); showHits(hits,side); });
 // clones: a regra cria/some (state.js); a tela monta e anima quando tocar
-telaOn('nasce',({c})=>{ mountUnit(c); ACT.push(c); setAnim(c,'birth'); sceneAdd(c); });
+telaOn('nasce',({c})=>{ Object.assign(c,mkSpr(c.id,3*c.d.size)); mountUnit(c); ACT.push(c); setAnim(c,'birth'); sceneAdd(c); });
 telaOn('some',({c,wasMark})=>{
   c.vs=null; c.st.className='st'; if(wasMark)c.el.classList.remove('mk');
   setAnim(c,'vanish',0,true); dust(c,8);
@@ -401,13 +412,22 @@ async function tocaAcao(A){
     default: await tocaGolpe(A);
   }
 }
-async function doSkill(u,sk,isJ){
-  BUS.emit('acao',{u,sk,isJ});   // vez do ninja (regra.js)
+async function tocaTrecho(tocar){
   const battleToken=token;
-  curSide=u.side;
-  const R=adianta(()=>resolveAcao(u,sk,isJ));   // REGRA: a ação inteira, já (perseguições e efeitos inclusos)
-  try{ await tocaAcao(R); }                     // TELA: toca o roteiro
-  finally{ if(battleToken===token){ tocaTudo(); endCine(); sceneOff(); } }
+  tocandoRegra=true;
+  try{ await tocar(); }
+  finally{ if(battleToken===token)tocandoRegra=false; }
+}
+async function doSkill(u,sk,isJ){
+  const battleToken=token;
+  await tocaTrecho(async()=>{
+    try{
+      const roteiro=adianta(()=>resolveAcaoDaVez(u,sk,isJ));
+      await tocaAcao(roteiro);
+    }finally{
+      if(battleToken===token){ tocaTudo(); endCine(); sceneOff(); }
+    }
+  });
 }
 // quem vai entrar na perseguição, na ordem (mesma regra do chain: on do próximo = cause do anterior, sem repetir)
 function comboPlan(side,state){ const seen=new Set(), out=[]; let s=state;
@@ -724,12 +744,12 @@ async function tocaInicioRodada(R){
 // O tocador entrega cada comando antes de pedir à regra a próxima decisão.
 async function tocaCombate(simulacao){
   for(;;){
-    const passo=simulaAte(simulacao);
+    const passo=simulaAte(simulacao,comandosJogador.splice(0));
     if(passo.done)return passo.value;
     const cmd=passo.value;
     switch(cmd.tipo){
       case 'pausa': await gate(); break;
-      case 'rodada': await tocaInicioRodada(cmd.roteiro); break;
+      case 'rodada': await tocaTrecho(()=>tocaInicioRodada(cmd.roteiro)); break;
       case 'abertura': {
         const units=$('units');
         units.classList.add('waiting-entry');
@@ -761,8 +781,8 @@ async function tocaCombate(simulacao){
         if(cmd.vez)cmd.u.el.classList.remove('turn');
         break;
       case 'fimCampo':
-        if(cmd.visual)await transitionField(cmd.visual,false,()=>tocaAte(cmd.n));
-        else tocaAte(cmd.n);
+        await tocaTrecho(()=>cmd.visual?transitionField(cmd.visual,false,()=>tocaAte(cmd.n)):tocaAte(cmd.n));
+        comandosJogador.length=0;
         break;
     }
   }

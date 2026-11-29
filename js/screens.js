@@ -54,7 +54,6 @@ $('hFull').onclick=toggleFull; $('instOk').onclick=()=>$('instHelp').classList.a
 if(STANDALONE)$('hFull').classList.add('hide');   // instalado como app: já abre em tela cheia
 
 // posição dos pés de cada casa do tabuleiro (lado do jogador; o inimigo é espelhado)
-function cell(row,depth){return{x:[470,370,270][depth]+(1-row)*16,y:[424,478,532][row]};}   // casa no campo de BATALHA (pos em state.js)
 function formCell(row,depth){const c=cell(row,depth); return{x:c.x,y:c.y-92};}   // Formação: mesmo grid, 92px acima (embaixo fica o painel de Combos)
 
 /* ---- menu ---- */

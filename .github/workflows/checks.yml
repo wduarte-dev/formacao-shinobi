@@ -30,6 +30,7 @@ jobs:
       - run: |
           node tools/validate_content.js
           node tools/test_regra.js
+          node tools/test_prova_node.js
           python -m unittest discover -s tools -p 'test_release.py'
           python -m unittest discover -s tools -p 'test_qa*.py'
       - name: Testes de batalha e navegador

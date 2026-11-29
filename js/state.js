@@ -28,7 +28,7 @@ function battleAfter(fn,ms,onAbort){
   if(!timeHeld)armBattleTimer(timer);
 }
 function cancelBattleWork(){
-  token++; filaZera();
+  token++; filaZera(); limpaComandos();
   for(const timer of battleTimers){
     clearTimeout(timer.id);
     timer.onAbort?.();
@@ -84,8 +84,13 @@ function setPaused(on){
 function sleep(ms){const t=token;return new Promise((res,rej)=>battleAfter(()=>t===token?res():rej(ABORT),ms/speed,()=>rej(ABORT)));}
 async function gate(){const t=token;while(paused){await new Promise(r=>setTimeout(r,120));if(t!==token)throw ABORT;}}
 const all=()=>[...U.p,...U.e,...U.clones];
-function mk(id,side,slot,row,depth,m,d=N[id],scale=3){const a=mkSpr(id,scale);
-  return Object.assign(a,{off:{x:0,y:0},d,side,slot,row,depth,max:Math.round(d.hp*m),hp:Math.round(d.hp*m),atk:d.atk*m,def:d.def,cd:0,armedSkill:null,chaseUsed:false,comboUsed:false,stunned:false,shield:0,shM:0,shR:0,nc:0,dot:null,alive:true,state:null});}
+function mkUnit(id,side,slot,row,depth,m,d=N[id]){
+  const hp=Math.round(d.hp*m);
+  return {id,off:{x:0,y:0},d,side,slot,row,depth,max:hp,hp,atk:d.atk*m,def:d.def,cd:0,armedSkill:null,chaseUsed:false,comboUsed:false,stunned:false,shield:0,shM:0,shR:0,nc:0,dot:null,alive:true,state:null};
+}
+function mk(id,side,slot,row,depth,m,d=N[id],scale=3){
+  return Object.assign(mkUnit(id,side,slot,row,depth,m,d),mkSpr(id,scale));
+}
 const team=s=>U[s].concat(U.clones.filter(u=>u.side===s)), foes=u=>team(u.side==='p'?'e':'p').filter(x=>x.alive);
 const livingClones=u=>U.clones.filter(c=>c.owner===u&&c.alive);
 function summonClones(owner,sk){
@@ -98,7 +103,7 @@ function summonClones(owner,sk){
     const d={name:'Clone de vento',el:owner.d.el,c:owner.d.c,size:.78,
       normal:{name:'Palma de Vento',target:'front',mult:1},
       hp:Math.round(owner.max*.35),atk:owner.atk*.35,def:owner.def,dodge:owner.d.dodge};
-    const c=mk('utsushic',owner.side,owner.slot,row,depth,1,d,3*d.size);
+    const c=mkUnit('utsushic',owner.side,owner.slot,row,depth,1,d);
     c.owner=owner; c.summonedRound=round; c.expires=round+sk.duration; U.clones.push(c); group.push(c); side.push(c);
     BUS.emit('nasce',{c}); mostra(c);   // a tela monta o clone quando tocar (telaOn 'nasce')
   }
@@ -111,6 +116,7 @@ function vanishClone(c){
   if(wasMark)mark=null;
   BUS.emit('some',{c,wasMark}); mostra(c);
 }
+function cell(row,depth){return{x:[470,370,270][depth]+(1-row)*16,y:[424,478,532][row]};}   // casa no campo de BATALHA (pos em state.js)
 const BATTLE_GAP=14;   // cada time recua um pouco da linha do meio: mais espaço entre os ninjas na luta (a Formação não muda)
 function pos(u){const c=cell(u.row,u.depth); return{x:u.side==='p'?c.x-BATTLE_GAP:1152-c.x+BATTLE_GAP,y:c.y};}
 // posição atual: a casa mais o deslocamento de quando foi lançado, derrubado ou repelido

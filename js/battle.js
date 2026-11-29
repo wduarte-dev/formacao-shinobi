@@ -48,7 +48,7 @@ function startBattle2(){
   U={clones:[],p:battleTeam().map((p,i)=>mk(p.id,'p',i,p.row,p.depth,1)), e:foe.team.map((t,i)=>mk(t[0],'e',i,t[1],t[2],foe.mult))};
   loadSfx([...U.p,...U.e].map(u=>u.id));
   chakra={p:CHAKRA_START,e:CHAKRA_START}; round=0; paused=false; syncTimeHold(); maxCombo=0; hitsR={p:0,e:0};
-  if(prova)provaApply();   // Campo de Provas: semente, chances, vida, fichas alteradas
+  if(prova){ provaApply(); speed=prova.speed; }   // Campo de Provas: semente, chances, vida, fichas alteradas
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
   $('units').classList.remove('waiting-entry');
@@ -89,8 +89,12 @@ function upd(u){
     const sh=vs.reduce((x,w)=>x+(w.alive?w.shield:0),0), shm=vs.reduce((x,w)=>x+(w.alive&&w.shield>0?w.shM||w.shield:0),0); tshEl(s).style.transform=`scaleX(${shm?Math.min(1,sh/shm):0})`; }
 }
 // clique no inimigo: marca em azul até clicar de novo (os jutsus do jogador miram nele, ver pick)
-function markFoe(u){ if(!u.alive)return; const old=mark; mark=old===u?null:u;
-  if(old)old.el.classList.remove('mk'); if(mark)mark.el.classList.add('mk'); sfx.arm(); }
+function markFoe(u){ if(u.v?.alive)enviaComando({tipo:'marcar',u}); }
+telaOn('marcaAlvo',({anterior,atual})=>{
+  if(anterior)anterior.el.classList.remove('mk');
+  if(atual)atual.el.classList.add('mk');
+  sfx.arm();
+});
 function fl(u,txt,cls,impact){const f=document.createElement('div'); f.className='fl '+(cls||''); f.textContent=txt;
   if(impact){
     f.style.left=(impact.textX*(u.side==='e'?1:-1))+'px';

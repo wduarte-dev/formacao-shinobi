@@ -109,6 +109,35 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT)
       hurt(keshin,99999,'');
     }""")
     assert page.evaluate("!U.p[1].armedSkill && !U.p[1].alive && chakra.p===50")
+    page.reload()
+    page.evaluate("""async () => {
+      const check=(ok,msg)=>{if(!ok)throw Error(msg);};
+      run=()=>{}; loadSfx=()=>{};
+      placed=[{id:'kaen',row:0,depth:0},{id:'keshin',row:1,depth:0}];
+      startBattle2();
+      const [kaen,keshin]=U.p, [alvo]=U.e;
+      chakra.p=keshin.d.jutsu.cost; mostraChakra(); drawJ();
+
+      tocaAcao=async roteiro=>{
+        keshin.sk.click(); keshin.sk.click(); markFoe(alvo);
+        check(!keshin.armedSkill&&!mark,'cliques durante a ação aguardam a fronteira da regra');
+        check(keshin.v.armed===null&&!alvo.el.classList.contains('mk'),'HUD não consome cliques no meio do roteiro');
+        tocaTudo();
+      };
+      await doSkill(kaen,kaen.d.normal,false);
+      await tocaCombate((function*(){
+        check(keshin.armedSkill===keshin.d.jutsu&&chakra.p===0,'comando aplicado uma vez antes de decidir');
+        check(mark===alvo&&alvo.el.classList.contains('mk'),'marca vale a partir da ação seguinte');
+      })());
+
+      tocaAcao=async()=>markFoe(alvo);
+      await doSkill(kaen,kaen.d.normal,false);
+      check(comandosJogador.length===1,'clique em trânsito antes da troca');
+      startBattle2();
+      await tocaCombate((function*(){
+        check(!mark&&!U.p[1].armedSkill,'trocar de batalha descarta comandos antigos');
+      })());
+    }""")
     assert not errors, errors
     browser.close()
     server.shutdown()

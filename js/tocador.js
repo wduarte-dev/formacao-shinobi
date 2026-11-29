@@ -14,6 +14,7 @@ let FILA=[], filaN=0, adiantado=0;
 const TELA={};
 function telaOn(k,fn){
   TELA[k]=fn;
+  if(typeof document==="undefined")return;
   BUS.on(k,o=>{ if(adiantado)FILA.push({n:++filaN,k,o}); else{ tocaTudo(); TELA[k](o); } });   // fora do trecho adiantado: o que sobrou na fila vem antes (ordem)
 }
 const marca=()=>filaN;
