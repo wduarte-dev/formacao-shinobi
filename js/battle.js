@@ -17,8 +17,8 @@ function battleAfter(fn,ms,onAbort){
   battleTimers.add(timer);
   if(!timeHeld)armBattleTimer(timer);
 }
-function cancelBattleWork(){
-  token++; filaZera(); limpaComandos();
+function cancelBattleWork(conservaMotor=false){
+  token++; filaZera(); limpaComandos(conservaMotor);
   for(const timer of battleTimers){
     clearTimeout(timer.id);
     timer.onAbort?.();
@@ -118,6 +118,29 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
   if(ids.includes('kaen')&&typeof kdLoad==='function')kdLoad();
   Promise.race([preloadFx(ids,(n,t)=>{const k=t?n/t:1; bar.style.transform=`scaleX(${k})`; $('ldPct').textContent=Math.round(k*100)+'%';}),new Promise(r=>setTimeout(r,20000))])
     .then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
+function limpaTelaCombate(){
+  $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
+  $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
+  $('units').classList.remove('waiting-entry');
+  $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
+  if($('initiative'))$('initiative').className='hide';
+  $('hits').className='';
+}
+function restauraTelaCombate(){
+  limpaTelaCombate();
+  ACT=all().filter(u=>u.alive||!u.owner);
+  for(const u of ACT){
+    Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3),{off:{x:0,y:0},vs:null,v:null,gl:[],_casting:false});
+    mountUnit(u);
+    if(N[u.id]?.jutsu?.unleash)setForm(u,!!u.solto);
+    mostra(u);
+    if(u.alive&&u.state)poseEstado(u,u.state);
+    if(!u.alive)setAnim(u,'die',0,true);
+  }
+  if(mark?.alive)mark.el.classList.add('mk');
+  showFieldScene(fieldA?.fx.visual||null);
+  mostraChakra(); drawJ();
+}
 function startBattle2(){
   cancelBattleWork();
   setDevFreeze(false);
@@ -126,11 +149,7 @@ function startBattle2(){
   loadSfx([...U.p,...U.e].map(u=>u.id));
   paused=false; syncTimeHold();
   if(prova)speed=prova.speed;
-  $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
-  $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
-  $('units').classList.remove('waiting-entry');
-  $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
-  if($('initiative'))$('initiative').className='hide';
+  limpaTelaCombate();
   bgExt($('bbg'),`bg/${foe.bg}.png`); ambStart(foe.bg); ambSndStart(foe.bg);
   portrait($('hpP'),U.p[0].id,1.9,60,60); portrait($('hpE'),U.e[0].id,1.9,60,60);
   all().forEach(mountUnit);

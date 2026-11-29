@@ -70,8 +70,13 @@ function capturaCombate(){
     hitsR:{...hitsR},curSide,mark,fieldA:fieldA&&{...fieldA},chainOpenJ,desafio:acad?.done};
 }
 function restauraCombate(foto){
-  for(const [u,valores] of foto.unidades)CAMPOS_COMBATE.forEach((k,i)=>{u[k]=valores[i];});
-  U.clones=foto.clones;
-  ({chakra,round,maxCombo,hitsR,curSide,mark,fieldA,chainOpenJ}=foto);
+  for(const [u,valores] of foto.unidades)CAMPOS_COMBATE.forEach((k,i)=>{
+    u[k]=k==='dot'&&valores[i]?{...valores[i]}:valores[i];
+  });
+  U.clones=foto.clones.slice();
+  ({round,maxCombo,curSide,mark,chainOpenJ}=foto);
+  chakra={...foto.chakra};
+  hitsR={...foto.hitsR};
+  fieldA=foto.fieldA&&{...foto.fieldA};
   if(acad)acad.done=foto.desafio;
 }

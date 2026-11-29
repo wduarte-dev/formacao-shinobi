@@ -1,9 +1,10 @@
 // combat.js — reprodução de ações, HUD de jutsus e comandos do jogador
 "use strict";
-let comandosJogador=[], tocandoRegra=false, planoAuto=null;
-function limpaComandos(){
+let comandosJogador=[], tocandoRegra=false, planoAuto=null, historicoRodadas=[];
+function limpaComandos(conservaMotor=false){
   comandosJogador=[]; tocandoRegra=false;
-  planoAuto?.encerra(); planoAuto=null;
+  if(conservaMotor)return;
+  planoAuto?.encerra(); planoAuto=null; historicoRodadas=[];
 }
 function mudaAuto(){
   autoP=!autoP;
@@ -212,11 +213,32 @@ async function tocaGolpe(R){
   await sleep(160);
 }
 // jutsus sem alvo inimigo (invocação, aura, lacre, campo, cura/escudo): regra curta + cena
+async function tocaChoque({u,par,n}){
+  const units=[u,par], y=(pos(u).y+pos(par).y)/2;
+  sceneOn(units);
+  for(const a of units){
+    const from=pos(a), x=a.side==='p'?521:631;
+    a.off={x:x-from.x,y:y-from.y};
+    a.mv.style.transition=`transform ${230/speed}ms ease-out`;
+    a.mv.style.transform=`translate(${a.off.x}px,${a.off.y}px)`;
+    setAnim(a,'dash',0);
+  }
+  await sleep(230);
+  units.forEach(a=>setAnim(a,'atk1',0,true));
+  await sleep(170);
+  tocaAte(n);
+  sfx.heavy(); shake();
+  await hitstop(75);
+  for(const a of units){ a.off={x:0,y:0}; home(a); }
+  await sleep(250);
+  units.forEach(a=>{a.mv.style.transition='';});
+}
 async function tocaAcao(A){
   if(!A)return;
   const {u,sk}=A;
   switch(A.kind){
     case 'kazan': await kazanSkill(A); return;
+    case 'choque': await tocaChoque(A); return;
     case 'sequence': await tocaSequence(A); return;
     case 'clones':{
       await cine(u,sk,[u]); setAnim(u,'atk2',0,true);
@@ -264,11 +286,11 @@ async function tocaTrecho(tocar){
   try{ await tocar(); }
   finally{ if(battleToken===token)tocandoRegra=false; }
 }
-async function doSkill(u,sk,isJ){
+async function doSkill(u,sk,isJ,par){
   const battleToken=token;
   await tocaTrecho(async()=>{
     try{
-      const roteiro=adianta(()=>planoAuto?planoAuto.acao(u,sk,isJ):resolveAcaoDaVez(u,sk,isJ));
+      const roteiro=adianta(()=>planoAuto?planoAuto.acao(u,sk,isJ,par):resolveAcaoDaVez(u,sk,isJ,par));
       await tocaAcao(roteiro);
     }finally{
       if(battleToken===token){ tocaTudo(); endCine(); sceneOff(); }
@@ -530,9 +552,12 @@ async function tocaCombate(simulacao,comAuto=false){
     const cmd=passo.value;
     switch(cmd.tipo){
       case 'preparaRodada':
-        if(comAuto&&autoP){
+        if(comAuto&&(dev||autoP)){
           planoAuto??=planejaAuto();
-          planoAuto.prepara(cmd.firstInitiative);
+          if(dev)historicoRodadas[round]={
+            estado:capturaCombate(), rng:planoAuto.posicao(), firstInitiative:cmd.firstInitiative, eventos:provaEvs.length
+          };
+          if(autoP)planoAuto.prepara(cmd.firstInitiative);
         }
         break;
       case 'pausa': await gate(); break;
@@ -540,7 +565,7 @@ async function tocaCombate(simulacao,comAuto=false){
       case 'abertura': {
         const units=$('units');
         units.classList.add('waiting-entry');
-        await showInitiative(cmd.iniciativa);
+        if(cmd.iniciativa!==null)await showInitiative(cmd.iniciativa);
         const entrada=intro();
         units.classList.remove('waiting-entry');
         await entrada;
@@ -564,7 +589,7 @@ async function tocaCombate(simulacao,comAuto=false){
       case 'acao':
         if(cmd.combo){ sfx.chaseGo(); fl(cmd.u,`Combo ${cmd.combo.at}!`,'chasec'); }
         if(cmd.vez){ cmd.u.el.classList.add('turn'); drawJ(); }
-        await doSkill(cmd.u,cmd.sk,cmd.isJ);
+        await doSkill(cmd.u,cmd.sk,cmd.isJ,cmd.par);
         if(cmd.vez)cmd.u.el.classList.remove('turn');
         break;
       case 'fimCampo':
@@ -574,11 +599,25 @@ async function tocaCombate(simulacao,comAuto=false){
     }
   }
 }
-async function run(){
+function voltaRodada(){
+  if(!dev||!battleOn||!planoAuto)return false;
+  const indice=Math.max(0,round-2), ponto=historicoRodadas[indice];
+  if(!ponto)return false;
+  cancelBattleWork(true);
+  restauraCombate(ponto.estado);
+  planoAuto.volta(ponto.rng);
+  historicoRodadas.length=indice+1;
+  if(prova)provaEvs.length=ponto.eventos;
+  setDevFreeze(false); setPaused(false);
+  restauraTelaCombate();
+  run(ponto.firstInitiative);
+  return true;
+}
+async function run(firstInitiative=1){
   let res, byTime; finDone=false;
   try{
-    ({res,byTime}=await tocaCombate(resolveBatalha(()=>planoAuto?planoAuto.rolar():rollInitiative()),true));
-    planoAuto?.encerra(); planoAuto=null;
+    ({res,byTime}=await tocaCombate(resolveBatalha(()=>planoAuto?planoAuto.rolar():rollInitiative(),firstInitiative),true));
+    limpaComandos();
     musStop(); await sleep(350);
     if(res==='win')for(const u of U.p)if(u.alive&&u.d.stationary)setAnim(u,'victory',0,true);
     $('flash').className='long'; sfx.end(); ink('FIM DO COMBATE',true); await sleep(1500);

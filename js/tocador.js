@@ -42,6 +42,8 @@ function planejaAuto(){
   };
   return {
     rolar,
+    posicao(){ return cursor; },
+    volta(posicao){ cursor=posicao; this.descarta(); },
     prepara(firstInitiative){
       if(acoes.length)return;
       const inicial=capturaCombate(), inicioFila=filaN, inicioRng=cursor;
@@ -53,12 +55,12 @@ function planejaAuto(){
       try{
         const sim=resolveBatalha(rolar,firstInitiative);
         for(let passo=sim.next();!passo.done;passo=sim.next()){
-          const {tipo,u,sk,isJ}=passo.value;
+          const {tipo,u,sk,isJ,par}=passo.value;
           if(tipo!=='acao')continue;
           const inicio=cursor, n=filaN;
           eventos=[];
-          const roteiro=adianta(()=>resolveAcaoDaVez(u,sk,isJ));
-          acoes.push({u,sk,isJ,inicio,fim:cursor,n,roteiro,eventos,foto:capturaCombate()});
+          const roteiro=adianta(()=>resolveAcaoDaVez(u,sk,isJ,par));
+          acoes.push({u,sk,isJ,par,inicio,fim:cursor,n,roteiro,eventos,foto:capturaCombate()});
           eventos=null;
         }
       }finally{
@@ -69,11 +71,11 @@ function planejaAuto(){
       }
     },
     descarta(){ indice=0; acoes=[]; },
-    acao(u,sk,isJ){
+    acao(u,sk,isJ,par){
       const a=acoes[indice];
-      if(!a||a.u!==u||a.sk!==sk||a.isJ!==isJ||a.inicio!==cursor||a.n!==filaN){
+      if(!a||a.u!==u||a.sk!==sk||a.isJ!==isJ||a.par!==par||a.inicio!==cursor||a.n!==filaN){
         this.descarta();
-        return resolveAcaoDaVez(u,sk,isJ);
+        return resolveAcaoDaVez(u,sk,isJ,par);
       }
       acoes[indice++]=null;
       cursor=a.fim;

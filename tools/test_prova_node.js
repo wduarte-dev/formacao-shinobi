@@ -29,14 +29,14 @@ const simulate=vm.runInContext(`(cfg,cache=false,interrompe=false)=>{
       const batalha=resolveBatalha(plano.rolar);
       let passo=batalha.next();
       while(!passo.done){
-        const {tipo,u,sk,isJ,firstInitiative}=passo.value;
+        const {tipo,u,sk,isJ,par,firstInitiative}=passo.value;
         if(interrompe&&tipo==='preparaRodada'&&round===1){
           plano.prepara(firstInitiative);
           contagemAoReplanejar=calculos;
         }
         if(tipo==='acao'){
           if(interrompe&&tocadas===2)plano.descarta();
-          adianta(()=>plano.acao(u,sk,isJ));
+          adianta(()=>plano.acao(u,sk,isJ,par));
           tocadas++;
         }
         passo=batalha.next();
@@ -61,4 +61,27 @@ assert.notEqual(simulate({seed:1}),first,'outra semente deve mudar a luta');
 for(const seed of [1,2,7,42]){
   assert.equal(simulate({seed},true),simulate({seed}),`replay divergente na semente ${seed}`);
 }
+const pares={
+  rounds:1, ai:0, auto:false, chance:{strong:0},
+  chakra:{p:0,e:0},
+  p:[{id:'raiden',row:0,depth:0,hp:2,patch:{iniciativa:100}},
+     {id:'iwao',row:0,depth:1,patch:{iniciativa:120}},
+     {id:'fuuka',row:1,depth:1}],
+  e:[{id:'keshin',row:0,depth:0,hp:2,patch:{iniciativa:100}},
+     {id:'poko',row:0,depth:1,patch:{iniciativa:110}}],
+};
+const testePares=vm.runInContext(`cfg=>{
+  provaConfig(cfg);
+  iniciaCombate(provaFoe(),prova.p);
+  const ordem=ordemPorPares().map(par=>par.map(u=>u.id));
+  const resultado=simulaLuta();
+  return JSON.stringify({ordem,resultado,acoes:provaEvs.filter(e=>e.k==='acao').map(e=>e.u),
+    choque:provaEvs.filter(e=>e.k==='dano'&&e.cls==='choque').map(e=>e.hp)});
+}`,context);
+const lutaEmPares=JSON.parse(testePares(pares));
+assert.deepEqual(lutaEmPares.ordem,[['raiden','keshin'],['iwao','poko'],['fuuka']]);
+assert.deepEqual(lutaEmPares.choque,[0,0],'ambos os golpes saem mesmo com nocaute');
+assert.deepEqual(lutaEmPares.acoes.slice(0,5),['p1:raiden','e1:keshin','p4:iwao','e4:poko','p5:fuuka']);
+const paresAuto={...pares,auto:true};
+assert.equal(simulate(paresAuto,true),simulate(paresAuto),'Auto preserva pares e Choque');
 console.log('Campo de Provas em Node: '+expected.hash+' ('+expected.acoes+' ações)');

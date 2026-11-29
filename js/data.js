@@ -8,6 +8,7 @@
 // L = Lançado baixo (rasteira, anim 'trip' quando o sprite chegar); V = Voo (flutuação alta, o antigo Lançado).
 const ST={D:'Derrubado',L:'Lançado',V:'Voo',R:'Repelido'};
 const TG={random:'inimigo aleatório',mark:'alvo marcado (senão aleatório)',front:'frente da fileira',row:'fileira inteira',all:'todos os inimigos',weak:'inimigo mais fraco',allies:'todos os aliados',self:'o próprio ninja'};
+const INICIATIVA_BASE=100;
 const N={
  kaen:{name:'Kaen',el:'Fogo',c:'#e5533d',role:'Atacante',hp:950,atk:135,def:20,
   normal:{name:'Corte Ardente',roteiro:'contato',mult:1,target:'front'},

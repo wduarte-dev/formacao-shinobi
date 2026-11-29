@@ -52,6 +52,24 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       show('sForm'); const a=document.getAnimations().filter(x=>x.id==='formation-entry'); return a.map(x=>x.effect.getTiming().delay); }""")
     print("delays entrada:", d)
     assert d and min(d) >= 2000, d
+    # 4) No Campo de Provas, iniciativa variada liga os pares e dispensa o dado.
+    page.reload()
+    page.evaluate("""() => {
+      window.choques=0;
+      const tocar=tocaChoque;
+      tocaChoque=(...args)=>{choques++; return tocar(...args);};
+      showInitiative=()=>{throw Error('dado exibido no modo por pares');};
+      provaStart({rounds:1, ai:0, p:[
+        {id:'raiden',row:0,depth:0,hp:2},
+        {id:'iwao',row:0,depth:1,patch:{iniciativa:120}},
+        {id:'fuuka',row:1,depth:1}],
+        e:[{id:'keshin',row:0,depth:0,hp:2},
+           {id:'poko',row:0,depth:1,patch:{iniciativa:110}}]});
+    }""")
+    page.wait_for_selector('#resWin:not(.hide)', timeout=45000)
+    choque = page.evaluate("""()=>({choques,
+      hp:provaEvs.filter(e=>e.cls==='choque').map(e=>e.hp), copia:provaCopia()})""")
+    assert choque == {'choques': 1, 'hp': [0, 0], 'copia': []}, choque
     browser.close(); server.shutdown()
     assert not errors, errors
-print("Dado (3s reais), rodada 1 única, alternância e entrada da Formação conferidos.")
+print("Dado no modo clássico, entrada, pares e Choque conferidos.")

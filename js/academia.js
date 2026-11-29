@@ -79,7 +79,7 @@ function fichaHtml(id){ const d=N[id], n=d.normal, s=d.strong, j=d.jutsu, c=d.ch
   const ex=sk=>(sk.burnChance?' + chance de Chamas':sk.dot?' + veneno':'')+(sk.stun?' + paralisa':'')+(sk.split?` · ${Math.round(sk.split*100)}%: acerta todos`:'');
   const row=(cls,lab,txt)=>`<div class="frow"><span class="flab ${cls}">${lab}</span><span>${txt}</span></div>`;
   return `<div class="fhead"><i class="fpor por"></i><div><b style="color:${shade(d.c)}">${d.name}</b><span class="chip">${d.el}</span><span class="chip">${d.role}</span></div></div>
-  <div class="fstat"><span>♥ Vida ${d.hp}</span><span>⚔ Ataque ${d.atk}</span><span>⛨ Defesa ${d.def}</span><span>» Esquiva ${d.dodge||0}</span></div>`
+  <div class="fstat"><span>♥ Vida ${d.hp}</span><span>⚔ Ataque ${d.atk}</span><span>⛨ Defesa ${d.def}</span><span>» Esquiva ${d.dodge||0}</span><span>Iniciativa ${d.iniciativa??INICIATIVA_BASE}</span></div>`
   +row('fb','Básico:',`${n.name} (${TG[n.target]})${n.cause?' → '+stB(n.cause):''}${ex(n)}`)
   +row('ff',`Forte (${Math.round(STRONG_CHANCE*100)}%):`,s?`${s.name}${s.cause?' → '+stB(s.cause):''}${ex(s)}`:'—')
   +row('fj','Jutsu:',`${j.name} · ${j.cost} chakra · ${j.desc}${j.cause?' → '+stB(j.cause):''}`)

@@ -125,6 +125,43 @@ function* turnOrder(face){
     side=side==='p'?'e':'p';
   }
 }
+const iniciativaDe=u=>u.d.iniciativa??INICIATIVA_BASE;
+function usaPares(){
+  const valores=new Set(all().map(iniciativaDe));
+  return valores.size>1;
+}
+function* turnGroups(iniciativa){ for(const u of turnOrder(iniciativa))yield [u]; }
+function ordemPorPares(){
+  const elegiveis=side=>byFormationCell(team(side).filter(u=>u.alive&&(!u.owner||u.summonedRound<round)));
+  const p=elegiveis('p'), e=elegiveis('e'), pares=[];
+  for(let i=0;i<Math.max(p.length,e.length);i++){
+    const a=p[i], b=e[i];
+    if(!a||!b){ pares.push([a||b]); continue; }
+    pares.push(iniciativaDe(a)>=iniciativaDe(b)?[a,b]:[b,a]);
+  }
+  return pares;
+}
+function podeChocar(par){
+  return par.length===2&&iniciativaDe(par[0])===iniciativaDe(par[1])&&
+    par.every(u=>u.alive&&!u.sleep&&!u.blind&&!u.d.stationary);
+}
+function resolveChoque(a,b){
+  // Ambos comprometem o básico antes do impacto. Um nocaute não cancela o
+  // golpe que já saiu, e o Choque não inicia perseguição por estado.
+  for(const [u,alvo] of [[a,b],[b,a]]){
+    curSide=u.side;
+    const sk=u.d.normal;
+    BUS.emit('acao',{u,sk,isJ:false});
+    landHit(u,alvo,sk.mult,true,'choque',false,sk.el);
+  }
+  for(const u of [a,b]){
+    if(!u.alive)continue;
+    if(u.seal>0)u.seal--;
+    u.stunned=false;
+    mostra(u);
+  }
+  return {kind:'choque',u:a,par:b,n:marca()};
+}
 // Resolve o início da rodada sem esperar a apresentação. Cada marca preserva a ordem visual dos eventos.
 function resolveInicioRodada(){
   round++; hitsR={p:0,e:0}; recolheClones(); BUS.emit('rodada');
@@ -179,7 +216,8 @@ function simulaAte(simulacao,comandos=[]){
   for(const cmd of comandos)aplicaComando(cmd);
   return simulacao.next();
 }
-function resolveAcaoDaVez(u,sk,isJ){
+function resolveAcaoDaVez(u,sk,isJ,par){
+  if(par)return resolveChoque(u,par);
   BUS.emit('acao',{u,sk,isJ});
   curSide=u.side;
   return resolveAcao(u,sk,isJ);
@@ -189,8 +227,8 @@ function simulaLuta(){
   const simulacao=resolveBatalha();
   let passo=simulaAte(simulacao);
   while(!passo.done){
-    const {tipo,u,sk,isJ}=passo.value;
-    if(tipo==='acao')resolveAcaoDaVez(u,sk,isJ);
+    const {tipo,u,sk,isJ,par}=passo.value;
+    if(tipo==='acao')resolveAcaoDaVez(u,sk,isJ,par);
     passo=simulaAte(simulacao);
   }
   return passo.value;
@@ -267,40 +305,57 @@ function* resolveVez(u){
   }
   yield {tipo:'barra'};
 }
+function* resolveTurnoIndividual(u){
+  if(!u.owner){
+    const j=availableJutsu(u);
+    if(!u.sleep&&!u.seal&&!j.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,j)){
+      yield {tipo:'janela',u};
+      // A tela mantém a janela de 1,1 s, em até 19 intervalos de 60 ms.
+      for(let passo=0;passo<19&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep;passo++){
+        yield {tipo:'esperaJanela'};
+        yield* resolveInstantaneos(false);
+      }
+      yield {tipo:'fimJanela',u};
+    }
+  }
+  if(result())return;
+  if(!u.alive)return;
+  yield* resolveVez(u);
+}
 function* resolveBatalha(rolar=rollInitiative,firstInitiative=1){
   let res=null, byTime=false;
   batalha: while(true){
     yield {tipo:'preparaRodada',firstInitiative};
     yield {tipo:'rodada',roteiro:adianta(resolveInicioRodada)};
     if((res=result()))break;
-    if(round===1)firstInitiative=rolar();
+    const pares=usaPares();
+    if(round===1&&!pares)firstInitiative=rolar();
     const iniciativa=round%2===1?firstInitiative:(firstInitiative%2===0?1:2);
-    if(round===1)yield {tipo:'abertura',iniciativa};
+    if(round===1)yield {tipo:'abertura',iniciativa:pares?null:iniciativa};
     yield {tipo:'ordem',unidades:[...U.p,...U.e].filter(u=>u.alive)};
+    const grupos=pares?ordemPorPares():turnGroups(iniciativa);
     yield* resolveInstantaneos(true);
     if((res=result()))break;
-    for(const u of turnOrder(iniciativa)){
-      if(!u.alive)continue;
-      yield {tipo:'pausa'};
-      yield* resolveInstantaneos(false);
-      if((res=result()))break batalha;
-      if(!u.alive)continue;
-      if(!u.owner){
-        const j=availableJutsu(u);
-        if(!u.sleep&&!u.seal&&!j.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,j)){
-          yield {tipo:'janela',u};
-          // A tela mantém a janela de 1,1 s, em até 19 intervalos de 60 ms.
-          for(let passo=0;passo<19&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep;passo++){
-            yield {tipo:'esperaJanela'};
-            yield* resolveInstantaneos(false);
-          }
-          yield {tipo:'fimJanela',u};
+    for(const par of grupos){
+      if(pares&&podeChocar(par)){
+        yield {tipo:'pausa'};
+        yield* resolveInstantaneos(false);
+        if((res=result()))break batalha;
+        if(podeChocar(par)){
+          yield {tipo:'acao',u:par[0],sk:par[0].d.normal,isJ:false,par:par[1]};
+          if((res=result()))break batalha;
+          continue;
         }
       }
-      if((res=result()))break batalha;
-      if(!u.alive)continue;
-      yield* resolveVez(u);
-      if((res=result()))break batalha;
+      for(const u of par){
+        if(!u.alive)continue;
+        yield {tipo:'pausa'};
+        yield* resolveInstantaneos(false);
+        if((res=result()))break batalha;
+        if(!u.alive)continue;
+        yield* resolveTurnoIndividual(u);
+        if((res=result()))break batalha;
+      }
     }
     yield* resolveInstantaneos(false);
     if((res=result()))break;
@@ -520,7 +575,7 @@ function resolveChain(side,t,count){
 }
 function result(){const p=U.p.some(u=>u.alive), e=U.e.some(u=>u.alive);
   if(acad)return !e||!p?'lose':acad.done?'win':null;   // Mestre caído ou time derrotado = falhou
-  return !e?'win':!p?'lose':null;}
+  return !p?'lose':!e?'win':null;}
 let chainOpenJ=false;
 function acadCheck(side,count){ if(!acad||acad.done||side!=='p')return false; const c=ACAD[acad.i];
   if(count>=c.goal&&(!c.jutsu||chainOpenJ)&&(!c.fire||U.p.some(u=>u.d.el.includes('Fogo')))){ acad.done=true; return true; } return false; }

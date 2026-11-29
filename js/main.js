@@ -2,7 +2,12 @@
 "use strict";
 function leave(to){cancelBattleWork(); setDevFreeze(false); setPaused(false); battleOn=false; musStop(); ambSndStop(); show(to); musMenu();}
 function toggleDevFreeze(){ if(dev&&battleOn)setDevFreeze(!devFrozen); }
-document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='f'&&!e.repeat&&dev&&battleOn){e.preventDefault(); toggleDevFreeze();} });
+document.addEventListener('keydown',e=>{
+  if(e.repeat||!dev||!battleOn)return;
+  const tecla=e.key.toLowerCase();
+  if(tecla==='f'){ e.preventDefault(); toggleDevFreeze(); }
+  if(tecla==='r'&&voltaRodada())e.preventDefault();
+});
 $('sBattle').addEventListener('click',e=>{
   if(devFrozen&&!e.target.closest('#bQuit')){e.preventDefault(); e.stopImmediatePropagation();}
 },true);
