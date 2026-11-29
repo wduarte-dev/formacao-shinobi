@@ -555,23 +555,17 @@ async function tocaCombate(simulacao,comAuto=false){
         if(comAuto&&(dev||autoP)){
           planoAuto??=planejaAuto();
           if(dev)historicoRodadas[round]={
-            estado:capturaCombate(), rng:planoAuto.posicao(), firstInitiative:cmd.firstInitiative, eventos:provaEvs.length
+            estado:capturaCombate(), rng:planoAuto.posicao(), eventos:provaEvs.length
           };
-          if(autoP)planoAuto.prepara(cmd.firstInitiative);
+          if(autoP)planoAuto.prepara();
         }
         break;
       case 'pausa': await gate(); break;
       case 'rodada': await tocaTrecho(()=>tocaInicioRodada(cmd.roteiro)); break;
-      case 'abertura': {
-        const units=$('units');
-        units.classList.add('waiting-entry');
-        if(cmd.iniciativa!==null)await showInitiative(cmd.iniciativa);
-        const entrada=intro();
-        units.classList.remove('waiting-entry');
-        await entrada;
+      case 'abertura':
+        await intro();
         ink('LUTAR!'); sfx.start(); await sleep(1000);
         break;
-      }
       case 'ordem':
         for(const u of cmd.unidades)fl(u,String(formationCellNumber(u)),'ord');
         break;
@@ -610,13 +604,13 @@ function voltaRodada(){
   if(prova)provaEvs.length=ponto.eventos;
   setDevFreeze(false); setPaused(false);
   restauraTelaCombate();
-  run(ponto.firstInitiative);
+  run();
   return true;
 }
-async function run(firstInitiative=1){
+async function run(){
   let res, byTime; finDone=false;
   try{
-    ({res,byTime}=await tocaCombate(resolveBatalha(()=>planoAuto?planoAuto.rolar():rollInitiative(),firstInitiative),true));
+    ({res,byTime}=await tocaCombate(resolveBatalha(),true));
     limpaComandos();
     musStop(); await sleep(350);
     if(res==='win')for(const u of U.p)if(u.alive&&u.d.stationary)setAnim(u,'victory',0,true);

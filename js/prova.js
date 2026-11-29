@@ -5,15 +5,15 @@
 //   p, e            times: [{id,row,depth, hp, mult, res, state, patch}] (1 a 9 por lado; row/depth 0..2)
 //                   hp = PV inicial (número) ou fração do máximo (0..1]; mult = multiplicador de atributos
 //                   patch = mescla profunda na ficha N[id] SÓ desse ninja (ex.: {chase:{tsunami:1}}, {dodge:0})
-//   chance.strong   chance do golpe Forte (padrão STRONG_CHANCE); chance.initiative = face fixa do d6 (1..6)
+//   chance.strong   chance do golpe Forte (padrão STRONG_CHANCE)
 //   ai, auto        taxa de jutsu do inimigo / Auto do jogador (true/false)
 //   chakra {p,e}    chakra antes do ganho da rodada 1 (padrão = jogo: CHAKRA_START); rounds = limite de rodadas; speed = velocidade (2 = normal rápido)
 "use strict";
 let prova=null, provaEvs=[];
-const PROVA_BASE={name:'Campo de Provas',lvl:'Laboratório',bg:'dojo',seed:10,mult:1,ai:1,auto:true,speed:16,rounds:20,   // semente 10: cobre D/V/R/L, escudo, DoT, Forte, clones (varredura de 28/11, com a curva de chakra; a 5 parou de invocar clones); speed não muda o resultado (mesmo hash em 2, 8 e 16)
+const PROVA_BASE={name:'Campo de Provas',lvl:'Laboratório',bg:'dojo',seed:10,mult:1,ai:1,auto:true,speed:16,rounds:20,   // semente 10 cobre os quatro estados, Forte, clones, escudo e DoT com a ordem por pares
   chakra:{p:CHAKRA_START,e:CHAKRA_START},chance:{},
   // cobertura máxima: perseguição por estado e por combo, D/V/R/L, instantâneo, clones, paralisia | escudo, cura/Tsunami, campo, contador
-  p:[{id:'kaen',row:1,depth:0},{id:'keshin',row:0,depth:1},{id:'utsushi',row:2,depth:1},{id:'hiyori',row:1,depth:2}],
+  p:[{id:'utsushi',row:1,depth:0},{id:'keshin',row:0,depth:1},{id:'kaen',row:2,depth:1},{id:'hiyori',row:1,depth:2}],
   e:[{id:'iwao',row:1,depth:0},{id:'mizuha',row:0,depth:1},{id:'mayoi',row:2,depth:1},{id:'kazan',row:1,depth:2}]};
 const provaMerge=(a,b)=>{ if(!b||typeof b!=='object'||Array.isArray(b))return b===undefined?a:b;
   const o=Array.isArray(a)?[...a]:{...(a||{})}; for(const k in b)o[k]=provaMerge(a?.[k],b[k]); return o; };

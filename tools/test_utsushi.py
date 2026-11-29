@@ -19,7 +19,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const owner=U.p[0], sk=owner.d.jutsu, clones=summonClones(owner,sk);
       check(clones.length===3 && new Set(clones.map(c=>c.row+','+c.depth)).size===3,'casas únicas');
       check(clones.every(c=>c.depth===0 && c.hp===266 && c.an==='birth'),'linha de frente, vida e nascimento');
-      check([...turnOrder(2)].filter(u=>u.side==='p').length===1,'clone invocado espera a rodada seguinte');
+      check(ordemPorPares().flat().filter(u=>u.side==='p').length===1,'clone invocado espera a rodada seguinte');
       check(U.p.length===1 && document.querySelectorAll('#sbar button').length===1,'HUD do invocador');
       const target=pick(U.e[0],'front',false);
       check(target.owner===owner,'clone na frente recebe o golpe');
@@ -31,17 +31,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const enemy=U.e[0];
       const [c1,c2]=livingClones(owner);
       const [e1,e2,e3,e4]=U.e;
-      const even=[...turnOrder(2)], odd=[...turnOrder(5)];
-      check(even.length===7&&even.every((u,i)=>u===[c1,e1,c2,e2,owner,e3,e4][i]),'par começa com jogador e alterna pela casa, incluindo clones existentes');
-      check(odd.length===7&&odd.every((u,i)=>u===[e1,c1,e2,c2,e3,owner,e4][i]),'ímpar começa com inimigo');
-      const pending=turnOrder(4);
-      check(pending.next().value===c1,'primeiro turno do jogador');
-      e1.alive=false;
-      check(pending.next().value===e2,'pula o inimigo que caiu antes da vez');
-      e1.alive=true;
-      const random=Math.random;
-      for(let face=1;face<=6;face++){ Math.random=()=>(face-.5)/6; check(rollInitiative()===face,'face '+face+' do d6'); }
-      Math.random=random;
+      const ordenados=ordemPorPares().flat();
+      check(ordenados.length===7&&ordenados.every((u,i)=>u===[c1,e1,e2,c2,owner,e3,e4][i]),'pares seguem a casa dos clones e priorizam a iniciativa');
       const clone=livingClones(owner)[0], victim=pick(clone,'front',false), before=victim.hp;
       sleep=async()=>{}; gate=async()=>{}; Math.random=()=>.9; speed=2;
       await doSkill(clone,clone.d.normal,false);
@@ -120,8 +111,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       loadSfx=()=>{}; sleep=async()=>{}; intro=async()=>{};
       placed=[{id:'utsushi',row:0,depth:2}]; FOES[0].team=[['iwao',0,0]];
       autoP=true;
-      window.initiativeCheck={rolls:[],first:[],cloneRounds:[]};
-      rollInitiative=()=>{ initiativeCheck.rolls.push(round); return 1; };   // dado só na rodada 1 (ímpar: adversário); depois alterna
+      window.initiativeCheck={first:[],cloneRounds:[]};
       doSkill=async u=>{
         initiativeCheck.first[round-1]??=u.side;
         if(u.owner)initiativeCheck.cloneRounds.push(round);
@@ -131,8 +121,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     }""")
     page.wait_for_selector("#resWin:not(.hide)")
     initiative = page.evaluate("initiativeCheck")
-    assert initiative["rolls"] == [1]
-    assert initiative["first"] == ["e", "p"] * 10
+    assert initiative["first"] == ["p"] * 20
     assert min(initiative["cloneRounds"]) == 2
     assert page.locator("#ovT").inner_text() == "Derrota"
     assert "decidido por tempo" in page.locator("#ovP").inner_text()

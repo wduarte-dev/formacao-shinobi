@@ -70,9 +70,9 @@ def run_once(page, origin, cfg, timeout_s):
     page.wait_for_function('typeof provaStart==="function"')
     page.evaluate('''cfg=>{
       let calculos=0, naAbertura=0;
-      const resolve=resolveAcaoDaVez, abrir=showInitiative;
-      resolveAcaoDaVez=(...args)=>{ calculos++; return resolve(...args); };
-      showInitiative=(...args)=>{ naAbertura=calculos; return abrir(...args); };
+      const resolve=resolveAcaoDaVez, abrir=intro;
+      resolveAcaoDaVez=(...args)=>{ calculos+=args[3]?2:1; return resolve(...args); };
+      intro=(...args)=>{ naAbertura=calculos; return abrir(...args); };
       window.provaCalculos=()=>({calculos,naAbertura});
       provaStart(cfg);
     }''', cfg)

@@ -304,16 +304,6 @@ body.lite .swave{box-shadow:none}
 #ink.sm span{font-size:60px}
 #ink.on{animation:inkp 1s ease-out}
 #ink.hold{animation:inkh 1.5s ease-out forwards}
-#units.waiting-entry{visibility:hidden}
-#initiative{position:absolute;left:50%;top:50%;z-index:95;pointer-events:none;transform:translate(-50%,-50%);width:224px;height:224px}
-#initiative canvas{position:relative;width:100%;height:100%;image-rendering:pixelated}
-#initiative.reveal::before{content:'';position:absolute;inset:-24px;background:radial-gradient(circle,#fff9c4 0%,#ffc94e52 44%,transparent 69%);animation:initiative-glow var(--initiative-duration) ease-out both}
-@keyframes initiative-glow{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.3);opacity:0}}
-#ink.initiative{top:30%}
-#ink.initiative.on{animation-duration:var(--initiative-duration);animation-name:initiative-ink}
-#ink.initiative .blob{padding:12px 54px 16px}
-#ink.initiative span{font-size:44px;letter-spacing:1px}
-@keyframes initiative-ink{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}16%{opacity:1;transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0}}
 @keyframes inkp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92)}22%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}}
 @keyframes inkh{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(.92)}20%{transform:translate(-50%,-50%) scale(1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .hits{position:absolute;top:128px;z-index:70;font-weight:700;font-size:58px;color:#ffb327;-webkit-text-stroke:2px #3a1a00;background:#000c;padding:0 30px 4px;border-radius:40% 8% 45% 10%;opacity:0;pointer-events:none}

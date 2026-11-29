@@ -120,44 +120,6 @@ let shakeA=null;
 function shake(k){ const m=k||1; if(shakeA)shakeA.cancel();
   shakeA=$('cam').animate([{translate:'0 0'},{translate:`${-12*m}px 0`},{translate:`${12*m}px ${7*m}px`},{translate:`${-7*m}px 0`},{translate:`${5*m}px ${-5*m}px`},{translate:'0 0'}],{duration:280/speed}); }
 function ink(txt,hold){$('inkT').textContent=txt; const k=$('ink'); k.className=txt.length>8?'sm':''; void k.offsetWidth; k.classList.add(hold?'hold':'on');}
-// dado da iniciativa (só na rodada 1): giro de 3s REAIS (não escala com a velocidade), batida de 0,3s no resultado, som, mensagem, e só então os ninjas entram
-const DICE_SPIN_MS=3000, DICE_BEAT_MS=300;
-const realSleep=ms=>sleep(ms*speed);   // sleep() divide por speed; isto anula (pausa continua valendo)
-async function showInitiative(face){
-  const overlay=$('initiative'), banner=$('ink'), atlas=KEEP[INITIATIVE_ATLAS];
-  const duration=840, battleToken=token;
-  const hasAtlas=overlay&&atlas?.naturalWidth===960&&atlas.naturalHeight===640;
-  try{
-    if(hasAtlas){
-      const canvas=overlay.firstElementChild, ctx=canvas.getContext('2d'), size=canvas.width;
-      const draw=(col,row)=>{ctx.clearRect(0,0,size,size); ctx.drawImage(atlas,col*size,row*size,size,size,0,0,size,size);};
-      overlay.classList.remove('hide');
-      sfx.diceRoll();
-      let t=0, frame=0;
-      while(t<DICE_SPIN_MS){
-        draw(frame%6,Math.floor(frame/6)%3); frame++;
-        const step=Math.round(40+100*(t/DICE_SPIN_MS)**2);   // gira rápido e vai desacelerando
-        await realSleep(step); t+=step;
-      }
-      draw(face-1,3);
-      sfx.diceLand();
-      await realSleep(DICE_BEAT_MS);
-      overlay.style.setProperty('--initiative-duration',`${duration/speed}ms`);
-      overlay.classList.add('reveal');
-    }
-    banner.style.setProperty('--initiative-duration',`${duration/speed}ms`);
-    ink(initiativeSide(face)==='p'?'INICIATIVA DO SEU TIME':'INICIATIVA DO TIME ADVERSÁRIO');
-    banner.classList.add('initiative');
-    sfx.diceReveal();
-    await sleep(duration);
-  }finally{
-    if(token===battleToken){
-      overlay?.classList.add('hide');
-      overlay?.classList.remove('reveal');
-      banner.className='';
-    }
-  }
-}
 function showHits(n,side){ if(n<2)return; const h=$('hits'); h.textContent=n+' Hit'; h.style.left=side==='p'?'':'24px'; h.style.right=side==='p'?'24px':''; retrig(h,'on');
   if(n>=10&&n%10===0){ const b=$('hband'); b.textContent=`MAIS DE ${n} COMBO`; b.className='hband '+(side==='p'?'r':'l'); void b.offsetWidth; b.classList.add('on'); } }   // faixa a cada 10 hits
 function comboLine(name,count,id,side=curSide){const c=$('clist'); c.className=side==='p'?'l':'r'; const d=document.createElement('div'); d.className='ci'; d.innerHTML=`<i class="cip"></i>${name}<b>${count} Combo</b>`; if(id)portrait(d.firstChild,id,.8,30,30); sfx.combo(count); c.appendChild(d); battleAfter(()=>d.remove(),1900);}

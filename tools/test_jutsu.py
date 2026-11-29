@@ -33,8 +33,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT)
       const originalRun=run;
       let battle;
       run=()=>{battle=originalRun();};
-      loadSfx=()=>{}; intro=async()=>{}; showInitiative=async()=>{};
-      rollInitiative=()=>1; Math.random=()=>.99; autoP=false;
+      loadSfx=()=>{}; intro=async()=>{};
+      N.iwao.iniciativa=130; Math.random=()=>.99; autoP=false;
       FOES[0].team=[['iwao',0,0]]; FOES[0].ai=0;
       placed=[{id:'raiden',row:0,depth:0},{id:'kaen',row:1,depth:0},{id:'doku',row:2,depth:0}];
       const instant={...N.raiden.jutsu,instant:true};

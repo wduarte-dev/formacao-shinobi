@@ -121,9 +121,7 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
 function limpaTelaCombate(){
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
-  $('units').classList.remove('waiting-entry');
   $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
-  if($('initiative'))$('initiative').className='hide';
   $('hits').className='';
 }
 function restauraTelaCombate(){

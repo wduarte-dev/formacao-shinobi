@@ -28,23 +28,16 @@ function filaZera(){ FILA=[]; adiantado=0; }   // luta abortada/nova: nada do tr
 function planejaAuto(){
   const sorteia=battleRandom;
   const rolagens=[];
-  let acoes=[], cursor=0, indice=0, dado;
+  let acoes=[], cursor=0, indice=0;
   const aleatorio=()=>{
     if(cursor===rolagens.length)rolagens.push(sorteia());
     return rolagens[cursor++];
   };
   battleRandom=aleatorio;
-  const rolar=()=>{
-    if(dado){ cursor=dado.fim; return dado.face; }
-    const face=rollInitiative();
-    dado={face,fim:cursor};
-    return face;
-  };
   return {
-    rolar,
     posicao(){ return cursor; },
     volta(posicao){ cursor=posicao; this.descarta(); },
-    prepara(firstInitiative){
+    prepara(){
       if(acoes.length)return;
       const inicial=capturaCombate(), inicioFila=filaN, inicioRng=cursor;
       let eventos=null;
@@ -53,7 +46,7 @@ function planejaAuto(){
         if(adiantado&&TELA[k])filaN++;
       };
       try{
-        const sim=resolveBatalha(rolar,firstInitiative);
+        const sim=resolveBatalha();
         for(let passo=sim.next();!passo.done;passo=sim.next()){
           const {tipo,u,sk,isJ,par}=passo.value;
           if(tipo!=='acao')continue;

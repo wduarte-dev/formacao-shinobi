@@ -23,15 +23,15 @@ const simulate=vm.runInContext(`(cfg,cache=false,interrompe=false)=>{
     resolveAcaoDaVez=(...args)=>{ calculos++; return original(...args); };
     try{
       const plano=planejaAuto();
-      plano.prepara(1);
+      plano.prepara();
       if(round!==0||provaEvs.length)throw Error('previsão vazou estado ou eventos');
       const calculosIniciais=calculos;
-      const batalha=resolveBatalha(plano.rolar);
+      const batalha=resolveBatalha();
       let passo=batalha.next();
       while(!passo.done){
-        const {tipo,u,sk,isJ,par,firstInitiative}=passo.value;
+        const {tipo,u,sk,isJ,par}=passo.value;
         if(interrompe&&tipo==='preparaRodada'&&round===1){
-          plano.prepara(firstInitiative);
+          plano.prepara();
           contagemAoReplanejar=calculos;
         }
         if(tipo==='acao'){

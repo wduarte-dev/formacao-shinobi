@@ -112,25 +112,7 @@ function chaseOutcome(ch,connected){
   return ch;
 }
 
-function rollInitiative(){ return prova?.chance?.initiative||1+Math.floor(battleRandom()*6); }   // Campo de Provas pode fixar a face
-const initiativeSide=face=>face%2===0?'p':'e';
-function* turnOrder(face){
-  const eligible=side=>byFormationCell(team(side).filter(u=>u.alive&&(!u.owner||u.summonedRound<round)));
-  const queues={p:eligible('p'),e:eligible('e')};
-  let side=initiativeSide(face);
-  while(queues.p.length||queues.e.length){
-    const queue=queues[side];
-    while(queue.length&&!queue[0].alive)queue.shift();
-    if(queue.length)yield queue.shift();
-    side=side==='p'?'e':'p';
-  }
-}
 const iniciativaDe=u=>u.d.iniciativa??INICIATIVA_BASE;
-function usaPares(){
-  const valores=new Set(all().map(iniciativaDe));
-  return valores.size>1;
-}
-function* turnGroups(iniciativa){ for(const u of turnOrder(iniciativa))yield [u]; }
 function ordemPorPares(){
   const elegiveis=side=>byFormationCell(team(side).filter(u=>u.alive&&(!u.owner||u.summonedRound<round)));
   const p=elegiveis('p'), e=elegiveis('e'), pares=[];
@@ -322,22 +304,19 @@ function* resolveTurnoIndividual(u){
   if(!u.alive)return;
   yield* resolveVez(u);
 }
-function* resolveBatalha(rolar=rollInitiative,firstInitiative=1){
+function* resolveBatalha(){
   let res=null, byTime=false;
   batalha: while(true){
-    yield {tipo:'preparaRodada',firstInitiative};
+    yield {tipo:'preparaRodada'};
     yield {tipo:'rodada',roteiro:adianta(resolveInicioRodada)};
     if((res=result()))break;
-    const pares=usaPares();
-    if(round===1&&!pares)firstInitiative=rolar();
-    const iniciativa=round%2===1?firstInitiative:(firstInitiative%2===0?1:2);
-    if(round===1)yield {tipo:'abertura',iniciativa:pares?null:iniciativa};
+    if(round===1)yield {tipo:'abertura'};
     yield {tipo:'ordem',unidades:[...U.p,...U.e].filter(u=>u.alive)};
-    const grupos=pares?ordemPorPares():turnGroups(iniciativa);
+    const grupos=ordemPorPares();
     yield* resolveInstantaneos(true);
     if((res=result()))break;
     for(const par of grupos){
-      if(pares&&podeChocar(par)){
+      if(podeChocar(par)){
         yield {tipo:'pausa'};
         yield* resolveInstantaneos(false);
         if((res=result()))break batalha;
