@@ -125,20 +125,6 @@ function kdCutin(c,tc,name){
 }
 // REGRA do Dragão de Brasa (fatia 3b), laço fixo: parede na fileira (ordem do x no palco = ordem em que o dragão passa) e depois a queda
 // em todos os vivos; queima; abriu Repelido → perseguição. Tudo já, na ordem de sempre; a tela toca cada acerto no instante dele
-function resolveDragao(R){
-  const {u,main,sk,ts}=R, dir=u.side==='p'?1:-1, connected=new Set(); let tot=0;
-  const wall=[...ts].sort((a,b)=>(pos(a).x-pos(b).x)*dir);
-  R.av=foes(u).filter(t=>t.alive);
-  const step=(t,share)=>{ if(!t.alive)return null; const dealt=landHit(u,t,sk.mult*share,false,'big',true); if(dealt!==null){ tot+=dealt; connected.add(t); } return {t,dealt,n:marca()}; };
-  R.wallBy=new Map(wall.map(t=>[t,step(t,.4)]));
-  R.slam=R.av.map(t=>step(t,.6));
-  connected.forEach(t=>{ if(!t.alive)return;
-    if(sk.dot)t.dot={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0),el:u.d.el}; mostra(t); });
-  R.nEfeito=marca(); R.tot=tot; R.fim=!!result();
-  const stateHit=connected.has(main)&&sk.cause&&main.alive;
-  R.guard=stateHit&&main.d.immuneState; R.ko=stateHit&&!main.d.immuneState;
-  if(R.ko)resolveKo(R,u,main,sk.cause);   // como antes: o Dragão não mexe no chainOpenJ
-}
 // jutsu completo do Kaen (TELA): selos -> liberação -> cut-in -> dragão cruza a fileira -> reentra por cima e cai -> desintegra
 async function kaenDragonJutsu(R){
   const {u,main,sk,ts}=R, dir=u.side==='p'?1:-1;
@@ -189,13 +175,6 @@ async function kaenDragonJutsu(R){
 // COMBO 18 do Kaen, Chuva de Brasas: ele joga UMA bola de fogo no meio da malha inimiga; no alto ela se divide em quatro e cada uma cai na sua casa. Tudo no plano do chão
 // (sombra, fogo, poeira e anéis deitados). Placeholder visual com as peças do dragão; o definitivo vem de sheets gerados pelo dono.
 // REGRA (fatia 3b): as bolas caem na ordem das casas dos vivos (j), resolvidas já
-function resolveChuva(R){
-  const {u,sk,ts}=R, connected=new Set(); let tot=0;
-  R.vs=ts.filter(t=>t.alive);
-  R.plan=R.vs.map(t=>{ if(!t.alive)return null; const dealt=landHit(u,t,sk.mult,false,'chase',true); if(dealt!==null){ tot+=dealt; connected.add(t); } return {dealt,n:marca()}; });
-  connected.forEach(t=>{ if(!t.alive)return; if(sk.dot)t.dot={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds,el:u.d.el}; mostra(t); });
-  R.tot=tot; R.fim=!!result();
-}
 async function kaenRainCombo(R){
   const {u,sk,vs,plan}=R, dir=u.side==='p'?1:-1;
   const done=kdLoad(), ctx=kdCanvas(); ctx.clearRect(0,0,KD.W,KD.H);

@@ -1,5 +1,82 @@
 // battle.js — início da batalha, HUD, log, estados D/L/V/R
 "use strict";
+
+const ABORT={};
+let devFrozen=false, token=0;
+const battleTimers=new Set(), freezeAnimations=new Set();
+function armBattleTimer(timer){
+  timer.started=performance.now();
+  timer.id=setTimeout(()=>{
+    battleTimers.delete(timer);
+    timer.fn();
+  },timer.left);
+}
+let timeHeld=false;
+function battleAfter(fn,ms,onAbort){
+  const timer={fn,onAbort,left:Math.max(0,ms),started:0,id:null};
+  battleTimers.add(timer);
+  if(!timeHeld)armBattleTimer(timer);
+}
+function cancelBattleWork(){
+  token++; filaZera(); limpaComandos();
+  for(const timer of battleTimers){
+    clearTimeout(timer.id);
+    timer.onAbort?.();
+  }
+  battleTimers.clear();
+  for(const animation of $('sBattle').getAnimations({subtree:true})){
+    if(animation.constructor===Animation)animation.cancel();
+  }
+  freezeAnimations.clear();
+  sceneOff();
+  endCine();
+  frozen=false;
+  fieldA=null;
+  mark=null;
+  $('field').classList.remove('hs');
+  resetFieldScene();
+  resetKazanFx();
+  clearBattleFx();
+}
+function syncTimeHold(){
+  const on=devFrozen||paused;
+  if(on===timeHeld)return;
+  timeHeld=on;
+  const now=performance.now();
+  for(const timer of battleTimers){
+    if(on){
+      clearTimeout(timer.id);
+      timer.left=Math.max(0,timer.left-(now-timer.started));
+    }else armBattleTimer(timer);
+  }
+  if(on){
+    for(const animation of $('sBattle').getAnimations({subtree:true})){
+      if(animation.playState!=='running'&&!animation.pending)continue;
+      animation.pause();
+      freezeAnimations.add(animation);
+    }
+  }else{
+    for(const animation of freezeAnimations)if(animation.playState==='paused')animation.play();
+    freezeAnimations.clear();
+  }
+}
+function setDevFreeze(on){
+  if(on===devFrozen)return;
+  devFrozen=on;
+  syncTimeHold();
+  bgSound(on||document.hidden);
+}
+function setPaused(on){
+  paused=on; $('bPause').textContent=on?'Continuar':'Pausar';
+  syncTimeHold();
+}
+function sleep(ms){const t=token;return new Promise((res,rej)=>battleAfter(()=>t===token?res():rej(ABORT),ms/speed,()=>rej(ABORT)));}
+async function gate(){const t=token;while(paused){await new Promise(r=>setTimeout(r,120));if(t!==token)throw ABORT;}}
+function mk(id,side,slot,row,depth,m,d=N[id],scale=3){
+  return Object.assign(mkUnit(id,side,slot,row,depth,m,d),mkSpr(id,scale));
+}
+function cur(u){const p=pos(u); return{x:p.x+(u.off?u.off.x:0),y:p.y+(u.off?u.off.y:0)};}
+
 // tela de carregamento: decodifica atlas + efeitos de todo mundo da luta antes de começar (nada de carregar imagem no meio do golpe)
 let loadingB=false, ldIv=0;
 const TIPS=['Perseguição: quem derruba (D), lança (L) ou repele (R) abre combo pra quem continua daquele estado. Monte a formação pensando na corrente!',
@@ -44,11 +121,11 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
 function startBattle2(){
   cancelBattleWork();
   setDevFreeze(false);
-  foe=curFoe(); if(acad)acad.done=false; initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
-  U={clones:[],p:battleTeam().map((p,i)=>mk(p.id,'p',i,p.row,p.depth,1)), e:foe.team.map((t,i)=>mk(t[0],'e',i,t[1],t[2],foe.mult))};
+  iniciaCombate(curFoe(),battleTeam());
+  initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
   loadSfx([...U.p,...U.e].map(u=>u.id));
-  chakra={p:CHAKRA_START,e:CHAKRA_START}; round=0; paused=false; syncTimeHold(); maxCombo=0; hitsR={p:0,e:0};
-  if(prova){ provaApply(); speed=prova.speed; }   // Campo de Provas: semente, chances, vida, fichas alteradas
+  paused=false; syncTimeHold();
+  if(prova)speed=prova.speed;
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
   $('units').classList.remove('waiting-entry');
@@ -60,6 +137,7 @@ function startBattle2(){
   ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
 function mountUnit(u){
+    if(!u.spr)Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3));
     const p=pos(u), e=document.createElement('div'); e.className='u '+u.side; e.style.setProperty('--c',u.d.c); e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.zIndex=u.z=10+u.row*10+(2-u.depth);
     e.style.setProperty('--c',u.d.c); e.style.setProperty('--h',Math.round(124*(u.d.size||1))+'px');
     e.innerHTML=`<div class="mv"><div class="sh"></div><div class="aura"><i></i><i></i><i></i></div><div class="st"></div><div class="tg"></div><div class="hpb"><i></i><i class="shb"></i></div><div class="hpn"></div><div class="hb"></div></div>`;

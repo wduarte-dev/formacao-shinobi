@@ -64,5 +64,5 @@ function provaDigital(res=result()){
     acoes:n('acao').length, jutsus:n('acao').filter(e=>e.j).length, fortes:n('acao').filter(e=>e.forte).length,
     perseguicoes:n('persegue').length, maiorCombo:maxCombo, estados, danoP:dmg('p'), danoE:dmg('e'),
     absorvido:n('dano').reduce((a,e)=>a+(e.esc>0?e.esc:0),0), dot:n('dano').filter(e=>e.cls==='dot').length,
-    clones:new Set(provaEvs.flatMap(e=>e.u&&e.k==='acao'&&e.u.includes(':utsushic')?[e.u]:[])).size, copia:provaCopia()};
+    clones:new Set(provaEvs.flatMap(e=>e.u&&e.k==='acao'&&e.u.includes(':utsushic')?[e.u]:[])).size, copia:typeof vChakra==='undefined'?undefined:provaCopia()};
 }

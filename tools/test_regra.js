@@ -20,8 +20,10 @@ function mundo(){
     vanishClone(c){ c.alive=false; c.hp=0; ctx.vanished.push(c); },
     clearStatus(u){ u.seal=u.blind=u.sleep=0; },
     refundJutsu(u){ ctx.refunded.push(u); }};
+  const refundStub=ctx.refundJutsu;
   vm.createContext(ctx);
   vm.runInContext(src+'\n;Object.assign(globalThis,{BUS,hurt,landHit,damageRoll,elemMul,ELADV,ELDIS,canChase,chaseStart,chaseTsunami,chaseOutcome,poeEstado,soltaEstado,recolheClones,chakraGain,CHAKRA_START,CHAKRA_MAX,vista,mostra,mostraChakra});',ctx);
+  ctx.refundJutsu=refundStub;
   ctx.evs=[]; for(const k of ['dano','substitui'])ctx.BUS.on(k,e=>ctx.evs.push([k,e]));
   return ctx;
 }

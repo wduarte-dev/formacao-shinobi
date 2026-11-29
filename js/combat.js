@@ -1,32 +1,17 @@
-// combat.js — jutsus, dano, alvos, perseguições, IA, laço da rodada
+// combat.js — reprodução de ações, HUD de jutsus e comandos do jogador
 "use strict";
-const availableJutsu=u=>u.d.recast&&fieldA?.owner===u?u.d.recast:u.d.jutsu;
-const selectedJutsu=u=>u.armedSkill||availableJutsu(u);
-const canPrepareJutsu=(u,j)=>j&&u.alive&&u.cd===0&&!u.armedSkill&&chakra[u.side]>=j.cost;
-function prepareJutsu(u,j,autoRate=null){
-  if(!canPrepareJutsu(u,j)||(autoRate!==null&&!wants(u,j,autoRate)))return false;
-  chakra[u.side]-=j.cost;
-  u.armedSkill=j;
-  mostraChakra(); mostra(u);
-  return true;
+let comandosJogador=[], tocandoRegra=false, planoAuto=null;
+function limpaComandos(){
+  comandosJogador=[]; tocandoRegra=false;
+  planoAuto?.encerra(); planoAuto=null;
 }
-function commitJutsu(u){
-  const j=u.armedSkill;
-  u.armedSkill=null;
-  u.cd=j.cd;
-  mostra(u);
-  return j;
+function mudaAuto(){
+  autoP=!autoP;
+  planoAuto?.descarta();
 }
-function refundJutsu(u){
-  if(!u.armedSkill)return;
-  chakra[u.side]=Math.min(100,chakra[u.side]+u.armedSkill.cost);
-  u.armedSkill=null;
-  mostraChakra(); mostra(u);
-}
-let comandosJogador=[], tocandoRegra=false;
-function limpaComandos(){ comandosJogador=[]; tocandoRegra=false; }
 function enviaComando(cmd){
   if(!battleOn)return;
+  planoAuto?.descarta();
   if(tocandoRegra)comandosJogador.push(cmd);
   else aplicaComando(cmd);
 }
@@ -62,40 +47,14 @@ function drawJ(){
     u.skc.textContent=v.alive&&v.cd>0?v.cd:!v.alive?'✕':'';
     u.skl.textContent=armed?(j.instant?'na fila':'preparado'):j.name; });
 }
-// campo (Noite de Névoa): efeitos vêm de jutsu.fieldFx do dono do campo (data.js)
-function fieldMul(a,basic){ if(!fieldA)return 1; const fx=fieldA.fx, mine=a.side===fieldA.side;
-  if(mine)return fx.allyAll?.[a.d.el]||(basic&&fx.ally?.[a.d.el])||1; if(!mine&&fx.foe&&fx.foe[a.d.el])return fx.foe[a.d.el]; return 1;}
-const unl=u=>u.solto?u.d.jutsu:null;   // forma solta do Yugami: bônus de dano/esquiva vêm do jutsu (uDmg/uDodge)
-function dodgeOf(t){return (t.d.dodge||0)+(unl(t)?unl(t).uDodge||0:0)+(fieldA&&fieldA.owner===t?fieldA.fx.dodge||0:0);}
-// campo (regra): liga/desliga e anuncia 'campo'; a tela (telaOn abaixo) troca o cenário, a névoa, o log e a barra
-function setField(u,rounds){
-  clearField();
-  fieldA={side:u.side,rounds,owner:u,fx:u.d.jutsu.fieldFx||{}};
-  mostra(u);   // botão do dono troca pro relançamento (vista.field)
-  BUS.emit('campo',{on:true,fx:fieldA.fx});
-}
 telaOn('campo',e=>{
   if(e.on)showFieldScene(e.fx.visual||null);
   else{ $('fog').classList.remove('on'); if(!e.keep)showFieldScene(null);
     if(!e.consumed)log(e.fx.visual==='forge'?'O Plano da Forja se apaga':'O campo de névoa se dissipa'); }
   drawJ(); });
 // Status: Resistiu (chance por ninja, RES em data.js); seal = sem jutsu, blind = sem básico, sleep = perde a ação e acorda com dano
-const STATUS={seal:{name:'Selado',tag:'S'},blind:{name:'Cego',tag:'C'},sleep:{name:'Sono',tag:'Z'}};
-function tryStatus(t){ if(battleRandom()*100<resOf(t)){ BUS.emit('nota',{t,txt:'Resistiu',cls:'info2'}); return false; } return true; }
 // texto flutuante que é RESULTADO da regra (Resistiu, Selado, nome do Selo Final): entra na fila e aparece quando a tela chega lá
 telaOn('nota',({t,txt,cls})=>fl(t,txt,cls));
-const clearStatus=u=>{ u.seal=u.blind=u.sleep=0; };
-function clearField(consumed=false,keepForgeScene=false){
-  if(!fieldA)return;
-  const {owner,fx}=fieldA;
-  fieldA=null;
-  if(owner.d.recast){
-    if(owner.armedSkill===owner.d.recast){ refundJutsu(owner); mostra(owner); }
-    if(!consumed)owner.cd=owner.d.recast.cd;
-  }
-  mostra(owner);
-  BUS.emit('campo',{on:false,fx,consumed,keep:keepForgeScene});
-}
 async function dismissField(){
   if(fieldA?.fx.visual)await transitionField(fieldA.fx.visual,false,clearField);
   else clearField();
@@ -128,60 +87,18 @@ telaOn('dano',e=>{ const {t,d:r,cls,adv,evt,impact}=e, v=e.v; t.v=v;
   upd(t); });
 telaOn('substitui',({t,clone,hits,side})=>{ sceneAdd(clone); dust(t,8); fl(t,t.d.passive,'info2'); log(nm(t)+' usa <b>Substituição</b>'); showHits(hits,side); });
 // clones: a regra cria/some (state.js); a tela monta e anima quando tocar
-telaOn('nasce',({c})=>{ Object.assign(c,mkSpr(c.id,3*c.d.size)); mountUnit(c); ACT.push(c); setAnim(c,'birth'); sceneAdd(c); });
+telaOn('nasce',({c})=>{ mountUnit(c); ACT.push(c); setAnim(c,'birth'); sceneAdd(c); });
 telaOn('some',({c,wasMark})=>{
   c.vs=null; c.st.className='st'; if(wasMark)c.el.classList.remove('mk');
   setAnim(c,'vanish',0,true); dust(c,8);
   const battle=U;
   battleAfter(()=>{ c.el.remove(); if(U===battle)ACT=ACT.filter(u=>u!==c); },animMs(c,'vanish')/speed);
 });
-function pick(u,mode,isJ){
-  const fs=foes(u); if(!fs.length)return null;
-  if(mode==='random')return fs[Math.floor(battleRandom()*fs.length)];
-  if(mode==='mark')return mark?.alive&&mark.side!==u.side?mark:fs[Math.floor(battleRandom()*fs.length)];   // perseguição por combo que encadeia: alvo marcado, senão aleatório
-  // inimigo marcado (clique) só vale pros jutsus do jogador sem restrição de alvo
-  if(isJ&&u.side==='p'&&mark&&mark.alive&&(mode==='front'||mode==='row'))return mark;
-  if(mode==='weak')return fs.reduce((a,b)=>b.hp<a.hp?b:a);
-  for(const r of [0,1,2].sort((a,b)=>Math.abs(a-u.row)-Math.abs(b-u.row))){
-    const c=fs.filter(x=>x.row===r).sort((a,b)=>a.depth-b.depth); if(c.length)return c[0]; }
-  return fs[0];
-}
-// ───────── AÇÃO = a regra resolve tudo de uma vez + a tela toca o roteiro (fatia 3b) ─────────
-// resolve*(…) é só REGRA: síncrona, sem espera. Sorteia, aplica dano/estado/efeito na ordem de sempre (o battleRandom e o hash
-// não mudam) e devolve o ROTEIRO: o que aconteceu, com as marcas da FILA (tocador.js) de cada acerto.
-// toca*(R) é só TELA: anima lendo o roteiro, a cópia da HUD (u.v) e a pose (t.vs); no contato chama tocaAte(marca).
-// A tela nunca lê t.alive/t.state/hp da regra: quando ela toca, a regra já está no FIM da ação.
-// abriu perseguição: grava o estado (imune não grava nem anuncia, como o smash fazia), fixa quem vai combar (antes de gastar as
-// perseguições), resolve a cadeia inteira e levanta o alvo. openJ undefined = não mexe no chainOpenJ (Dragão do Kaen e Kazan: como antes)
-function resolveKo(R,u,t,cause,openJ){
-  if(!t.d.immuneState)poeEstado(t,cause);
-  if(openJ!==undefined)chainOpenJ=openJ;
-  R.cmb=comboPlan(u.side,t.state); R.chain=resolveChain(u.side,t,1);
-  R.levanta=t.alive; if(t.alive)soltaEstado(t);
-}
 async function tocaKo(R,u,t){
   comboShowList(u,t,R.cmb); await tocaChain(R.chain,u);
   if(R.levanta){ await sleep(140); poseEstado(t,null); t.el.style.zIndex=t.z; }
 }
 // Combo em sequência (Keshin): golpes em cadeia; morreu o alvo, escolhe outro e se aproxima de novo
-function resolveSequence(u,sk){
-  const extra=u.power?.bonusHits[Math.min(round-u.power.start,u.power.bonusHits.length-1)]||0;
-  const last=sk.sequence.length-1, total=sk.sequence.length+extra;
-  const R={kind:'sequence',u,sk,steps:[],damage:0,hits:0};
-  let t=null, dodged=false;
-  for(let i=0;i<total;i++){
-    const novo=!t?.alive;
-    if(novo){ t=pick(u,sk.target,false); if(!t)break; dodged=!t.stunned&&!t.state&&battleRandom()*100<dodgeOf(t); }
-    const finisher=i===total-1, part=finisher?last:i%last;
-    const st={t,novo,finisher,part,an:sk.sequence[part],dodged}; R.steps.push(st);
-    if(dodged)break;
-    st.dealt=landHit(u,t,sk.mult,true,''); st.n=marca();
-    if(st.dealt!==null){ R.damage+=st.dealt; R.hits++; }
-    if(result()){ st.fim=true; break; }
-    if(finisher&&st.dealt!==null&&t.alive&&sk.cause){ st.launch=true; R.t=t; resolveKo(R,u,t,sk.cause,false); break; }
-  }
-  return R;
-}
 async function tocaSequence(R){
   const {u,sk}=R; let t=null;
   for(const st of R.steps){
@@ -210,15 +127,6 @@ async function tocaSequence(R){
   await sleep(160);
 }
 // Golpes do Kaen com contato no quadro (KAEN_STRIKES): regra em laço fixo, a tela toca cada contato no quadro dele
-function resolveContato(R){
-  const {u,main:t,sk,dodged,contacts}=R, basic=sk===u.d.normal;
-  R.damage=0; R.hits=0;
-  R.plan=contacts.map(contact=>{
-    if(dodged||!t.alive)return null;
-    const dealt=landHit(u,t,sk.mult/contacts.length,basic,'',false,undefined,{...contact,showElement:R.damage===0});
-    R.hits++; if(dealt!==null)R.damage+=dealt;
-    return {dealt,n:marca()}; });
-}
 async function playContactStrike(R){
   const {u,main:t,sk,an,contacts,dodged,plan}=R;
   const basic=sk===u.d.normal, dir=u.side==='p'?1:-1, anim=an_of(u)[an];
@@ -264,47 +172,6 @@ async function playContactStrike(R){
   await sleep(160);
 }
 // golpe comum (básico, Forte, jutsu de alvo/área, perseguição por combo); os três especiais do Kaen saem daqui pro roteiro próprio
-function resolveGolpe(u,sk,isJ){
-  const main=pick(u,sk.target,isJ); if(!main)return null;
-  const area=sk.target==='row'||sk.target==='all';
-  // split (Doku): chance do frasco se multiplicar no ar e cair em TODOS os inimigos, mesmo dano, como o Tsunami (todos aparecem e ficam marcados)
-  const split=!isJ&&sk.split&&foes(u).length>1&&battleRandom()<sk.split;
-  const ts=split?foes(u):sk.target==='row'?foes(u).filter(x=>x.row===main.row):sk.target==='all'?foes(u):sk.n>1?randomFoes(u,main,sk.n):[main];
-  const combo=!!sk.at;   // perseguição por combo: não é desviável, marca os alvos e mostra a legenda lateral
-  // esquiva: só golpe de alvo único (básico ou jutsu de um alvo); paralisado não desvia
-  const canDodge=t=>!t.stunned&&!t.state&&battleRandom()*100<dodgeOf(t);
-  const dodged=!split&&(sk.target==='front'||sk.target==='weak')&&canDodge(main);
-  // ataque básico em área (Rajada Leve): cada alvo testa a esquiva; jutsu de todos não é desviável
-  const dodgedSet=new Set(sk.target==='all'&&!isJ&&!combo?ts.filter(t=>!t.owner&&canDodge(t)):[]);
-  const R={kind:'golpe',u,sk,isJ,main,area,split,ts,combo,dodged,dodgedSet};
-  if(isJ&&u.id==='kaen'&&sk===u.d.jutsu){ R.kind='dragao'; resolveDragao(R); return R; }
-  if(u.id==='kaen'&&sk===u.d.combo){ R.kind='chuva'; resolveChuva(R); return R; }
-  if(u.id==='kaen'&&(sk===u.d.normal||sk===u.d.strong)){ R.kind='contato'; R.an=sk.an||'atk1'; R.contacts=KAEN_STRIKES[R.an]; resolveContato(R); return R; }
-  const nh=(sk.hits||[0]).length, connected=new Set();
-  R.rounds=[]; R.tot=0; R.connected=connected;
-  if(!dodged){
-    for(let k=0;k<nh;k++){   // cada soco do golpe causa a sua parte do dano
-      if(k&&!ts.some(t=>t.alive&&!dodgedSet.has(t)))break;
-      R.rounds.push(ts.map(t=>{ if(dodgedSet.has(t)||!t.alive)return null;
-        const dealt=landHit(u,t,sk.mult/nh,sk===u.d.normal,isJ?'big':combo?'chase':'',area||split);
-        if(dealt!==null){ R.tot+=dealt; connected.add(t); }
-        return {t,dealt,n:marca()}; }));
-    }
-    connected.forEach(t=>{ if(!t.alive)return;
-      if(sk.dot&&tryStatus(t))t.dot={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0),el:u.d.el}; if(sk.stun&&(t===main||sk.stun==='all')&&tryStatus(t))t.stunned=true;
-      if(sk.instakill&&t.alive){ BUS.emit('nota',{t,txt:sk.name+'!',cls:'state'}); hurt(t,t.hp,'big',{pierce:true}); }   // Selo Final: derruba o alvo, ignora escudo
-      if(sk.status)for(const [k,n] of Object.entries(sk.status))if(tryStatus(t)){ t[k]=Math.max(t[k]||0,n); BUS.emit('nota',{t,txt:STATUS[k].name,cls:'state'}); }   // seal / blind / sleep (rodadas = ações do alvo)
-      mostra(t); });
-    R.nEfeito=marca();
-    if(sk.dispel&&fieldA){ R.campo=fieldA.fx.visual||null; clearField(); R.nCampo=marca(); }
-    R.fim=!!result();
-  }
-  const stateHit=connected.has(main)&&sk.cause&&main.alive;
-  R.guard=stateHit&&main.d.immuneState;
-  R.ko=stateHit&&!main.d.immuneState;
-  if(R.ko)resolveKo(R,u,main,sk.cause,isJ);
-  return R;
-}
 async function tocaGolpe(R){
   const {u,sk,isJ,main,area,split,ts,combo,dodged,dodgedSet}=R, dir=u.side==='p'?1:-1;
   if(R.kind==='dragao'){ await kaenDragonJutsu(R); return; }
@@ -345,27 +212,6 @@ async function tocaGolpe(R){
   await sleep(160);
 }
 // jutsus sem alvo inimigo (invocação, aura, lacre, campo, cura/escudo): regra curta + cena
-function resolveAcao(u,sk,isJ){
-  if(u.d.stationary)return resolveKazan(u,sk);
-  if(sk.sequence)return resolveSequence(u,sk);
-  if(sk.clones)return {kind:'clones',u,sk,group:summonClones(u,sk),n:marca()};
-  if(sk.aura){
-    const paid=hurt(u,Math.min(u.hp-1,Math.round(u.max*sk.lifeCost)),'cost',{pierce:true});
-    u.power={...sk.aura,start:u.power?.start??round,end:round+sk.aura.rounds};
-    mostra(u); return {kind:'aura',u,sk,paid,n:marca()};
-  }
-  if(sk.unleash){ const was=u.solto; u.sR=sk.unleash; if(!was)u.solto=true; return {kind:'unleash',u,sk,isJ,was}; }   // Lacre Rompido (Yugami): forma solta por N rodadas
-  if(sk.field){ setField(u,sk.field); return {kind:'field',u,sk,n:marca()}; }
-  if(sk.target==='allies'){
-    const al=team(u.side).filter(a=>a.alive), R={kind:'allies',u,sk,isJ,al,recs:[]};
-    for(const a of al){ const r={a};
-      if(sk.heal){ r.h=Math.round(u.atk*sk.heal); a.hp=Math.min(a.max,a.hp+r.h); }
-      if(sk.shield){ a.shield=Math.max(a.shield,Math.round(u.atk*sk.shield)); a.shM=a.shield; a.shR=2; }
-      mostra(a); r.n=marca(); R.recs.push(r); }
-    return R;
-  }
-  return resolveGolpe(u,sk,isJ);
-}
 async function tocaAcao(A){
   if(!A)return;
   const {u,sk}=A;
@@ -422,27 +268,13 @@ async function doSkill(u,sk,isJ){
   const battleToken=token;
   await tocaTrecho(async()=>{
     try{
-      const roteiro=adianta(()=>resolveAcaoDaVez(u,sk,isJ));
+      const roteiro=adianta(()=>planoAuto?planoAuto.acao(u,sk,isJ):resolveAcaoDaVez(u,sk,isJ));
       await tocaAcao(roteiro);
     }finally{
       if(battleToken===token){ tocaTudo(); endCine(); sceneOff(); }
     }
   });
 }
-// quem vai entrar na perseguição, na ordem (mesma regra do chain: on do próximo = cause do anterior, sem repetir)
-function comboPlan(side,state){ const seen=new Set(), out=[]; let s=state;
-  const units=byFormationCell(team(side));
-  for(;;){ const c=units.find(x=>!seen.has(x)&&canChase(x,s)); if(!c)break; seen.add(c); out.push(c); s=c.d.chase.cause; }
-  return out; }
-// Perseguição por combo (Onda 6): quando o 'N Hit' do time (hitsR, zera por rodada) chega à faixa `combo.at`, o ninja dispara
-// logo após a ação atual. Cada uma vale 1x/rodada (comboUsed, separada da perseguição por estado), na ordem das casas;
-// os hits dela contam no contador e podem abrir a próxima faixa (cascata 10→20→30). Paralisado não dispara.
-const comboOn=u=>!!u.d.combo&&(!u.d.combo.star||dev);   // sem sistema de estrelas ainda: as de estrela só ligam no Modo dev
-const canCombo=u=>u.alive&&!u.comboUsed&&!u.stunned&&comboOn(u)&&hitsR[u.side]>=u.d.combo.at;
-function comboReady(){ for(const side of curSide==='e'?['e','p']:['p','e']){ const c=byFormationCell(team(side)).find(canCombo); if(c)return c; } return null; }
-function randomFoes(u,main,n){ const rest=foes(u).filter(x=>x!==main), out=[main];
-  while(out.length<n&&rest.length)out.push(rest.splice(Math.floor(battleRandom()*rest.length),1)[0]);
-  return out; }
 async function comboReactions(){
   await tocaCombate(resolveReacoesCombo());
 }
@@ -462,17 +294,6 @@ const AIR_TORSO={
   utsushic:[91,92],utsushi:[90,89],keshin:[85,86],mestre:[85,86],yugami:[96,93],yugamir:[96,93]
 };
 const airTorso=u=>spritePoint(u,AIR_TORSO[sid(u)]||[96,96]);
-// palmas dos clones (Rajada Fantasma do Utsushi). REGRA em laço fixo, na ordem dos clones: antes a ordem dos acertos dependia do
-// relógio (mudava com a velocidade). Quem acha o alvo já caído não ataca.
-function resolveVolley(owner,target){
-  const out=[];
-  for(const clone of livingClones(owner)){
-    if(!target.alive)break;
-    const dealt=landHit(clone,target,owner.d.chase.cloneHit,false,'chase');
-    out.push({clone,dealt,n:marca()});
-  }
-  return out;
-}
 // TELA: cada clone arma a palma em paralelo (escalonados em 90 ms); antes era um por vez e a repulsão do alvo esperava a fila toda (~2 s)
 async function cloneVolley(owner,target,plan){
   const dir=owner.side==='p'?1:-1;
@@ -564,34 +385,6 @@ async function landKeshinKick(c,t,put,dir,aim,P){
   if(P.fim)await finale(t);
   await sleep(animMs(c,slam)-step*kick.landing);
   setAnim(c,land,0,true); await sleep(animMs(c,land));
-}
-// ── perseguição: REGRA resolve a cadeia inteira (passo a passo, na ordem de sempre); a TELA toca passo a passo ──
-// passo = o que chaseStart devolve + o que aconteceu: hitsR (acertos no alvo), tsR (Tsunami nos outros), volley (palmas), d, connected, s, next, fim
-function resolveChain(side,t,count){
-  const steps=[];
-  for(;;){
-    const P=chaseStart(side,t,count);
-    if(!P)break;
-    count=P.n; P.side=side;
-    P.acad=acadCheck(side,count); if(side==='p')maxCombo=Math.max(maxCombo,count);
-    const CH=P.c.d.chase;
-    chaseTsunami(P);
-    let d=0, connected=false;
-    P.hitsR=[];
-    for(let k=0;k<P.hits.length&&t.alive;k++){
-      const dealt=landHit(P.c,t,P.mult/P.hits.length,false,'chase',P.tsu);
-      P.hitsR.push({dealt,n:marca()}); if(dealt!==null){connected=true; d+=dealt;}
-    }
-    P.tsR=P.alvos.map(o=>{ if(o===t||!o.alive)return null; landHit(P.c,o,P.tsMult,false,'chase',true); return {o,n:marca()}; });
-    P.volley=CH.kick&&CH.cloneHit&&connected?resolveVolley(P.c,t):[];
-    for(const v of P.volley)if(v.dealt!==null)d+=v.dealt;
-    chaseOutcome(P,connected);   // decide o estado e se o combo segue
-    if(P.s)poeEstado(t,P.s); else if(P.s===null)soltaEstado(t);
-    P.d=d; P.fim=!!result();
-    steps.push(P);
-    if(!P.next)break;
-  }
-  return steps;
 }
 async function tocaChain(steps,src){ for(let i=0;i<steps.length;i++)await tocaPasso(steps[i],i?null:src); }
 // compatibilidade (diretor do beta): resolve e toca uma perseguição a partir do estado atual do alvo
@@ -695,18 +488,6 @@ async function tocaPasso(P,src){
   }else await hitstop(40);
   await sleep(110); home(c);
 }
-function result(){const p=U.p.some(u=>u.alive), e=U.e.some(u=>u.alive);
-  if(acad)return !e||!p?'lose':acad.done?'win':null;   // Mestre caído ou time derrotado = falhou
-  return !e?'win':!p?'lose':null;}
-// Teste de Perseguição: a cadeia do jogador chegou na meta (e cumpre o extra do desafio)?
-let chainOpenJ=false;
-function acadCheck(side,count){ if(!acad||acad.done||side!=='p')return false; const c=ACAD[acad.i];
-  if(count>=c.goal&&(!c.jutsu||chainOpenJ)&&(!c.fire||U.p.some(u=>u.d.el.includes('Fogo')))){ acad.done=true; return true; } return false; }   // o banner sai no passo (tocaPasso)
-function wants(u,j,rate){
-  if(j.unleash)return !u.solto&&battleRandom()<rate;
-  if(j.heal)return team(u.side).some(a=>a.alive&&a.hp<a.max*.65);
-  if(j.aura)return !u.power&&u.hp>u.max*.25&&battleRandom()<rate;
-  return battleRandom()<rate;}
 async function castInstants(opening=false){
   await tocaCombate(resolveInstantaneos(opening));
 }
@@ -742,12 +523,18 @@ async function tocaInicioRodada(R){
   tocaAte(R.fim); drawJ();
 }
 // O tocador entrega cada comando antes de pedir à regra a próxima decisão.
-async function tocaCombate(simulacao){
+async function tocaCombate(simulacao,comAuto=false){
   for(;;){
     const passo=simulaAte(simulacao,comandosJogador.splice(0));
     if(passo.done)return passo.value;
     const cmd=passo.value;
     switch(cmd.tipo){
+      case 'preparaRodada':
+        if(comAuto&&autoP){
+          planoAuto??=planejaAuto();
+          planoAuto.prepara(cmd.firstInitiative);
+        }
+        break;
       case 'pausa': await gate(); break;
       case 'rodada': await tocaTrecho(()=>tocaInicioRodada(cmd.roteiro)); break;
       case 'abertura': {
@@ -790,11 +577,12 @@ async function tocaCombate(simulacao){
 async function run(){
   let res, byTime; finDone=false;
   try{
-    ({res,byTime}=await tocaCombate(resolveBatalha()));
+    ({res,byTime}=await tocaCombate(resolveBatalha(()=>planoAuto?planoAuto.rolar():rollInitiative()),true));
+    planoAuto?.encerra(); planoAuto=null;
     musStop(); await sleep(350);
     if(res==='win')for(const u of U.p)if(u.alive&&u.d.stationary)setAnim(u,'victory',0,true);
     $('flash').className='long'; sfx.end(); ink('FIM DO COMBATE',true); await sleep(1500);
-  }catch(e){ if(e===ABORT)return; throw e; }
+  }catch(e){ if(e===ABORT)return; limpaComandos(); throw e; }
   sfx[res](); battleOn=false; ACT=[];
   const story=!acad&&!prova;   // Campo de Provas não libera missão nem ninja
   const hasNext=story&&res==='win'&&foeIx<FOES.length-1;

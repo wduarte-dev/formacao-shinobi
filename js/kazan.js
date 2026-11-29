@@ -364,7 +364,6 @@ function kazanDragonBurst(p,targets){
   });
 }
 
-const kazanPick=ts=>ts[Math.floor(battleRandom()*ts.length)];
 // A Bola de Fogo virou perseguição por combo (N.kazan.combo, Combo 10): quem dispara é comboReactions() em combat.js.
 async function kazanRitual(u){
   const p=kazanHead(u);
@@ -387,61 +386,8 @@ async function kazanContact(u,anim,p,onContact){
 }
 // ── Kazan (fatia 3b): regra (resolveKazan*) resolve a ação inteira já; a tela (kazan*) toca o roteiro ──
 // queimadura do Kazan (regra): devolve se pegou (a tela toca o som da queima no acerto)
-function kazanBurn(u,t){
-  if(!t.alive)return false;
-  const dot=N.kaen.jutsu.dot;
-  t.dot={dmg:Math.round(u.atk*dot.mult),rounds:dot.rounds,el:'Fogo'};
-  mostra(t); return true;
-}
-const kazanLand=(u,t,sk,mult,cls)=>landHit(u,t,mult,sk===u.d.normal,cls,sk.target==='all',sk.el);
 // tela do acerto: faísca, impacto e o que a regra já aplicou (fila até a marca)
 function kazanHitFx(u,r){ fxAt(u,'imp',r.t,.69,-12); spark(r.t,u.d.c,9); tocaAte(r.n); if(r.burn)sfx.apply('burn'); }
-function resolveKazan(u,sk){
-  const R={kind:'kazan',u,sk};
-  if(sk===u.d.normal){   // Martelada: 1 ou 2 chamas; cada alvo testa a esquiva; queima pra todos ou pra ninguém
-    const enemies=foes(u);
-    if(!enemies.length){ R.nada=true; return R; }   // sem alvo: a tela só volta pra pose (como antes)
-    const first=kazanPick(enemies), ts=[first];
-    if(enemies.length>1&&battleRandom()<sk.twoFlames)ts.push(kazanPick(enemies.filter(t=>t!==first)));
-    const burns=battleRandom()<sk.burnChance;
-    R.ts=ts; R.first=first; R.damage=0;
-    R.hits=ts.map(t=>{
-      if(!t.stunned&&!t.state&&battleRandom()*100<dodgeOf(t))return {t,dodged:true};
-      const dealt=kazanLand(u,t,sk,sk.mult/ts.length,''), r={t,dealt};
-      if(dealt!==null){ R.damage+=dealt; if(burns)r.burn=kazanBurn(u,t); }
-      r.n=marca(); return r; });
-    R.fim=!!result();
-  }else if(sk===u.d.jutsu){ setField(u,sk.field); R.n=marca(); }   // Plano da Forja
-  else if(sk===u.d.recast){   // Dragão de Lava: consome o campo, acerta todos, queima e repele; o primeiro não imune abre perseguição
-    if(fieldA?.owner!==u){ R.nada=true; return R; }
-    clearField(true,true); R.nCampo=marca();
-    const ts=foes(u); R.ts=ts;
-    if(!ts.length)return R;
-    R.damage=0; R.hits=[]; const connected=[];
-    for(const t of ts){
-      const dealt=kazanLand(u,t,sk,sk.mult,'big'), r={t,dealt};
-      if(dealt!==null){ R.damage+=dealt; r.burn=kazanBurn(u,t); if(t.alive)connected.push(t); }
-      r.n=marca(); R.hits.push(r);
-    }
-    R.connected=connected; const primary=connected.find(t=>!t.d.immuneState);
-    connected.forEach(t=>poeEstado(t,sk.cause));   // imune (Kazan) só anuncia
-    R.fim=!!result();
-    R.after=connected.map(t=>{ if(!t.state)return null;
-      const a={t}; if(t===primary){ a.cmb=comboPlan(u.side,t.state); a.chain=resolveChain(u.side,t,1); }
-      a.levanta=t.alive; if(t.alive)soltaEstado(t); return a; });
-  }else if(sk===u.d.volley){   // Bola de Fogo (Combo 10): cada bola sorteia o seu alvo, inclusive quem já levou e segue vivo
-    R.vivos=foes(u); R.shots=[]; R.damage=0;
-    for(let i=0;i<sk.shots;i++){
-      const t=kazanPick(foes(u));
-      if(!t)break;
-      const dealt=kazanLand(u,t,sk,sk.mult,'volley');
-      R.damage+=dealt||0; R.shots.push({t,dealt,n:marca()});
-    }
-    R.last=R.shots.length?R.shots[R.shots.length-1].t:null;
-    R.fim=!!result();
-  }
-  return R;
-}
 async function kazanBasic(R){
   const {u,sk,ts,first}=R;
   const a=kazanAnvil(u);

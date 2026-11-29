@@ -68,9 +68,16 @@ class Server(http.server.ThreadingHTTPServer):
 def run_once(page, origin, cfg, timeout_s):
     page.goto(origin + '/index.html')
     page.wait_for_function('typeof provaStart==="function"')
-    page.evaluate('cfg=>provaStart(cfg)', cfg)
+    page.evaluate('''cfg=>{
+      let calculos=0, naAbertura=0;
+      const resolve=resolveAcaoDaVez, abrir=showInitiative;
+      resolveAcaoDaVez=(...args)=>{ calculos++; return resolve(...args); };
+      showInitiative=(...args)=>{ naAbertura=calculos; return abrir(...args); };
+      window.provaCalculos=()=>({calculos,naAbertura});
+      provaStart(cfg);
+    }''', cfg)
     page.wait_for_selector('#resWin:not(.hide)', timeout=timeout_s * 1000)
-    return page.evaluate('()=>({...provaDigital(), log: provaEvs})')
+    return page.evaluate('()=>({...provaDigital(), ...provaCalculos(), log: provaEvs})')
 
 
 def main():
@@ -133,6 +140,9 @@ def main():
     if errors:
         falhas.append('erros no console: ' + ' | '.join(errors[:5]))
     for d in results:
+        if padrao and not d['naAbertura'] == d['calculos'] == d['acoes']:
+            falhas.append(f"Auto refez ações durante o replay ({d['naAbertura']} previstas, "
+                          f"{d['calculos']} resolvidas, {d['acoes']} tocadas)")
         if d.get('copia'):
             falhas.append('cópia da tela diverge da regra no fim: ' + ', '.join(d['copia']))
     hashes = {d['hash'] for d in results}
@@ -146,7 +156,7 @@ def main():
         for s in EXIGE_ESTADOS:
             if not d['estados'].get(s):
                 falhas.append(f'cobertura: estado {s} não apareceu')
-        resumo = {k: v for k, v in d.items() if k != 'log'}
+        resumo = {k: v for k, v in d.items() if k not in ('log', 'calculos', 'naAbertura')}
         if args.grava:
             DIGITAL.parent.mkdir(parents=True, exist_ok=True)
             DIGITAL.write_text(json.dumps({'padrao': resumo}, ensure_ascii=False, indent=1) + '\n')
