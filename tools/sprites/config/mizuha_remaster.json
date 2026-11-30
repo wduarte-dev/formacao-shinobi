@@ -162,5 +162,6 @@
    "fps": 40
   }
  },
- "fix_magenta": true
+ "fix_magenta": true,
+ "xstretch": 1.06
 }

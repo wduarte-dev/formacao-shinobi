@@ -14,6 +14,7 @@ Config (JSON):
                   ground  g = base do 1º quadro | m = maior base | f = base de cada quadro (entrada/queda)
                   frames  lista de índices a usar (padrão todos); seq = ordem de reprodução (V2 6º campo)
   alias         nome -> {of, seq?, fps, loop, pp}  (reaproveita a linha de outra anim, escolhendo os quadros por seq: guard=idle[0], hurt=dano, knockback...; não gasta espaço no atlas)
+  xstretch      (opcional) estica só a largura em torno do eixo dos pés: 1.06 = +6% (corpo mais encorpado sem mudar a altura)
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
 Tudo que sai do atlas novo mantém a âncora do motor (pé em x=96, y=150) e escala por MASSA, igual ao Kaen. Nunca encosta na borda
@@ -122,7 +123,8 @@ def main():
             ax = c['cell'] // 2
             gy = bottoms[p] if gmode == 'f' else ground
             rgba = Image.fromarray(np.dstack([rgb, (m * 255).astype(np.uint8)]), 'RGBA')
-            fr = rgba.transform((CW, CH), Image.Transform.AFFINE, (1 / scale, 0, ax - AX / scale, 0, 1 / scale, gy - AY / scale), Image.Resampling.NEAREST)
+            sx = scale * cfg.get('xstretch', 1.0)   # esticar só no X (corpo mais encorpado), em torno do eixo dos pés
+            fr = rgba.transform((CW, CH), Image.Transform.AFFINE, (1 / sx, 0, ax - AX / sx, 0, 1 / scale, gy - AY / scale), Image.Resampling.NEAREST)
             bb = fr.getbbox()
             if bb is None or min(bb[0], bb[1], CW - bb[2], CH - bb[3]) < 1:
                 print(f'  AVISO {name} quadro {p}: encosta na borda da célula {bb}')
