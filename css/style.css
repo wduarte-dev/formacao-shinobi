@@ -195,6 +195,7 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 .u.fly .mv{transition:transform .24s cubic-bezier(.15,.85,.3,1)}
 #ambb,#ambf{position:absolute;left:0;top:0;width:1152px;height:648px;pointer-events:none;image-rendering:pixelated}
 #ambb{z-index:8}#ambf{z-index:64}
+#warp{position:absolute;left:0;top:0;width:1152px;height:648px;pointer-events:none;image-rendering:pixelated;z-index:1}   /* onda de choque do Yugami: cenário dobrado em faixas, entre o fundo e o fog */
 #fxc{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:66;pointer-events:none}
 #kfx{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:68;pointer-events:none}
 #kdc{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:67;pointer-events:none}

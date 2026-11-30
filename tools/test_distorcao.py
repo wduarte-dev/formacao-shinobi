@@ -40,6 +40,14 @@ with Server(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as server, sy
           out.golpe_solto_continua=!!u.glc;
           const c=u.spr.cloneNode(true); c.classList.remove('glw'); c.querySelector('.glc')?.remove();
           out.eco_limpo=!c.classList.contains('glw') && !c.querySelector('.glc');
+          const alvo=U.e[0];
+          warpHit(u,alvo); out.onda_solto_forte=WARPS.length===1&&WARPS[0].p===N.yugami.warp.solto; await sleep(150);
+          out.onda_desenha=(()=>{const d=document.getElementById('warp').getContext('2d').getImageData(0,0,384,216).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n>1500;})();
+          out.alvo_distorce=!!alvo.glc||!!alvo.glB;
+          await sleep(900); out.onda_some=WARPS.length===0 && !document.getElementById('warp').dataset.on;
+          out.kaen_sem_onda=(()=>{const n0=WARPS.length; warpHit(k,alvo); return WARPS.length===n0;})();
+          u.solto=false; setForm(u,false); await sleep(300);
+          warpHit(u,alvo); out.onda_capuz_fraca=WARPS.length===1&&WARPS[0].p===N.yugami.warp.capuz&&WARPS[0].p<N.yugami.warp.solto; await sleep(800);
           u.solto=false; setForm(u,false); await sleep(300);
           out.rehood_limpo=!u.glc && !u.spr.classList.contains('glw');
           u.solto=true; setForm(u,true); await sleep(200);

@@ -295,7 +295,7 @@ function rainPlane(u,a,sc=.9){ const A=FXA[u.id], rn=A&&A.a.rain; if(!rn)return 
     an.onfinish=()=>d.remove(); } },i*fm));
   return true; }
 // efeito do ninja u (tipo kind) em cima do alvo t; sobra (dy) sobe ou desce o ponto
-function fxAt(u,kind,t,sc,dy,ex){ const nm=(FXUSE[u.id]||{})[kind]; if(!nm)return 0; const p=cur(t);
+function fxAt(u,kind,t,sc,dy,ex){ if(kind==='imp'&&N[u.id]?.warp)warpHit(u,t); const nm=(FXUSE[u.id]||{})[kind]; if(!nm)return 0; const p=cur(t);
   return fxSpr(u.id,nm,{x:p.x+R(-6,6),y:p.y-62+(dy||0)+R(-5,5),flip:u.side==='e',dir:u.side==='p'?1:-1,sc,lo:kind==='imp'||kind==='dodge',...(ex||{})}); }
 // projétil desenhado: sai do atacante e viaja até o alvo. Devolve false se o ninja não tem projétil.
 // t pode ser um ninja ou um ponto {x,y} (pés); from = ponto de saída opcional (frasco multiplicado). psc = escala do projétil por ninja

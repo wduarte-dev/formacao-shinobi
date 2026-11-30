@@ -113,6 +113,33 @@ function glRender(u,now){
   }
   ctx.globalAlpha=1;
 }
+// ONDA DE CHOQUE NO PLANO (30/11/2026): no contato dos golpes do Yugami (fxAt 'imp'), o cenário em volta do alvo dobra dentro de uma elipse que cresce
+// (~2,5:1, plano oblíquo) e o alvo atingido leva um pico do glitch. Sem shader: o fundo é redesenhado em faixas de 1 px deslocadas, num canvas
+// entre o cenário e o fog (então o escurecer da cena e a névoa passam por cima). Com capuz é mais fraco; solto, bem mais forte (N[id].warp).
+const WARPS=[]; let warpC=null, warpX=null, warpSrc='', warpImg=null;
+function warpEnsure(){ let c=document.getElementById('warp');
+  if(!c){ c=document.createElement('canvas'); c.id='warp'; c.width=384; c.height=216; $('cam').insertBefore(c,$('fog')); }
+  if(c!==warpC){ warpC=c; warpX=c.getContext('2d'); }
+  const src=$('bbg').dataset.bg||''; if(src!==warpSrc){ warpSrc=src; warpImg=new Image(); warpImg.src=src; } }
+function warpHit(u,t){ const w=N[u.id]?.warp; if(!w||typeof battleOn==='undefined'||!battleOn)return;
+  const p=u.vsolto?w.solto:w.capuz, tp=cur(t); warpEnsure();
+  WARPS.push({x:tp.x/3,y:tp.y/3+4,t0:performance.now(),ms:w.ms||640,p}); if(WARPS.length>4)WARPS.shift();
+  if(t.spr)glBurst(t,1.7*p,520); }
+function warpStep(now){
+  if(!WARPS.length){ if(warpC&&warpC.dataset.on){ warpX.clearRect(0,0,384,216); warpC.dataset.on=''; } return; }
+  const img=warpImg; if(!img||!img.complete||!img.naturalWidth)return;
+  const ctx=warpX, kh=img.naturalHeight/648; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
+  for(let i=WARPS.length-1;i>=0;i--){ const w=WARPS[i], k=(now-w.t0)/w.ms; if(k>=1){ WARPS.splice(i,1); continue; }
+    const e=1-(1-k)*(1-k), rx=(18+86*Math.sqrt(w.p)*e)*(.55+.45*Math.min(1,w.p)), ry=rx/2.5, A=6*w.p*Math.pow(1-k,1.2);
+    // bolha de ar deformado: sobe do chão pela altura do corpo e pega o cenário com detalhe (o chão é liso e não mostraria a dobra)
+    const bx=w.x, by=w.y-26, brx=rx*.95, bry=Math.min(66,brx*.8);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(bx,by,brx,bry,0,0,6.2832); ctx.clip();
+    const y0=Math.max(0,Math.floor(by-bry)), y1=Math.min(216,Math.ceil(by+bry)), st=lite?2:1;
+    for(let y=y0;y<y1;y+=st){ const mid=1-.55*Math.abs(y-by)/bry, dx=Math.round(A*mid*(Math.sin(y*.62-now/42)+.5*Math.sin(y*1.7+now/27)));
+      ctx.drawImage(img,0,y*3*kh,img.naturalWidth,3*kh*st,dx,y,384,st); }
+    ctx.restore();
+    ctx.globalAlpha=1-k; ctx.lineWidth=1; ctx.strokeStyle='#f2c14e'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx,ry,0,0,6.2832); ctx.stroke();
+    ctx.strokeStyle='#7a5cff'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx*.78,ry*.78,0,0,6.2832); ctx.stroke(); ctx.globalAlpha=1; } }
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
@@ -237,6 +264,7 @@ function tick(ts){
     }
   }
   if(!(battleOn&&(paused||devFrozen)))for(const u of ACT)if(u.glc||u.glB||u.glSolto)glRender(u,ts);
+  if(!(battleOn&&(paused||devFrozen)))warpStep(ts);
   if(battleOn&&!paused&&!devFrozen)fxStep(dt/16.7,Math.min(250,elapsed)*speed);
   autoLite(elapsed);
   requestAnimationFrame(tick);

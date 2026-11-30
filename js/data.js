@@ -53,7 +53,7 @@ const N={
   strong:{name:'Agulhas',an:'atk3',mult:1.4,target:'front',dot:{mult:.35,rounds:2}},
   chase:{name:'Ferrão',on:'V',cause:'D',mult:.7},
   combo:{name:'Chuva Ácida',at:12,star:2,target:'random',n:2,ranged:true,an:'atk2',mult:.5,dot:{mult:.3,rounds:2}}},
- yugami:{name:'Yugami',iniciativa:110,el:'Espaço',c:'#f2c14e',role:'Distorção',glitch:{burst:{chase:[2.4,1100],dodge:[2,450],hop:[1.5,450],atk1:[1.1,340],atk3:[1.6,520],unhood:[2.2,700]}},hp:860,atk:112,def:18,dodge:12,
+ yugami:{name:'Yugami',iniciativa:110,el:'Espaço',c:'#f2c14e',role:'Distorção',warp:{capuz:.55,solto:1.4,ms:640},glitch:{burst:{chase:[2.4,1100],dodge:[2,450],hop:[1.5,450],atk1:[1.1,340],atk3:[1.6,520],unhood:[2.2,700]}},hp:860,atk:112,def:18,dodge:12,
   normal:{name:'Palma Dobra-Espaço',mult:1,target:'front',hits:[.43]},
   jutsu:{name:'Lacre Rompido',cost:30,cd:6,target:'self',unleash:3,uDmg:.35,uDodge:20,an:'atk2',desc:'tira o capuz: +35% de dano e +20% de esquiva por 3 rodadas'},
   strong:{name:'Dupla Fenda',an:'atk3',mult:1.5,target:'front'},
