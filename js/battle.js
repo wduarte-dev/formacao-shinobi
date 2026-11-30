@@ -116,8 +116,9 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
   const fin=()=>{ loadingB=false; clearInterval(ldIv); L.classList.add('hide'); R.innerHTML=''; startBattle2(); };
   if(typeof kitLoad==='function')kitLoad();
   if(ids.includes('kaen')&&typeof kdLoad==='function')kdLoad();
+  const wp=ids.some(i=>N[i]?.warp)?warpPrep(`bg/${f.bg}.png`):null;   // fundo da onda de choque (Yugami) já decodificado
   Promise.race([preloadFx(ids,(n,t)=>{const k=t?n/t:1; bar.style.transform=`scaleX(${k})`; $('ldPct').textContent=Math.round(k*100)+'%';}),new Promise(r=>setTimeout(r,20000))])
-    .then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
+    .then(()=>wp).then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
 function limpaTelaCombate(){
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
@@ -154,6 +155,7 @@ function startBattle2(){
   bgExt($('bbg'),`bg/${foe.bg}.png`); ambStart(foe.bg); ambSndStart(foe.bg);
   portrait($('hpP'),U.p[0].id,1.9,60,60); portrait($('hpE'),U.e[0].id,1.9,60,60);
   all().forEach(mountUnit);
+  glWarm();
   ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
 function mountUnit(u){
@@ -205,7 +207,7 @@ function fl(u,txt,cls,impact){const f=document.createElement('div'); f.className
 function log(html,cls){const l=$('log'), d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; l.appendChild(d); while(l.children.length>7)l.firstChild.remove();}
 const nm=u=>`<span style="color:${u.d.c}">${u.d.name}</span>`;
 // estado D/L/V/R: a regra grava (poeEstado/soltaEstado em regra.js); a tela anima a POSE e guarda em t.vs (nunca lê t.state)
-function poseEstado(t,s){ if(s&&t.d.immuneState){ kazanGuard(t); return; } t.vs=s; t.st.className='st'+(s?' '+s:''); if(t.v?.alive)setAnim(t,stAnim(t,s));
+function poseEstado(t,s){ if(s&&t.d.immuneState){ kazanGuard(t); return; } t.vs=s; t.st.className='st'+(s?' '+s:''); if(t.v?.alive)stPose(t,s);
   if(!s){t.off={x:0,y:0}; t.mv.style.transform='';}}
 function setState(t,s){ if(s)poeEstado(t,s); else soltaEstado(t); poseEstado(t,s); }   // regra + pose juntas: só pra ferramentas/diretor do beta (o combate separa: resolve* grava, toca* posa)
 function dust(t,n){const p=cur(t); em(n,()=>prt(p.x,p.y,R(-8,8),-R(0,6),R(-2.6,2.6),R(-1.6,-.2),.03,R(14,26),R(4,8),0,pk(['#ffffff','#e8d8b8','#bfae8e']),1));}

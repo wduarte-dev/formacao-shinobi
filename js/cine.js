@@ -82,7 +82,7 @@ async function knock(t,state,quietCamera=false){
   else if(state==='V'){t.off.x=lim(t.off.x+d*60); t.off.y=-230;}
   else if(state==='L'){t.off.x=lim(t.off.x+d*40); t.off.y=-56;}
   else{t.off.x=lim(t.off.x+d*46); t.off.y=0;}
-  t.vs=state; t.st.className='st '+state; setAnim(t,stAnim(t,state)); t.el.style.zIndex=55;
+  t.vs=state; t.st.className='st '+state; stPose(t,state); t.el.style.zIndex=55;
   { const p1=cur(t); trailFx(p0.x,p0.y-60,p1.x,p1.y-60,state); }   // rastro de vento no canvas (antes: drop-shadow de 60px no sprite)
   t.el.classList.add('fly','fly'+state);
   t.mv.style.transform=`translate(${t.off.x}px,${t.off.y}px)`;
@@ -196,7 +196,7 @@ function hopEcho(u,from,to,duration,life){
       const x=from.x+(to.x-from.x)*f, y=from.y+(to.y-from.y)*f;
       w.className='u '+u.side+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none'; w.style.opacity='0';
       mv.style.transition='none'; mv.style.transform=hopTranslate(x,y-hopState(f).lift);
-      st.className='st'; st.appendChild(u.spr.cloneNode(true));
+      st.className='st'; const sc=u.spr.cloneNode(true); sc.classList.remove('glw'); sc.querySelector('.glc')?.remove(); st.appendChild(sc);
       mv.appendChild(st); w.appendChild(mv); $('units').appendChild(w);
       hopAnimation(w,[{opacity:.42},{opacity:0}],life);
       battleAfter(()=>w.remove(),life,()=>w.remove());

@@ -21,8 +21,8 @@ const V2={
  utsushi:{hd:[96,55],W:3072,H:3200,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase1:[17,6,12,0,0],chase2:[18,6,14,0,0],chase3:[19,6,12,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]]}},
  keshin:{hd:[102,72],W:3072,H:3200,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase1:[17,6,12,0,0],chase2:[18,6,14,0,0],chase3:[19,6,12,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]]}},
  mestre:{hd:[102,72],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
- yugami:{hd:[102,44],H:2880,a:{idle:[0,6,6,1,1],attack:[3,7,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],dodge:[7,7,12,0,0],seals:[8,6,12,0,0],jutsu:[9,7,12,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase:[17,8,12,0,0]}},
- yugamir:{hd:[105,44],H:3200,a:{idle:[0,6,6,1,1],attack:[3,7,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],dodge:[7,7,12,0,0],seals:[8,6,12,0,0],jutsu:[9,7,12,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase:[17,8,12,0,0],unhood:[18,7,10,0,0],rehood:[19,6,10,0,0]}},
+ yugami:{hd:[102,44],W:3072,H:2080,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,23,24,0,0],strong:[4,13,24,0,0],seals:[5,11,24,0,0],chase:[6,31,24,0,0],stun:[8,4,8,1,0],knockback:[9,8,10,0,0],launched:[10,8,10,0,0],knockdown:[11,8,8,0,0,[0,1,2,3,6,7]],guard:[12,4,8,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]],jutsu:[5,11,24,0,0,[0,1,2,3,4,5,6,7,8,9,10]]}},
+ yugamir:{hd:[105,44],W:3072,H:2400,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,23,24,0,0],strong:[4,13,24,0,0],seals:[5,11,24,0,0],chase:[6,31,24,0,0],guard:[8,4,8,0,0],stun:[9,4,8,1,0],knockback:[10,8,10,0,0],launched:[11,8,10,0,0],knockdown:[12,8,8,0,0,[0,1,2,3,6,7]],unhood:[13,7,10,0,0],rehood:[14,6,10,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]],jutsu:[5,11,24,0,0,[0,1,2,3,4,5,6,7,8,9,10]]}},
 };
 // Correções de proporção medidas contra o idle. Vetores seguem os quadros físicos,
 // inclusive quando uma sequência repete um quadro. A escala mantém a âncora no chão.
@@ -36,8 +36,7 @@ const ATLAS_SCALE={
  utsushi:{dash:1.06},
  keshin:{guard:.96,dodge:.95,stun:.95,defeat:.93},   // hurt e jutsu refeitos (massa igualada no remaster): sem correção
  mestre:{guard:.96,hurt:.94,dodge:.95,jutsu:.93,stun:.95,defeat:.93},
- yugami:{walk:1.05,dash:1.08,attack:1.06,jutsu:1.06,chase:1.07},
- yugamir:{dash:1.06,attack:1.04,chase:1.05}
+ // yugami/yugamir: atlas refeito no remaster (massa igualada): sem correção
 };
 // nomes do jogo -> nomes do pipeline; golpes voltam pro idle; sem 'hurt' usa 'guard'
 const V2MAP={move:'dash',atk1:'attack',atk2:'jutsu',atk3:'strong',cast:'seals',die:'defeat',down:'knockdown',hurt:'guard'};
@@ -58,21 +57,116 @@ const sid=u=>u.vsolto&&SH[u.id+'r']?u.id+'r':u.id;
 const an_of=u=>SH[sid(u)].anim;
 function setForm(u,on){ u.vsolto=!!on; const id=sid(u), S=SH[id], e=u.sc*S.k; u.spr.style.backgroundImage=SPR[id]; u.spr.style.backgroundSize=`${S.W*e}px ${S.H*e}px`; glitchSet(u,u.solto); if(S.anim[u.an])drawFrame(u);else setAnim(u,'idle'); }
 // distorção por código: o corpo vira 3 faixas horizontais que escorregam de lado (clones recortados do mesmo quadro)
-function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.classList.toggle('gl0',on); if(!on)return;
-  for(const k of [1,2]){ const c=u.spr.cloneNode(); c.classList.remove('gl0'); c.classList.add('gl'+k); u.spr.after(c); u.gl.push(c); } }
+// DISTORÇÃO DO YUGAMI (canvas, 30/11/2026, pedido do dono: "REALMENTE dar distorção", não cortar o sprite em 3 e mexer o eixo x).
+// O quadro atual é redesenhado em faixas de 2 px empurradas por ondas (o corpo dobra), depois em colunas de 3 px com onda vertical, com separação
+// de cor (violeta e dourado) e, de vez em quando, um ESTOURO: faixas rasgadas e um bloco do corpo deslocado. Vive num <canvas> DENTRO do u.spr
+// (herda escala, tranco e câmera) e o fundo do sprite some (classe .glw). Solto = contínuo; com capuz = só picos (N[id].glitch.burst).
+// Padrão pixel art: tudo em px inteiros, ~16 quadros/s (passo duro). Modo leve: 1 camada só e faixas de 4 px.
+const GLIMG={}, GLTINT=new Map();
+const glImg=id=>{ let i=GLIMG[id]; if(!i){ const f=`spr/${id}_atlas.png`; i=GLIMG[id]=(typeof KEEP!=='undefined'&&KEEP[f])||new Image();   // reaproveita o Image que a tela de carregamento (preloadFx) já decodificou: outro Image decodifica de novo (~50 ms) no meio do 1º golpe
+    if(!i.src){ const m=/url\(["']?([^"')]+)/.exec(SPR[id]||''); i.src=m?m[1]:f; } } return i; };
+function glTint(id,im,sx,sy,w,h,color){ const k=id+'|'+sx+'|'+sy+'|'+color; let c=GLTINT.get(k); if(c)return c;
+  if(GLTINT.size>160)GLTINT.clear(); c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+  x.drawImage(im,sx,sy,w,h,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle=color; x.fillRect(0,0,w,h); GLTINT.set(k,c); return c; }
+function glitchSet(u,on){ u.glSolto=!!on; u.glNext=0; (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; glSync(u); }
+function glSync(u){ if(u.glc&&!u.spr.contains(u.glc))u.glc=u.glx=u.glt=u.gltx=null;   // unidade remontada (nova luta): o canvas velho ficou no sprite antigo
+  const want=u.glSolto||(u.glB&&performance.now()<u.glB.t1);
+  if(want&&!u.glc){ const S=SH[sid(u)], c=document.createElement('canvas'); c.width=S.cw; c.height=S.ch; c.className='glc'; u.spr.appendChild(c);
+    u.glc=c; u.glx=c.getContext('2d'); u.glt=document.createElement('canvas'); u.glt.width=S.cw; u.glt.height=S.ch; u.gltx=u.glt.getContext('2d'); u.spr.classList.add('glw'); u.glLast=0; }
+  else if(!want&&u.glc){ u.glc.remove(); u.glc=u.glx=u.glt=u.gltx=null; u.spr.classList.remove('glw'); } }
+function glBurst(u,power,ms){ const now=performance.now(); u.glB={t0:now,t1:now+ms,p:power,seed:Math.random()*997}; glSync(u); }
+const glRnd=(seed,k)=>{ const x=Math.sin(seed*12.9898+k*78.233)*43758.5453; return x-Math.floor(x); };
+function glRender(u,now){
+  if(!u.glc){ if(u.glB&&now>=u.glB.t1)u.glB=null; return; }
+  if(now-u.glLast<62)return; u.glLast=now;
+  const b=u.glB, live=!!b&&now<b.t1;
+  if(!u.glSolto&&!live){ u.glB=null; glSync(u); return; }
+  const id=sid(u), S=SH[id], im=glImg(id), a=an_of(u)[u.an];
+  if(!a||!im.complete||!im.naturalWidth)return;
+  const W=S.cw, H=S.ch, columns=S.W/S.cw, cell=a[1]+(u.frame||0), sx=(cell%columns)*W, sy=(a[0]+Math.floor(cell/columns))*H;
+  const t=now/1000, ctx=u.glx, tx=u.gltx;
+  let P=u.glSolto?1.7:0, seed=0;
+  if(live){ const k=1-(now-b.t0)/(b.t1-b.t0); P+=b.p*(.45+.55*k); seed=b.seed; }
+  if(u.glSolto){   // estouro espontâneo a cada ~1-3 s
+    if(!u.glNext)u.glNext=now+700+Math.random()*1500;
+    if(now>u.glNext){ u.glHit=now+120+Math.random()*140; u.glNext=now+900+Math.random()*1900; u.glSeed=Math.random()*997; }
+    if(now<(u.glHit||0)){ P+=2; seed=u.glSeed||1; }
+  }
+  const step=lite?4:2, rip=P>2.4?Math.min(6,2+Math.floor(P)):0, bands=[];
+  for(let i=0;i<rip;i++)bands.push([glRnd(seed,i*3)*H*.88, 5+glRnd(seed,i*3+1)*15, Math.round((glRnd(seed,i*3+2)-.5)*2*(6+4*P))]);
+  const gold=glTint(id,im,sx,sy,W,H,'#f2c14e'), violet=glTint(id,im,sx,sy,W,H,'#7a5cff');
+  const layers=lite?[[im,sx,sy,0,1]]:[[violet,0,0,-Math.round(1+P*1.3),.62],[gold,0,0,Math.round(1+P*1.3),.62],[im,sx,sy,0,1]];
+  ctx.clearRect(0,0,W,H);
+  for(const [src,ox,oy,off,alpha] of layers){
+    tx.clearRect(0,0,W,H);
+    for(let y=0;y<H;y+=step){
+      let dx=1.15*P*(Math.sin(y*.21+t*7)+.6*Math.sin(y*.057-t*4.1)+.4*Math.sin(y*.43+t*13));
+      for(const [by,bh,bd] of bands)if(y>=by&&y<by+bh)dx+=bd;
+      tx.drawImage(src,ox,oy+y,W,step,Math.round(dx)+off,y,W,step);
+    }
+    ctx.globalAlpha=alpha; const B=.9*Math.min(P,2.5);
+    for(let x=0;x<W;x+=3)ctx.drawImage(u.glt,x,0,3,H,x,Math.round(B*Math.sin(x*.19+t*6.2)+.5*B*Math.sin(x*.07-t*3.3)),3,H);
+  }
+  if(rip&&!lite){   // bloco do corpo "saltando" de lugar, em dourado
+    const bw=34+glRnd(seed,20)*46, bh=14+glRnd(seed,21)*26, bx=glRnd(seed,22)*(W-bw), by=glRnd(seed,23)*(H-bh);
+    ctx.globalAlpha=.85; ctx.drawImage(gold,bx,by,bw,bh,bx+(glRnd(seed,24)-.5)*60,by+(glRnd(seed,25)-.5)*24,bw,bh);
+  }
+  ctx.globalAlpha=1;
+}
+// ONDA DE CHOQUE NO PLANO (30/11/2026): no contato dos golpes do Yugami (fxAt 'imp'), o cenário em volta do alvo dobra dentro de uma elipse que cresce
+// (~2,5:1, plano oblíquo) e o alvo atingido leva um pico do glitch. Sem shader: o fundo é redesenhado em faixas de 1 px deslocadas, num canvas
+// entre o cenário e o fog (então o escurecer da cena e a névoa passam por cima). Com capuz é mais fraco; solto, bem mais forte (N[id].warp).
+const WARPS=[]; let warpC=null, warpX=null, warpSrc='', warpImg=null;
+function warpEnsure(){ let c=document.getElementById('warp');
+  if(!c){ c=document.createElement('canvas'); c.id='warp'; c.width=384; c.height=216; $('cam').insertBefore(c,$('fog')); }
+  if(c!==warpC){ warpC=c; warpX=c.getContext('2d'); }
+  const src=$('bbg').dataset.bg||''; if(src!==warpSrc){ warpSrc=src; warpImg=new Image(); warpImg.src=src; } }
+// pré-carrega e decodifica o fundo da luta (chamado na tela de carregamento: o 1º golpe não decodifica imagem no meio da animação)
+function warpPrep(src){ warpSrc=src; warpImg=new Image(); warpImg.src=src; return (warpImg.decode?warpImg.decode():Promise.resolve()).catch(()=>{}); }
+function warpHit(u,t){ const w=N[u.id]?.warp; if(!w||typeof battleOn==='undefined'||!battleOn)return;
+  const p=u.vsolto?w.solto:w.capuz, tp=cur(t); warpEnsure();
+  WARPS.push({x:tp.x/3,y:tp.y/3+4,t0:performance.now(),ms:w.ms||640,p}); if(WARPS.length>4)WARPS.shift();
+  if(t.spr)glBurst(t,1.7*p,520); }
+let warpLast=0;
+function warpStep(now){
+  if(!WARPS.length){ if(warpC&&warpC.dataset.on){ warpX.clearRect(0,0,384,216); warpC.dataset.on=''; } return; }
+  if(now-warpLast<33)return; warpLast=now;   // 30 quadros/s bastam (passo duro de pixel art) e metade do custo
+  const img=warpImg; if(!img||!img.complete||!img.naturalWidth)return;
+  const ctx=warpX, nw=img.naturalWidth, sc=nw/384, kh=img.naturalHeight/648; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
+  for(let i=WARPS.length-1;i>=0;i--){ const w=WARPS[i], k=(now-w.t0)/w.ms; if(k>=1){ WARPS.splice(i,1); continue; }
+    const e=1-(1-k)*(1-k), rx=(18+86*Math.sqrt(w.p)*e)*(.55+.45*Math.min(1,w.p)), ry=rx/2.5, A=6*w.p*Math.pow(1-k,1.2);
+    // bolha de ar deformado: sobe do chão pela altura do corpo e pega o cenário com detalhe (o chão é liso e não mostraria a dobra).
+    // Cada faixa é desenhada só no trecho da elipse (sem clip(): mais barato, principalmente no celular)
+    const bx=w.x, by=w.y-26, brx=rx*.95, bry=Math.min(66,brx*.8);
+    const y0=Math.max(0,Math.floor(by-bry)), y1=Math.min(216,Math.ceil(by+bry)), st=lite?2:1;
+    for(let y=y0;y<y1;y+=st){ const r=(y+st/2-by)/bry, hw=brx*Math.sqrt(Math.max(0,1-r*r)); if(hw<1)continue;
+      const x0=Math.max(0,Math.round(bx-hw)), x1=Math.min(384,Math.round(bx+hw)); if(x1<=x0)continue;
+      let dx=Math.round(A*(1-.55*Math.abs(r))*(Math.sin(y*.62-now/42)+.5*Math.sin(y*1.7+now/27)));
+      dx=Math.min(Math.max(dx,x1-384),x0);   // a fonte não sai da imagem
+      ctx.drawImage(img,(x0-dx)*sc,y*3*kh,(x1-x0)*sc,3*kh*st,x0,y,x1-x0,st); }
+    ctx.globalAlpha=1-k; ctx.lineWidth=1; ctx.strokeStyle='#f2c14e'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx,ry,0,0,6.2832); ctx.stroke();
+    ctx.strokeStyle='#7a5cff'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx*.78,ry*.78,0,0,6.2832); ctx.stroke(); ctx.globalAlpha=1; } }
+// aquece os caminhos do canvas no começo da luta (JIT, contexto e camada do #warp), pra o 1º golpe não pagar isso no meio da animação
+function glWarm(){ if(!all().some(u=>N[u.id]?.warp))return; warpEnsure(); const c=warpX, t0=performance.now();
+  c.globalAlpha=.01; if(warpImg&&warpImg.complete&&warpImg.naturalWidth)c.drawImage(warpImg,0,0,384,216); else c.fillRect(0,0,2,2);   // 1º envio do fundo inteiro pra GPU, quase invisível
+  c.clearRect(0,0,384,216); c.globalAlpha=1;
+  WARPS.push({x:-500,y:-500,t0,ms:30,p:.01}); warpLast=0; warpStep(t0+5); WARPS.length=0; warpStep(t0+40);
+  // 1º desenho de cada atlas num canvas custa ~35 ms (envio da imagem inteira): o alvo atingido leva glitch, então todo lutador é aquecido agora, não no meio do golpe
+  const sc=document.createElement('canvas'); sc.width=sc.height=2; const x=sc.getContext('2d',{willReadFrequently:true});
+  for(const u of all())for(const id of [u.id,u.id+'r'])if(SH[id]){ const im=glImg(id); if(im.complete&&im.naturalWidth){ x.drawImage(im,0,0,1,1,0,0,1,1); x.getImageData(0,0,1,1); } } }
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
 // Quem salta COM sprite (linha 'hop' do atlas: agacha → ar → pouso). Os demais (Kaen) seguem com a pose de idle + arco/squash em código.
-const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao']);   // remaster_integra.py registra aqui sozinho
+const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
 // Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
-const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao']);   // remaster_integra.py registra aqui sozinho
+const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
 // JUTSU ARMADO = ninja parado na pose de selo (anim 'cast') até executar (dono: "ele não faz a pose com as mãos quando clico no jutsu"). Vale pra quem está em AURA_KIT
 // (remastered: aura + pose). Qualquer setAnim(u,'idle') de uma unidade armada vira a pose de selo, então ela volta sozinha depois de levar golpe.
 const armadoPose=u=>AURA_KIT.has(u.id)&&!!(u.v&&u.v.armed&&u.v.alive)&&!u.vs&&!u.d.stationary;
 // Onda desenhada como sprite (lote D): a Onda/Tsunami tocam o sprite, sem a água em código
 const SPR_WAVE=u=>!!(FXA[u.id]&&FXA[u.id].a.wave), SPR_WAVE_MS=u=>{const w=FXA[u.id].a.wave; return w[1]*1000/(w[2]||12);};
-const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3,iwao:3};
+const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3,iwao:3,yugami:3};
 const usaRetirada=u=>ENTRY_GROUND_STEP[u.id]!==undefined&&!!an_of(u).entrada;
 const RETIRADA_HURT_MS=350;
 function iniciaRetirada(u){
@@ -102,6 +196,9 @@ function animaRetirada(u,dt){
 }
 // L (rasteira) usa a anim 'trip' quando o atlas tiver; até o sprite chegar, cai na pose de Derrubado. V (Voo) = pose de Lançado.
 const stAnim=(u,s)=>s?{R:'knockback',L:an_of(u).trip?'trip':'knockdown',V:'launched',D:'knockdown'}[s]:'idle';
+// pose do estado: rasteira (L) SEM a anim 'trip' segura o 1º quadro do derrubado enquanto a unidade está no ar baixo (a parte deitada só toca quando ele cai, no D).
+// Antes tocava o derrubado inteiro e o ninja ficava deitado flutuando (dono, 30/11/2026: "só na rasteira ele cai no ar e depois no chão")
+function stPose(t,s){ if(s==='L'&&!an_of(t).trip&&an_of(t).knockdown)setAnim(t,'knockdown',0,'frame'); else setAnim(t,stAnim(t,s)); }
 // duração real de uma animação (quadros / fps) e o momento do impacto (metade dela, com limites)
 const animMs=(u,n)=>{const a=an_of(u)[n]; return a?seqN(a)*1000/a[4]:0;};
 const HITF={kaen:{atk2:.7},mizuha:{atk1:.55}};   // mizuha atk1: o lançamento solta a lâmina na pose 9 (quadro 17 de 32)   // fração da anim em que o golpe acontece (jutsu longo do Kaen: o dragão sai na liberação)
@@ -110,10 +207,10 @@ let ACT=[];                                   // tudo que está sendo animado na
 function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, spr=document.createElement('div'); spr.className='spr';
   spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;background-image:${SPR[id]};background-size:${S.W*e}px ${S.H*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
   return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null}; }
-function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';drawFrame(u);}
+function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';const gb=N[u.id]?.glitch?.burst?.[n]; if(gb)glBurst(u,gb[0],gb[1]); drawFrame(u);}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
-const GHOST={};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu)
-function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);
+const GHOST={};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu); ninguém usa hoje (o Gigante do Iwao virou efeito próprio)
+function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.classList.remove('glw'); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);
   const an=g.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(10px) scale(.96)'}],{duration:520,easing:'ease-in',fill:'forwards'}); an.onfinish=()=>g.remove(); battleAfter(()=>g.remove(),900);
   if(typeof stoneCrumble==='function')stoneCrumble(u); }
 function frameScale(u,name=u.an,frame=u.frame){
@@ -145,7 +242,7 @@ function actor(id,scale,x,y,parent,flip){ const a=mkSpr(id,scale), el=document.c
   el.appendChild(a.spr); parent.appendChild(el); a.el=el; setAnim(a,'idle',Math.random()*8|0); ACT.push(a); return a; }
 // retrato: centraliza o rosto (hd) do 1º quadro de uma anim ('idle' ou 'cast') numa caixa w x h
 // FACE[id][anim] = centro do rosto (x,y no quadro 0 da linha), medido do topo da cabeça (tools: ver docs/pipeline-sprites.md "Retratos"); refazer se o atlas mudar
-const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[96,54],cast:[102,54]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[93,50]},yugamir:{idle:[97,47],cast:[93,50]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]}};
+const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[96,54],cast:[102,54]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[99,52]},yugamir:{idle:[105,47],cast:[100,49]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]}};
 // Ponto central da cabeça no quadro de idle dos ícones de 32 px.
 const ICON_FACE={kaen:[105,53],mizuha:[92,46],raiden:[104,55],iwao:[94,49],fuuka:[105,51],mayoi:[102,52],
   hiyori:[104,49],doku:[101,54],yugami:[104,46],poko:[106,48],utsushi:[108,55],keshin:[105,54],mestre:[105,54],kazan:[85,59]};
@@ -183,6 +280,8 @@ function tick(ts){
       if(frozen)break;
     }
   }
+  if(!(battleOn&&(paused||devFrozen)))for(const u of ACT)if(u.glc||u.glB||u.glSolto)glRender(u,ts);
+  if(!(battleOn&&(paused||devFrozen)))warpStep(ts);
   if(battleOn&&!paused&&!devFrozen)fxStep(dt/16.7,Math.min(250,elapsed)*speed);
   autoLite(elapsed);
   requestAnimationFrame(tick);

@@ -1,8 +1,8 @@
 // BETA: preview do Kaen. Uma luta REAL (motor do jogo, 4 ninjas inimigos de verdade) em que o "diretor" executa cada golpe do Kaen, um por vez,
 // explicando o que é. Cada passo tem APROVADO / NÃO APROVADO (+ comentário) e no fim sai um resumo em formato de prompt. Gerado junto com beta/index.html.
 (function(){
-let ID=(window.BETA_NINJA||(window.BETA_ART?'mizuha':'kaen'));   // kaen | mizuha | keshin | utsushi (escolhido na tela inicial)
-const NAMES=window.BETA_ART?{mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi'}:{kaen:'Kaen',mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi'};   // no Artifact o Kaen fica de fora (assets dele não vão junto)
+let ID=(window.BETA_NINJA||(window.BETA_ART?'mizuha':'kaen'));   // kaen | mizuha | keshin | utsushi | yugami (escolhido na tela inicial)
+const NAMES=window.BETA_ART?{mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi',yugami:'Yugami'}:{kaen:'Kaen',mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi',yugami:'Yugami'};   // no Artifact o Kaen fica de fora (assets dele não vão junto)
 const FOE={name:'Preview do Kaen',lvl:'Beta',bg:'noite',mult:1.4,ai:0,team:[['mayoi',1,0],['fuuka',0,1],['doku',2,1],['hiyori',1,2]]};
 const REV_KEY=()=>'beta-'+ID+'-review';
 const $b=id=>document.getElementById(id);
@@ -70,6 +70,15 @@ function genSteps(id){
  S.push({t:'Atordoado (estrelas)',x:'Esse é o ATORDOADO: ele age normal, só não persegue. As estrelas giram sobre a cabeça (efeito do kit).',run:async()=>{ const k=Kx(); k.stunned=true; mostra(k); await wait(3600); k.stunned=false; mostra(k); await wait(300); }});
  S.push({t:'Repelido, Voo e Caído',x:'Esses são os estados: REPELIDO (voa até a borda e racha), VOO (sobe alto) e DERRUBADO (desaba com poeira). Três pancadas seguidas.',run:async()=>{ const k=Kx(), a=front(); for(const s of ['R','V','D']){ poeEstado(k,s); await smash(a,k,s); await wait(900); setState(k,null); k.mv.style.transition=''; await wait(500); } }});
  S.push({t:'Derrota (retirada)',x:`Essa é a DERROTA: o ${nm} segura a pose de dano, reaproveita a entrada ao contrário e sai em diagonal.`,run:async()=>{ const k=Kx(); hurt(k,k.hp+1,'dot'); await wait(3600); }});
+ if(id==='yugami'){   // as duas formas: básico e perseguição com capuz ANTES do jutsu (Lacre Rompido) e de novo SOLTO depois dele
+  const ci=S.findIndex(x=>/perseguição/.test(x.t)), C=S.splice(ci,1)[0], ai=S.findIndex(x=>/armado/.test(x.t));
+  S.splice(ai,0,{...C,t:C.t.replace('(perseguição)','(perseguição, com capuz)')});
+  const B=S.find(x=>/ataque básico/.test(x.t)), ji=S.findIndex(x=>/\(jutsu\)/.test(x.t));
+  S.splice(ji+1,0,{...B,t:B.t.replace('(ataque básico)','(básico, solto)'),x:B.x+' Agora com o Lacre Rompido ativo: capuz abaixado.'},{...C,t:C.t.replace('(perseguição)','(perseguição, solto)'),x:C.x+' Agora com o capuz abaixado.'});
+  const RE=/Dano|Esquiva|Atordoado|Repelido|Derrota/, reac=S.filter(x=>RE.test(x.t)), ai2=S.findIndex(x=>/armado/.test(x.t));
+  S.splice(ai2,0,...reac.filter(x=>!/Derrota/.test(x.t)).map(x=>({...x,t:x.t+' · com capuz'})));   // sem a derrota aqui: a retirada deixa a unidade invisível pro passo seguinte   // reações com capuz ANTES do jutsu...
+  reac.forEach(x=>{x.t+=' · solto';});                              // ...e as mesmas de novo SOLTO depois
+ }
  return S;
 }
 let STEPS=KAEN_STEPS;

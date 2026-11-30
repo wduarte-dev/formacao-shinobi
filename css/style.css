@@ -195,6 +195,7 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 .u.fly .mv{transition:transform .24s cubic-bezier(.15,.85,.3,1)}
 #ambb,#ambf{position:absolute;left:0;top:0;width:1152px;height:648px;pointer-events:none;image-rendering:pixelated}
 #ambb{z-index:8}#ambf{z-index:64}
+#warp{position:absolute;left:0;top:0;width:1152px;height:648px;pointer-events:none;image-rendering:pixelated;z-index:1;will-change:transform}   /* onda de choque do Yugami: cenário dobrado em faixas, entre o fundo e o fog */
 #fxc{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:66;pointer-events:none}
 #kfx{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:68;pointer-events:none}
 #kdc{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:67;pointer-events:none}
@@ -207,13 +208,8 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 .st.V{transform:translate(calc(var(--d)*14px),-72px)}
 .st.L{transform:translate(calc(var(--d)*10px),-18px)}
 .u.e .spr{transform:scaleX(-1)}
-.spr.gl0,.spr.gl1,.spr.gl2{filter:drop-shadow(0 0 2px #f2c14e) drop-shadow(2px 0 0 #f2c14e88)}
-.spr.gl0{clip-path:inset(0 0 66% 0);animation:gl0 2.3s steps(1) infinite}
-.spr.gl1{clip-path:inset(34% 0 33% 0);animation:gl1 1.9s steps(1) infinite}
-.spr.gl2{clip-path:inset(67% 0 0 0);animation:gl2 2.7s steps(1) infinite}
-@keyframes gl0{0%{translate:-6px 0}18%{translate:5px 0}30%{translate:-3px 0}52%{translate:8px 0}70%{translate:-7px 0}86%{translate:3px 0}}
-@keyframes gl1{0%{translate:7px 0}14%{translate:-9px 0}33%{translate:4px 0}47%{translate:-5px 0}68%{translate:9px 0}84%{translate:-6px 0}}
-@keyframes gl2{0%{translate:-4px 0}12%{translate:8px 0}29%{translate:-8px 0}55%{translate:5px 0}73%{translate:-3px 0}90%{translate:7px 0}}
+.spr.glw{background-image:none!important}   /* distorção do Yugami: o canvas .glc desenha o sprite */
+.spr .glc{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .spr.hit{animation:hitj .14s linear}
 @keyframes hitj{0%{translate:0 0;opacity:.55}25%{translate:calc(var(--d,1)*6px) -2px}50%{translate:calc(var(--d,1)*-4px) 0;opacity:.8}75%{translate:calc(var(--d,1)*3px) 0}100%{translate:0 0;opacity:1}}
 .u.turn .sh{background:#fff9;box-shadow:0 0 12px #fff}

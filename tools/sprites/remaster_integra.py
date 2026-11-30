@@ -17,6 +17,7 @@ Config (JSON):
   xstretch      (opcional) estica só a largura em torno do eixo dos pés: 1.06 = +6% (corpo mais encorpado sem mudar a altura)
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
   ref           {anim, frame}: escala por referência a outra anim já feita (pulo, que não tem pose de luta): escala dela × massa do quadro equivalente / massa do quadro 0 daqui
+  keep_seq      (opcional) nome -> lista de quadros (seq) pras anims do keep_old: corta/reordena sem regerar a arte
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
 Ao gravar, registra o ninja no motor (`register`: HOP_SPRITE, AURA_KIT, ENTRY_GROUND_STEP, fora do LOCK). Tudo que sai do atlas novo mantém a âncora do motor (pé em x=96, y=150) e escala por MASSA, igual ao Kaen. Nunca encosta na borda
 (se encostar, avisa). Regrava spr/<ninja>_atlas.png (16 colunas) e a linha V2 do ninja."""
@@ -164,7 +165,7 @@ def main():
         if abs(ratio - 1) > 1e-6:
             old[name] = [f.transform((CW, CH), Image.Transform.AFFINE, (1 / ratio, 0, AX - AX / ratio, 0, 1, 0), Image.Resampling.NEAREST) for f in old[name]]
         frames[name] = old[name]; r = re.search(rf'{name}:\[\d+,\d+,(\d+),(\d+),(\d+)', old_line)
-        meta[name] = (int(r.group(1)), int(r.group(2)), int(r.group(3)), None)
+        meta[name] = (int(r.group(1)), int(r.group(2)), int(r.group(3)), cfg.get('keep_seq', {}).get(name))   # keep_seq: ordem dos quadros de uma anim mantida (ex.: cortar quadros ruins)
     # layout: cada anim refeita numa linha própria, 16 colunas. ALIAS não gasta quadro: aponta pra linha da anim de origem e escolhe os quadros por seq
     rows, r = {}, 0
     for name, fs in frames.items():
