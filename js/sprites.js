@@ -66,7 +66,7 @@ function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.clas
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 const NINJAS_COM_RETIRADA=new Set(['kaen']);
 const usaRetirada=u=>NINJAS_COM_RETIRADA.has(u.id)&&!!an_of(u).entrada;
-const RETIRADA_HURT_MS=350, RETIRADA_DIST=80;
+const RETIRADA_HURT_MS=350;
 function iniciaRetirada(u){
   u.retiradaMs=0;
   setAnim(u,'hurt',0,'frame');
@@ -77,13 +77,17 @@ function animaRetirada(u,dt){
   const ms=u.retiradaMs-RETIRADA_HURT_MS;
   if(ms<0)return;
   const entrada=an_of(u).entrada, total=seqN(entrada);
-  const p=Math.min(1,ms/animMs(u,'entrada'));
+  const duration=animMs(u,'entrada'), p=Math.min(1,ms/duration);
+  u.retiradaVoo??=preparaSaidaAerea(u,duration);
   const passo=total-1-Math.min(total-1,Math.floor(p*total));
   if(u.an!=='entrada'||u.af!==passo)setAnim(u,'entrada',passo,'frame');
-  const dir=u.side==='p'?-1:1;
-  u.spr.style.translate=`${dir*RETIRADA_DIST*p*p}px 0px`;
+  for(const curva of u.retiradaVoo)curva.currentTime=(1-p)*duration;
   u.spr.style.opacity=Math.min(1,(1-p)/.4);
-  if(p===1)u.retiradaMs=null;
+  if(p===1){
+    for(const curva of u.retiradaVoo)curva.cancel();
+    u.retiradaVoo=null;
+    u.retiradaMs=null;
+  }
 }
 // L (rasteira) usa a anim 'trip' quando o atlas tiver; até o sprite chegar, cai na pose de Derrubado. V (Voo) = pose de Lançado.
 const stAnim=(u,s)=>s?{R:'knockback',L:an_of(u).trip?'trip':'knockdown',V:'launched',D:'knockdown'}[s]:'idle';
@@ -94,7 +98,7 @@ const hitAt=(u,n)=>HITF[u.id]?.[n]?animMs(u,n)*HITF[u.id][n]:Math.max(150,Math.m
 let ACT=[];                                   // tudo que está sendo animado na tela
 function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, spr=document.createElement('div'); spr.className='spr';
   spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;background-image:${SPR[id]};background-size:${S.W*e}px ${S.H*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
-  return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null}; }
+  return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null}; }
 function setAnim(u,n,f,hold){const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';drawFrame(u);}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
 const GHOST={iwao:{cast:1,atk2:1}};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu)
