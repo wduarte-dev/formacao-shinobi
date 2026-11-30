@@ -60,7 +60,7 @@ function elFx(u,ts){
 // (onCrash/w.hit = hora do dano) · a água escoa e some. F/L/back em colunas "pra frente" (espelha quando vem da direita).
 const WCOL={foam:'#ffffff',lil:'#d9d2ff',lt:'#9fd4ff',md:'#3d8fe5',dk:'#2a5fb0',dp:'#1d3f86'};
 function waveFx(o){ const d=o.dir, loc=o.x!=null, fwd=x=>d>0?x:383-x;
-  const w=loc?{t:0,dir:d,crashT:40,end:78,G:Math.min(212,o.y/3+3),F0:fwd(o.x/3)-46,L:62,Hm:58,back:74,pw:2.6,seed:Math.random()*9}
+  const w=loc?{t:0,dir:d,crashT:40,end:78,G:Math.min(212,o.y/3+3),F0:fwd(o.x/3)-46,L:o.small?50:62,Hm:o.small?24:58,back:o.small?60:74,pw:2.6,seed:Math.random()*9}
              :{t:0,dir:d,crashT:62,end:118,G:196,F0:40,L:348,Hm:160,back:300,seed:Math.random()*9};
   w.onCrash=o.onCrash; WAVES.push(w);
   // jatos brotando do chão antes da parede (no alvo, ou espalhados no lado inimigo)
@@ -173,7 +173,7 @@ function slamFx(t,col){
 // gerado de tools/sprites/out/<ninja>_fx.json: nome:[linha, quadros]
 const FXA={
  kaen:{c:12,a:{crescent:[0,6],slash:[1,6],dragon:[2,6],meteor:[3,6],impact:[4,6],aura:[5,6]}},
- mizuha:{c:8,a:{jet:[0,6],splash:[1,6],rain:[2,6],wave:[3,6],impact:[4,6],aura:[5,6]}},   // o Tsunami é desenhado em código (tsunamiFx)
+ mizuha:{c:11,a:{jet:[0,11,22],splash:[1,11,22],rain:[2,11,20],wave:[3,11,18],impact:[4,11,22],aura:[5,11,22]}},   // remaster: 11 quadros interpolados por efeito, 3º número = fps (mesma duração de antes). O Tsunami é desenhado em código (tsunamiFx)
  raiden:{c:8,a:{bolt:[0,6],chain:[1,6],burst:[2,6],ground:[3,6],orb:[4,6],spark:[5,5]}},
  iwao:{c:8,a:{dust:[0,7],crack:[1,7],rocks:[2,6],fist:[3,7],dome:[4,7],impact:[5,6]}},
  hiyori:{c:8,a:{blade:[0,6],crescents:[1,6],prison:[2,6],pillar:[3,6],impact:[4,6],aura:[5,6]}},
@@ -190,7 +190,7 @@ const FXA={
 // qual efeito cada ninja usa em cada momento: hit = básico, jutsu, chase = perseguição, dodge = esquiva,
 // imp = faísca de impacto em todo acerto, aura = em volta do conjurador na hora do selo, proj = projétil que viaja
 const FXUSE={kaen:{hit:'slash',jutsu:'dragon',chase:'meteor',imp:'impact',aura:'aura',proj:'crescent'},
-  mizuha:{hit:'splash',jutsu:'rain',chase:'wave',imp:'impact',aura:'aura',proj:'jet'},
+  mizuha:{hit:'splash',jutsu:'rain',chase:'wave',imp:'impact',proj:'jet'},   // sem 'aura' no selo: o anel de água foi tirado (dono, 30/11)
   raiden:{hit:'spark',jutsu:'burst',chase:'chain',imp:'orb',aura:'ground',proj:'bolt'},
   iwao:{hit:'rocks',jutsu:'dome',chase:'crack',imp:'impact',aura:'dust',proj:'fist'},
   hiyori:{hit:'blade',jutsu:'prison',chase:'pillar',imp:'impact',aura:'aura',proj:'crescents'},
@@ -246,7 +246,7 @@ function contactFx(u,fx){
   draw(0);
 }
 function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLive>=(lite?3:7)&&o.lo)return 0; if(fxLive>=(lite?5:12))return 0;
-  const [r,n]=A.a[name], sc=o.sc||1, w=288*sc*(o.sx||1), h=192*sc, fps=o.fps||12, dur=n*1000/fps, tk=token, d=o.dir||1;
+  const [r,n,fps0]=A.a[name], sc=o.sc||1, w=288*sc*(o.sx||1), h=192*sc, fps=o.fps||fps0||12, dur=n*1000/fps, tk=token, d=o.dir||1;
   const box=document.createElement('div'), rs=document.createElement('div'), img=document.createElement('div');
   let x=o.x, y=o.y, tx=o.x, ty=o.y, rot=0, rot2=0, s0=.55;
   const mv=o.to?'travel':(o.mv||FXMOVE[name]||'pop');
@@ -285,7 +285,7 @@ function fxAt(u,kind,t,sc,dy,ex){ const nm=(FXUSE[u.id]||{})[kind]; if(!nm)retur
 // projétil desenhado: sai do atacante e viaja até o alvo. Devolve false se o ninja não tem projétil.
 // t pode ser um ninja ou um ponto {x,y} (pés); from = ponto de saída opcional (frasco multiplicado). psc = escala do projétil por ninja
 function fxShot(u,t,ms,from){ const U_=FXUSE[u.id]||{}, nm=U_.proj; if(!nm)return false; const a=cur(u), b=t.el?cur(t):t, d=u.side==='p'?1:-1;
-  return !!fxSpr(u.id,nm,{x:from?from.x:a.x+d*60,y:from?from.y:a.y-70,to:{x:b.x-d*20,y:b.y-66},flip:d<0,dir:d,sc:U_.psc||.75,fps:6/(ms/1000),linear:u.id==='kazan'}); }
+  return !!fxSpr(u.id,nm,{x:from?from.x:a.x+d*60,y:from?from.y:a.y-70,to:{x:b.x-d*20,y:b.y-66},flip:d<0,dir:d,sc:U_.psc||.75,fps:FXA[u.id].a[nm][1]/(ms/1000),linear:u.id==='kazan'}); }
 
 // ícone de jutsu (estilo barra do NO): recorta o centro do efeito do jutsu e anima os quadros em loop (CSS steps)
 function fxIcon(el,id,sz){ const A=FXA[id], nm=(FXUSE[id]||{}).jutsu; if(!A||!nm||!A.a[nm])return false;

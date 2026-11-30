@@ -17,9 +17,9 @@ const N={
   chase:{name:'Chute Meteoro',on:'V',cause:'D',mult:.7},
   combo:{name:'Chuva de Brasas',roteiro:'chuva',at:18,star:2,target:'all',ranged:true,an:'atk2',mult:.5,dot:{mult:.25,rounds:2}}},
  mizuha:{name:'Mizuha',iniciativa:95,el:'Água',c:'#3d8fe5',role:'Suporte',hp:900,atk:95,def:25,
-  normal:{name:"Jato d'Água",mult:.9,target:'front',ranged:true},
+  normal:{name:"Jato d'Água",mult:.9,target:'front',ranged:true,an:'atk1'},   // an:'atk1' = o sheet de lançamento (antes caía em atk2 = selos do jutsu)
   jutsu:{name:'Chuva Serena',cost:40,cd:3,target:'allies',heal:2.5,desc:'cura o time'},
-  chase:{name:'Onda',on:'D',cause:'R',mult:.7,surge:1,cast:1,tsunami:.25}},   // cast: invoca de longe (anim de jutsu), não vai socar
+  chase:{name:'Onda',on:'D',cause:'R',mult:.7,surge:1,cast:1,an:'chaseUp',tsunami:.25}},   // an:'chaseUp' = mãos pro alto, seguradas enquanto a onda/tsunami sai   // cast: invoca de longe (anim de jutsu), não vai socar
  raiden:{name:'Raiden',iniciativa:115,el:'Raio',c:'#e5c33d',role:'Atacante',hp:850,atk:125,def:15,
   normal:{name:'Faísca',mult:1,target:'front',hits:[.28,.53]},
   jutsu:{name:'Lâmina Trovão',cost:40,cd:3,mult:1.7,target:'front',cause:'V',stun:true,desc:'paralisa o alvo (não persegue)'},

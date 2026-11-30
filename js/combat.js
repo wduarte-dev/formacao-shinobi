@@ -280,7 +280,7 @@ async function tocaAcao(A){
     case 'allies':
       if(A.isJ){await cine(u,sk,A.al); sfx.jutsu(u);}   // cura/escudo/campo: sem kiai (o grito ficava sem sentido, ex.: Iwao gemendo ao erguer o Gigante)
       setAnim(u,'cast');
-      A.recs.forEach(({a,h,n})=>{ const p=pos(a); fxAt(u,'jutsu',a,1.1);
+      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(sk.heal)fxAt(u,'jutsu',a,1.35,-13); else fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
         if(sk.heal){sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));}
         if(sk.shield){sfx.shield(); stoneWall(a); kitBuff(a); fl(a,'escudo','shieldf'); em(18,i=>{const g=i/18*6.28;return prt(p.x,p.y,Math.cos(g)*8,-28+Math.sin(g)*8,Math.cos(g)*1.6,Math.sin(g)*1.6,0,R(14,20),4,0,pk(['#8fd0ff','#ffffff']));});}
         tocaAte(n); });
@@ -449,7 +449,7 @@ async function tocaPasso(P,src){
     put(c,tb.x-dir*64-h0.x,tb.y+2-h0.y,`transform ${130/speed}ms cubic-bezier(.6,0,1,.6)`); await sleep(130);
     dust(c,14); shake(); sfx.thud();   // pouso = soco: poeira, tremor, som e (logo abaixo) o dano no mesmo instante
   }else if(CH.cast){   // invocador (Onda da Mizuha): chega só até uma distância segura, faz o selo/jutsu e a magia surge no alvo (nada de ir socar)
-    const ja=an_of(c).atk2?'atk2':an, gx=tb.x-dir*250*(c.d.size||1);
+    const ja=(CH.an&&an_of(c)[CH.an])?CH.an:(an_of(c).atk2?'atk2':an), gx=tb.x-dir*250*(c.d.size||1);
     if((gx-(h0.x+c.off.x))*dir>30){ sfx.swing(); put(c,gx-h0.x,tb.y-h0.y,'transform .26s cubic-bezier(.2,.8,.3,1)'); await sleep(260); }
     setAnim(c,ja,0,true); sfx.cast(c); await sleep(Math.min(420,hitAt(c,ja)*.7));
   }else if(CH.ranged){ sfx.swing(); setAnim(c,an,0,true); await sleep(CHA(c,an)); await shoot(c,t); }   // fica parado, o enxame voa até o alvo
@@ -460,7 +460,8 @@ async function tocaPasso(P,src){
     const W=tsunamiFx(dir); for(let n=0;!W.hit&&n<90;n++){ await gate(); await sleep(30); }   // espera a crista bater (respeita pausa/velocidade; teto de segurança)
     sfx.heavy(); shake(1.3); flashSoft(); }
   else if(CH.surge){   // Onda normal: onda de água em código que brota embaixo do alvo, cresce, curva e quebra em cima dele (sprite de respingo só como complemento no impacto)
-    const p=cur(t), W=waveFx({dir,x:p.x,y:p.y}); for(let n=0;!W.hit&&n<70;n++){ await gate(); await sleep(30); }
+    const p=cur(t), W=waveFx({dir,x:p.x,y:p.y,small:!!(FXA[c.id]&&FXA[c.id].a.wave)}); fxAt(c,'chase',t,1.25,36,{mv:'rise'});   // sprite da onda (lote D) brota no alvo junto com a água em código
+    for(let n=0;!W.hit&&n<70;n++){ await gate(); await sleep(30); }
     fxAt(c,'hit',t,1.1,-20); sfx.heavy(); }
   sfx.chase(c);
   if(!kickAim){ spark(t,c.d.c,10); if(!air&&!CH.surge)fxAt(c,'chase',t,1.25); fxAt(c,'imp',t,.6,-8); }
