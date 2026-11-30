@@ -85,10 +85,10 @@ function animaRetirada(u,dt){
   if(u.an!=='entrada'||u.af!==passo)setAnim(u,'entrada',passo,'frame');
   if(ms<groundMs)return;
   u.retiradaVoo??=preparaSaidaAerea(u,ENTRY_AIR_MS);
-  for(const curva of u.retiradaVoo)curva.currentTime=(1-p)*ENTRY_AIR_MS;
+  u.retiradaVoo.currentTime=p*ENTRY_AIR_MS;
   u.spr.style.opacity=Math.min(1,(1-p)/.4);
   if(p===1){
-    for(const curva of u.retiradaVoo)curva.cancel();
+    u.retiradaVoo.cancel();
     u.retiradaVoo=null;
     u.retiradaMs=null;
   }

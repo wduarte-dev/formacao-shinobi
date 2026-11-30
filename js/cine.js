@@ -174,13 +174,8 @@ function preparaSaidaAerea(u,duration){
   const start=entryOffset(u);
   const current=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform);
   const x=start.x-current.m41, y=start.y-current.m42;
-  // O relógio dos sprites percorre as duas curvas da entrada do fim para o começo.
-  return [
-    new Animation(new KeyframeEffect(u.spr,[{translate:`${x}px 0px`},{translate:'0px 0px'}],
-      {duration,easing:ENTRY_X_EASE,fill:'both'})),
-    new Animation(new KeyframeEffect(u.spr,[{translate:`0px ${y}px`},{translate:'0px 0px'}],
-      {duration,easing:ENTRY_Y_EASE,composite:'add',fill:'both'}))
-  ];
+  return new Animation(new KeyframeEffect(u.spr,[{translate:'0px 0px'},{translate:`${x}px ${y}px`}],
+    {duration,easing:'linear',fill:'both'}));
 }
 const HOP_IDA=190, HOP_VOLTA=250, HOP_LIFT=10, HOP_SQUASH=.07;
 const hopTranslate=(x,y)=>`translate(${x}px,${y}px)`;
