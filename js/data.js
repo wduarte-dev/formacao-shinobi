@@ -64,7 +64,7 @@ const N={
   jutsu:{name:'Zumbido Ensurdecedor',cost:40,cd:4,mult:.8,target:'all',stun:'all',an:'atk2',wave:1,desc:'paralisa todos (não perseguem)'},
   strong:{name:'Estridulação',an:'atk3',mult:1.4,target:'front',ranged:true,cause:'R'},
   chase:{name:'Ceifa Relâmpago',on:'R',cause:'V',mult:.7,mv:'rise'}},
- utsushi:{name:'Utsushi',iniciativa:105,el:'Vento',c:'#9fb0bd',role:'Invocador de clones',passive:'Substituição',hp:760,atk:95,def:12,dodge:20,sfxEl:'Vento',
+ utsushi:{name:'Utsushi',iniciativa:105,el:'Vento',c:'#9fb0bd',role:'Invocador de clones',passive:'Substituição',hp:760,atk:95,def:12,dodge:20,size:1.05,sfxEl:'Vento',
   normal:{name:'Combo do Vendaval',target:'front',cause:'V',mult:.3,sequence:['atk1','attackB','attackC'],hits:[.54,.54,.54],contactY:[-78,-16,-110]},
   jutsu:{name:'Legião de Ventos',target:'self',clones:3,duration:3,cost:35,cd:3,desc:'invoca até três clones nas casas livres por três rodadas. Relançar restaura os clones e renova a duração'},
   strong:{name:'Rajada Torta',an:'atk3',target:'front',mult:1.4},
@@ -79,7 +79,7 @@ const N={
    desc:'consome o Plano, repele e queima todos os inimigos'},
   volley:{name:'Bola de Fogo',target:'random',mult:.25,shots:4},
   combo:{name:'Bola de Fogo',at:10,use:'volley'}},   // perseguição por combo que executa o volley do Kazan
- keshin:{name:'Keshin',iniciativa:115,el:'Neutro',c:'#e8803a',role:'Atacante de combos',hp:940,atk:115,def:20,dodge:8,sfxEl:'Raio',
+ keshin:{name:'Keshin',iniciativa:115,el:'Neutro',c:'#e8803a',role:'Atacante de combos',hp:940,atk:115,def:20,dodge:8,size:1.10,sfxEl:'Raio',
   normal:{name:'Combo Relâmpago',target:'front',cause:'V',mult:.3,sequence:['atk1','attackB','attackC'],hits:[.54,.54,.54],contactY:[-75,-89,-67]},
   jutsu:{name:'Aura Relâmpago',target:'self',instant:true,cost:30,cd:2,lifeCost:.18,
    aura:{rounds:3,bonusHits:[1,2,3],dmg:.2},
