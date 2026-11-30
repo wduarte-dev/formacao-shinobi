@@ -9,20 +9,23 @@ Cria quadros intermediários entre as poses de um sheet em grade (fundo verde #0
 
 Config (as do Bitmapflow validadas em licoes-validadas.md): DenseRLOF, grid step 6, forward-backward 1, post processing ligado,
 variational refinement desligado, 1 quadro intermediário. `--mult` escala o vetor de movimento (Bitmapflow "motion multiplier").
-Método: fluxo A->B e B->A, cada um puxa seu quadro até o instante t, mistura em RGBA pré-multiplicado e corta o alfa em 0,5
-(borda dura, pixel art continua pixel art). NUNCA altera o arquivo de entrada.
+Método: fluxo A->B e B->A, cada um puxa seu quadro até o instante t por PROJEÇÃO DIRETA dos pixels (SEM misturar cores, o contorno de
+1 px não vira meio-tom nem some) e as máscaras só valem onde os dois quadros concordam (a até 2 px) (pixel art continua pixel art; key = o do pipeline, `key_hard`). NUNCA altera o arquivo de entrada.
 Saídas: <saida>.png (sheet, células iguais às da entrada) e, com --gif MS, <saida>.gif (prévia; o GIF NÃO vai pro repo)."""
 import sys, os, argparse
 import numpy as np, cv2
 from PIL import Image
+from scipy import ndimage as ndi
+
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shinobi_atlas import key_hard, despill
 
 
 def keyed(rgb):
-    """RGB (fundo verde) -> (BGR p/ fluxo, RGBA float pré-multiplicado)"""
-    x = rgb.astype(np.int32)
-    a = ((x[..., 1] - np.maximum(x[..., 0], x[..., 2])) < 38).astype(np.float32)
-    pm = np.dstack([rgb.astype(np.float32) * a[..., None], a])
-    return pm
+    """RGB (fundo verde) -> (rgb sem respingo verde, máscara dura) com o MESMO key do pipeline do jogo"""
+    f = rgb.astype(np.float32)
+    return despill(f).astype(np.uint8), key_hard(f, {})
 
 
 def make_flow():
@@ -31,22 +34,41 @@ def make_flow():
     return f
 
 
-def warp(pm, flow, t):
-    h, w = flow.shape[:2]
-    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-    return cv2.remap(pm, gx - flow[..., 0] * t, gy - flow[..., 1] * t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+def splat(img, mask, flow, t):
+    """projeção DIRETA: cada pixel do quadro vai inteiro pro ponto p + t*fluxo(p) (nada de misturar cor; um braço que anda
+    muito chega onde deve, coisa que puxar pelo fluxo no destino não faz). Buracos de 1 px são fechados pelo vizinho mais perto."""
+    h, w = mask.shape
+    ys, xs = np.nonzero(mask)
+    qx = np.rint(xs + flow[ys, xs, 0] * t).astype(int); qy = np.rint(ys + flow[ys, xs, 1] * t).astype(int)
+    ok = (qx >= 0) & (qx < w) & (qy >= 0) & (qy < h)
+    # ordem: quem anda menos escreve por último (fica na frente)
+    mag = np.hypot(flow[ys, xs, 0], flow[ys, xs, 1])[ok]; o = np.argsort(-mag)
+    qx, qy, ys, xs = qx[ok][o], qy[ok][o], ys[ok][o], xs[ok][o]
+    out = np.zeros_like(img); m = np.zeros((h, w), bool)
+    out[qy, qx] = img[ys, xs]; m[qy, qx] = True
+    cl = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) > 0
+    new = cl & ~m
+    if new.any():
+        _, (iy, ix) = ndi.distance_transform_edt(~m, return_indices=True)
+        out[new] = out[iy[new], ix[new]]; m = cl
+    return out, m
 
 
 def between(A, B, rf, t, mult):
-    """quadro em t (0..1) entre A e B (RGB uint8, fundo verde)"""
+    """quadro em t (0..1) entre A e B (RGB uint8, fundo verde), sem misturar cores (contorno de 1 px intacto).
+    Pixel de um quadro só entra se o OUTRO tem pixel a até 2 px (some o braço fantasma); onde os dois valem, vale o quadro mais perto de t."""
     f01 = rf.calc(cv2.cvtColor(A, cv2.COLOR_RGB2BGR), cv2.cvtColor(B, cv2.COLOR_RGB2BGR), None) * mult
     f10 = rf.calc(cv2.cvtColor(B, cv2.COLOR_RGB2BGR), cv2.cvtColor(A, cv2.COLOR_RGB2BGR), None) * mult
-    wa = warp(keyed(A), f01, t); wb = warp(keyed(B), f10, 1 - t)
-    m = wa * (1 - t) + wb * t
-    al = m[..., 3]; on = al > 0.5
-    rgb = np.zeros_like(A, dtype=np.float32)
-    rgb[on] = np.clip(m[..., :3][on] / al[on][:, None], 0, 255)
-    out = np.empty_like(A); out[:] = (0, 255, 0); out[on] = rgb[on].astype(np.uint8)
+    f01, f10 = (np.dstack([cv2.medianBlur(f[..., k], 5) for k in (0, 1)]) for f in (f01, f10))   # tira estilhaço do fluxo
+    (ra, ma), (rb, mb) = keyed(A), keyed(B)
+    wa, wma = splat(ra, ma, f01, t); wb, wmb = splat(rb, mb, f10, 1 - t)
+    k = np.ones((5, 5), np.uint8)
+    va = wma & (cv2.dilate(wmb.astype(np.uint8), k) > 0); vb = wmb & (cv2.dilate(wma.astype(np.uint8), k) > 0)
+    first, second = ((wa, va), (wb, vb)) if t <= 0.5 else ((wb, vb), (wa, va))
+    out = np.empty_like(A); out[:] = (0, 255, 0)
+    only2 = second[1] & ~first[1]
+    out[only2] = second[0][only2]
+    out[first[1]] = first[0][first[1]]
     return out
 
 
