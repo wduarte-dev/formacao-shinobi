@@ -1,0 +1,166 @@
+{
+ "ninja": "mizuha",
+ "target_mass": "kaen*0.92",
+ "anims": {
+  "idle": {
+   "src": "sprites_novos/MIZUHA_IDLE_flow.png",
+   "cols": 5,
+   "cell": 400,
+   "fps": 20,
+   "loop": 1,
+   "pp": 0,
+   "ground": "g"
+  },
+  "entrada": {
+   "src": "sprites_novos/MIZUHA_ENTRADA_aligned.png",
+   "cols": 3,
+   "cell": 560,
+   "fps": 10,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "stance": -1
+  },
+  "attack": {
+   "src": "sprites_novos/MIZUHA_ATAQUE_flow.png",
+   "cols": 4,
+   "cell": 400,
+   "fps": 40,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "jutsu": {
+   "src": "sprites_novos/MIZUHA_JUTSU_flow.png",
+   "cols": 5,
+   "cell": 400,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "dano": {
+   "src": "sprites_novos/MIZUHA_DANO_flow.png",
+   "cols": 4,
+   "cell": 400,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  }
+ },
+ "alias": {
+  "hop": {
+   "of": "idle",
+   "seq": [
+    0
+   ],
+   "fps": 16
+  },
+  "guard": {
+   "of": "idle",
+   "seq": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fps": 8
+  },
+  "dodge": {
+   "of": "idle",
+   "seq": [
+    0
+   ],
+   "fps": 16
+  },
+  "hurt": {
+   "of": "dano",
+   "seq": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    6,
+    6
+   ],
+   "fps": 24
+  },
+  "seals": {
+   "of": "jutsu",
+   "seq": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "fps": 12
+  },
+  "buff": {
+   "of": "jutsu",
+   "seq": [
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "fps": 10
+  },
+  "stun": {
+   "of": "idle",
+   "fps": 8,
+   "loop": 1
+  },
+  "victory": {
+   "of": "idle",
+   "seq": [
+    0
+   ],
+   "fps": 8,
+   "loop": 1,
+   "pp": 1
+  },
+  "defeat": {
+   "of": "dano",
+   "seq": [
+    6
+   ],
+   "fps": 8
+  },
+  "knockback": {
+   "of": "dano",
+   "seq": [
+    4,
+    6
+   ],
+   "fps": 10
+  },
+  "launched": {
+   "of": "dano",
+   "seq": [
+    4,
+    6
+   ],
+   "fps": 10
+  },
+  "knockdown": {
+   "of": "dano",
+   "seq": [
+    6,
+    8
+   ],
+   "fps": 8
+  },
+  "chase": {
+   "of": "attack",
+   "fps": 40
+  }
+ },
+ "fix_magenta": true
+}

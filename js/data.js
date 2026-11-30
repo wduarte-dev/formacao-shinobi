@@ -111,7 +111,7 @@ const ACAD_FOE={name:'Teste de Perseguição',lvl:'Academia',bg:'dojo',mult:1,ai
 // ninjas bloqueados: id -> missão (índice em FOES) que, vencida, libera. O Modo dev (configurações) libera todos.
 // CHECKLIST DO REMASTER (dono, 28/11/2026): até a v1.0 só o Kaen fica liberado; ninja refeito/regerado no estilo novo → sai daqui.
 // 9 = nenhuma missão libera (aparece '???' na Formação/Galeria, segue como inimigo nas missões). Modo dev e Campo de Provas liberam todos.
-const LOCK={mizuha:9,raiden:9,iwao:9,fuuka:9,mayoi:9,hiyori:9,doku:9,yugami:9,poko:9,utsushi:9,kazan:9,keshin:9};
+const LOCK={raiden:9,iwao:9,fuuka:9,mayoi:9,hiyori:9,doku:9,yugami:9,poko:9,utsushi:9,kazan:9,keshin:9};
 
 const FOES=[
  {name:'Patrulha da Névoa',lvl:'Fácil',bg:'sakura',mult:.8,ai:.4,team:[['iwao',1,0],['kaen',0,1],['doku',2,1],['mizuha',1,2]]},
