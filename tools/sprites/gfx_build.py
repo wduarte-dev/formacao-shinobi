@@ -5,7 +5,7 @@ import json, os
 import numpy as np
 from PIL import Image
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = {'aura': 'KIT_AURA.png', 'impacto': 'KIT_IMPACTO.png', 'destrocos': 'KIT_DESTROCOS.png', 'fogo': 'KIT_FOGO_CHAO.png', 'bola': 'KIT_BOLA_DE_FOGO.png'}
+SRC = {'aura': 'KIT_AURA.png', 'impacto': 'KIT_IMPACTO.png', 'destrocos': 'KIT_DESTROCOS.png', 'fogo': 'KIT_FOGO_CHAO.png', 'bola': 'KIT_BOLA_DE_FOGO.png', 'terra': 'KIT_TERRA.png'}
 def key(path):
     a = np.array(Image.open(path).convert('RGB')).astype(int); r, g, b = a[..., 0], a[..., 1], a[..., 2]
     d = g - np.maximum(r, b)

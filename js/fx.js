@@ -136,6 +136,24 @@ function stoneWall(a){ const p=cur(a), d=a.side==='p'?1:-1, n=lite?5:12;
   em(n,()=>prt(p.x+d*R(26,46),p.y+4,0,0,R(-.3,.3),R(-4.2,-2.4),.16,R(30,40),R(5,9),R(5,9),pk(PAL.Terra))); dust(a,8); }
 // o Gigante de Pedra se desfaz: pedras caem da altura dele e poeira no chão (acompanha o fade do fantasma em ghostFade)
 function stoneCrumble(a){ const p=cur(a), n=lite?6:16; em(n,()=>prt(p.x+R(-55,55),p.y-R(40,150),0,0,R(-.6,.6),R(-1,.8),.2,R(26,38),R(5,10),R(5,10),pk(PAL.Terra))); dust(a,lite?5:10); }
+// GIGANTE DE PEDRA do Iwao (Muralha de Pedra): um atrás de cada aliado. Sprite próprio spr/iwao_gigante.webp (tools/sprites/gigante_build.py), 16 quadros 4x4:
+// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Vive como filho do .mv do aliado (atrás do sprite, segue o corpo); só visual (a regra não sabe dele).
+const GIG={cw:245,ch:239,ax:122,ay:235,cols:4,W:980,H:956,T:[[0,4,11],[5,9,8],[10,15,10]]};   // T: [de,até,fps] de cada fase
+function gigante(a,first){ if(!a.mv||!a.st)return 0; const d=a.side==='p'?1:-1, el=document.createElement('div'), tk=token;
+  el.className='gg'; el.style.cssText=`position:absolute;left:${-GIG.ax}px;top:${-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px;transform:translateX(${-d*34}px)${d<0?' scaleX(-1)':''}`;
+  a.mv.insertBefore(el,a.st); dust(a,lite?4:9); if(first)shake(.45);
+  const seq=[]; for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
+  let i=0; const step=()=>{ if(i>=seq.length||tk!==token||!battleOn){ el.remove(); return; }
+    if(paused){ battleAfter(step,60); return; }
+    const [f,ms]=seq[i++], r=Math.floor(f/GIG.cols), c=f%GIG.cols; el.style.backgroundPosition=`${-c*GIG.cw}px ${-r*GIG.ch}px`;
+    if(f===10)stoneCrumble(a); battleAfter(step,ms/speed); };
+  step(); return seq.reduce((n,x)=>n+x[1],0); }
+// efeitos de terra do Iwao (folha gfx 'te' = IWAO_EFEITOS_TERRA: 0 explosão de pedras, 1 poeira+rachadura, 2 rachaduras radiais, 3 anel de choque; as linhas 1-3 já vêm deitadas no plano)
+function iwaoGfx(u,kind,k,t){ if(typeof kitAdd!=='function'||typeof GFXA==='undefined'||!GFXA.terra)return; const f=sockOf(t,'feet'), G=GFXA.terra;
+  const add=(row,sc,o)=>kitAdd({sheet:'te',row,fps:12,sc,x:f.x,y:f.y+2,ay:G[row],...(o||{})});
+  if(kind==='basico'){ if(!k)add(0,.5,{y:f.y-34}); else add(1,.55); }          // soco direto: pedras estouram; gancho (derruba): poeira e rachadura
+  else if(kind==='forte'){ add(1,.85); add(3,.9,{delay:.04}); }                  // Punho de Pedra: impacto + anel de choque no chão do alvo
+  else if(kind==='esmagar'){ add(2,.85); add(1,.6,{delay:.05}); } }              // Esmagar: rachaduras radiais + poeira
 function auraBurst(u){
   const p=cur(u), pal=PAL[u.d.el]||PAL.Raio;
   dust(u,12);
@@ -192,7 +210,7 @@ const FXA={
 const FXUSE={kaen:{hit:'slash',jutsu:'dragon',chase:'meteor',imp:'impact',aura:'aura',proj:'crescent'},
   mizuha:{hit:'splash',jutsu:'rain',chase:'wave',imp:'impact',proj:'jet'},   // sem 'aura' no selo: o anel de água foi tirado (dono, 30/11)
   raiden:{hit:'spark',jutsu:'burst',chase:'chain',imp:'orb',aura:'ground',proj:'bolt'},
-  iwao:{hit:'rocks',jutsu:'dome',chase:'crack',imp:'impact',aura:'dust',proj:'fist'},
+  iwao:{jutsu:'dome',imp:'impact',aura:'dust',proj:'fist'},   // remaster: hit/chase saíram (efeitos do sheet novo: iwaoGfx); o dome sai quando a laje chegar
   hiyori:{hit:'blade',jutsu:'prison',chase:'pillar',imp:'impact',aura:'aura',proj:'crescents'},
   fuuka:{hit:'gust',jutsu:'tornado',chase:'whirlwind',imp:'impact',aura:'aura',proj:'crescent'},
   mayoi:{hit:'impact',jutsu:'cloud',chase:'swarm',dodge:'cloud',imp:'flash',aura:'aura',proj:'swarm'},
