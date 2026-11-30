@@ -173,7 +173,7 @@ telaOn('unidade',({u,v})=>{ u.v=v; if(u.el)upd(u); });
 function upd(u){
   const v=u.v; if(!v)return;
   if(v.alive&&v.stunned&&!u.d.stationary&&typeof kitStars==='function')kitStars(u);
-  if(u.id==='kaen'&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
+  if((u.id==='kaen'||u.id==='mizuha')&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
   if(v.alive&&u.d.stationary){
     if(u.an==='idle'&&v.stunned)setAnim(u,'stun');
     else if(u.an==='stun'&&!v.stunned)setAnim(u,'idle');
