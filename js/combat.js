@@ -280,7 +280,7 @@ async function tocaAcao(A){
     case 'allies':
       if(A.isJ){await cine(u,sk,A.al); sfx.jutsu(u);}   // cura/escudo/campo: sem kiai (o grito ficava sem sentido, ex.: Iwao gemendo ao erguer o Gigante)
       setAnim(u,'cast');
-      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(sk.heal)fxAt(u,'jutsu',a,.9,62-35*.9,{mv:'pop'}); else fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
+      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(sk.heal){ if(!rainPlane(u,a))fxAt(u,'jutsu',a,1.1); } else fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
         if(sk.heal){sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));}
         if(sk.shield){sfx.shield(); stoneWall(a); kitBuff(a); fl(a,'escudo','shieldf'); em(18,i=>{const g=i/18*6.28;return prt(p.x,p.y,Math.cos(g)*8,-28+Math.sin(g)*8,Math.cos(g)*1.6,Math.sin(g)*1.6,0,R(14,20),4,0,pk(['#8fd0ff','#ffffff']));});}
         tocaAte(n); });

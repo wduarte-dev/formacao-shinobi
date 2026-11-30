@@ -275,6 +275,7 @@ body.lite .swave{box-shadow:none}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:65}
 .fxs{position:absolute;pointer-events:none;will-change:transform}
 .fxr{position:absolute;inset:0;will-change:transform,opacity}
+.fxi.nm{-webkit-mask-image:none;mask-image:none}
 .fxi{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated;-webkit-mask-image:radial-gradient(closest-side,#000 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 68%,transparent 100%)}   /* borda esfumada: o efeito não termina num corte reto da célula do atlas */
 .proj{position:absolute;width:16px;height:16px;margin:-8px;background:#fff;box-shadow:0 0 0 4px var(--c),0 0 18px 7px var(--c);transition:transform .18s linear;will-change:transform}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:95;pointer-events:none}

@@ -261,8 +261,9 @@ function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLiv
   else if(mv==='spin'){rot=R(-25,25); rot2=rot+d*R(30,60);}
   else {rot=R(-6,6); rot2=rot;}
   // só transform/opacity (compositor): box viaja (translate), rs gira/escala/some, img é o atlas. Nada de left/top animado (layout a cada quadro)
-  box.className='fxs'; rs.className='fxr'; img.className='fxi';
-  box.style.cssText=`left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px`;
+  const ca=o.crop?o.crop[0]:0, hv=o.crop?h*(o.crop[1]-ca):h;   // crop=[a,b]: só a faixa da célula entre a e b (frações da altura); y = centro DA FAIXA
+  box.className='fxs'; rs.className='fxr'; img.className='fxi'+(o.crop?' nm':'');
+  box.style.cssText=`left:${x-w/2}px;top:${y-hv/2}px;width:${w}px;height:${hv}px`;
   rs.style.cssText=`transform:rotate(${rot}deg) scale(${s0});opacity:0`;
   img.style.cssText=`background-image:url(spr/${id}_fx.png);background-size:${A.c*w}px ${(A.r||6)*h}px`+(o.flip?';transform:scaleX(-1)':'');
   rs.appendChild(img); box.appendChild(rs); $('fx').appendChild(box); fxLive++; void box.offsetWidth;
@@ -275,10 +276,24 @@ function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLiv
   rs.style.transform=`rotate(${rot2}deg) scale(${mv==='travel'?1:1.08})`;
   let f=0;
   const step=()=>{ if(f>=n||tk!==token){box.remove();fxLive--;return;}
-    if(!paused){ img.style.backgroundPosition=`${-f*w}px ${-r*h}px`; f++;
+    if(!paused){ img.style.backgroundPosition=`${-f*w}px ${-r*h-ca*h}px`; f++;
       if(f===n-1){rs.style.transition=`opacity ${1000/fps/speed*1.4}ms linear,transform ${1000/fps/speed*1.4}ms`; rs.style.opacity=0; rs.style.transform+=' scale(1.06)';} }
     battleAfter(step,1000/fps/speed); };
   step(); return dur; }
+// CHUVA NO PLANO (Mizuha): elipse de ondinhas nos PÉS do aliado a, nuvem ACIMA da barra de vida (~158 px acima dos pés), e as gotas entre os dois
+// desenhadas em código (o sprite só tem a nuvem e o chão; a chuva é só esticar). Perspectiva oblíqua: ver docs/padrao-remaster.md
+function rainPlane(u,a,sc=.9){ const A=FXA[u.id], rn=A&&A.a.rain; if(!rn)return false;
+  const p=cur(a), H=192*sc, fps=rn[2]||9, fm=1000/fps/speed, top=p.y-131*sc, gb=.55, cb=.40;   // top = topo da célula inteira com a elipse (68% da altura) nos pés
+  const cloudBase=Math.max(.38*H+8,p.y-158), cTop=cloudBase-.38*H;   // base da nuvem acima da barra de vida (que fica ~145 px acima dos pés)
+  fxSpr(u.id,'rain',{x:p.x,y:top+(gb+1)/2*H,sc,crop:[gb,1],mv:'pop'});            // chão: ondinhas e respingos
+  fxSpr(u.id,'rain',{x:p.x,y:cTop+cb/2*H,sc,crop:[0,cb],mv:'pop'});               // nuvem
+  const y0=cloudBase+4, y1=top+gb*H+6, span=y1-y0, wid=.34*288*sc*2, per=[0,4,10,14,8,3];  // gotas por quadro do sprite: a chuva engrossa e some junto
+  per.forEach((n,i)=>battleAfter(()=>{ if(!battleOn)return; const k=Math.round(n*(lite?.4:1)); for(let j=0;j<k;j++){
+    const d=document.createElement('div'), x=p.x+R(-wid/2,wid/2), len=R(10,22);
+    d.style.cssText=`position:absolute;left:${x}px;top:${y0}px;width:2px;height:${len}px;background:linear-gradient(#fff,#a9d6ff);opacity:0;pointer-events:none;will-change:transform,opacity`;
+    $('fx').appendChild(d); const an=d.animate([{transform:'translateY(0)',opacity:0},{opacity:.9,offset:.18},{transform:`translateY(${span-len}px)`,opacity:.85,offset:.9},{transform:`translateY(${span-len}px)`,opacity:0}],{duration:R(260,340)/speed,delay:R(0,fm*.7),fill:'forwards'});
+    an.onfinish=()=>d.remove(); } },i*fm));
+  return true; }
 // efeito do ninja u (tipo kind) em cima do alvo t; sobra (dy) sobe ou desce o ponto
 function fxAt(u,kind,t,sc,dy,ex){ const nm=(FXUSE[u.id]||{})[kind]; if(!nm)return 0; const p=cur(t);
   return fxSpr(u.id,nm,{x:p.x+R(-6,6),y:p.y-62+(dy||0)+R(-5,5),flip:u.side==='e',dir:u.side==='p'?1:-1,sc,lo:kind==='imp'||kind==='dodge',...(ex||{})}); }
