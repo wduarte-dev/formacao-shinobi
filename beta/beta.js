@@ -1,8 +1,8 @@
 // BETA: preview do Kaen. Uma luta REAL (motor do jogo, 4 ninjas inimigos de verdade) em que o "diretor" executa cada golpe do Kaen, um por vez,
 // explicando o que é. Cada passo tem APROVADO / NÃO APROVADO (+ comentário) e no fim sai um resumo em formato de prompt. Gerado junto com beta/index.html.
 (function(){
-let ID=(window.BETA_NINJA||'kaen');   // kaen | mizuha | keshin | utsushi (escolhido na tela inicial)
-const NAMES={kaen:'Kaen',mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi'};
+let ID=(window.BETA_NINJA||(window.BETA_ART?'mizuha':'kaen'));   // kaen | mizuha | keshin | utsushi (escolhido na tela inicial)
+const NAMES=window.BETA_ART?{mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi'}:{kaen:'Kaen',mizuha:'Mizuha',keshin:'Keshin',utsushi:'Utsushi'};   // no Artifact o Kaen fica de fora (assets dele não vão junto)
 const FOE={name:'Preview do Kaen',lvl:'Beta',bg:'noite',mult:1.4,ai:0,team:[['mayoi',1,0],['fuuka',0,1],['doku',2,1],['hiyori',1,2]]};
 const REV_KEY=()=>'beta-'+ID+'-review';
 const $b=id=>document.getElementById(id);
