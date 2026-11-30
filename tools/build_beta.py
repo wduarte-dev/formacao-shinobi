@@ -10,7 +10,7 @@ def transform(src):
     shim = SHIM
     out = src.replace('<head>', '<head>\n<base href="../">\n' + shim, 1) if '<head>' in src else src
     assert '<base href' in out, 'sem <head>'
-    out = re.sub(r'<title>.*?</title>', '<title>Kaen — Preview BETA</title>', out, count=1, flags=re.S)
+    out = re.sub(r'<title>.*?</title>', '<title>Preview BETA</title>', out, count=1, flags=re.S)
     out = re.sub(r"<script>\s*if\('serviceWorker' in navigator.*?</script>", '', out, flags=re.S)   # sem PWA no beta
     assert 'serviceWorker' not in out
     out = out.replace('</body>', '<link rel="stylesheet" href="beta/beta.css">\n<script src="beta/beta.js"></script>\n</body>', 1)
@@ -23,7 +23,7 @@ def artifact():
     keep = [l for l in head.split('\n') if re.search(r'fonts\.g|rel="stylesheet"', l)]
     body = re.sub(r"<script>\s*if\('serviceWorker' in navigator.*?</script>", '', body, flags=re.S)
     shim = SHIM.replace('window.BETA=true;', 'window.BETA=true;window.BETA_ART=true;')
-    return '<title>Kaen Preview BETA</title>\n' + '\n'.join(keep) + '\n<link rel="stylesheet" href="beta.css">\n' + shim + '\n' + body + '\n<script src="beta.js"></script>\n'
+    return '<title>Preview Shinobi Beta</title>\n' + '\n'.join(keep) + '\n<link rel="stylesheet" href="beta.css">\n' + shim + '\n' + body + '\n<script src="beta.js"></script>\n'
 
 def build():
     return transform(open(os.path.join(R, 'index.html'), encoding='utf8').read())

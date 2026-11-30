@@ -65,7 +65,7 @@ function bigSlash(x,y,att,state){ const dir=att.side==='p'?1:-1, ang={R:-6,L:-24
 function speedLines(state){ slineFx(state); }   // desenhadas no canvas #fxc (antes: camada de 1552x1048 animando background-position = repintura gigante)
 function crack(x,y){ const c=document.createElement('div'); c.className='crack'; c.style.left=x+'px'; c.style.top=y+'px';
   for(let i=0;i<9;i++){const l=document.createElement('i'); l.style.rotate=`${i*40+R(-14,14)}deg`; l.style.setProperty('--w',R(40,110)+'px'); c.appendChild(l);} $('fx').appendChild(c); battleAfter(()=>c.remove(),560); }
-// golpe que muda o estado do alvo: zoom no ponto do corte, câmera lenta, e o alvo sai voando
+// golpe que muda o estado do alvo: zoom no ponto do corte, câmera lenta, e o alvo sai voando. SÓ TELA: a regra já gravou o estado (poeEstado)
 async function smash(att,t,state){
   if(t.d.immuneState){ kazanGuard(t); return; }
   const p=cur(t);
@@ -73,9 +73,8 @@ async function smash(att,t,state){
   await hitstop(80);
   zoomOut(true); await knock(t,state);
 }
-// arremessa o alvo conforme o estado: Repelido bate na borda da tela, Voo sobe alto, Lançado (rasteira) sai do chão baixo, Derrubado desaba no chão
+// arremessa o alvo conforme o estado: Repelido bate na borda da tela, Voo sobe alto, Lançado (rasteira) sai do chão baixo, Derrubado desaba no chão (só a pose; quem grava é a regra)
 async function knock(t,state,quietCamera=false){
-  BUS.emit('estado',{t,s:t.d.immuneState?'imune':state});   // knock define o estado sem passar pelo setState
   if(t.d.immuneState){ kazanGuard(t); return; }
   const b=pos(t), d=t.side==='p'?-1:1, lim=x=>Math.max(70-b.x,Math.min(1082-b.x,x)); if(!t.off)t.off={x:0,y:0};
   const wasAir=t.off.y<0, p0=cur(t);
@@ -83,7 +82,7 @@ async function knock(t,state,quietCamera=false){
   else if(state==='V'){t.off.x=lim(t.off.x+d*60); t.off.y=-230;}
   else if(state==='L'){t.off.x=lim(t.off.x+d*40); t.off.y=-56;}
   else{t.off.x=lim(t.off.x+d*46); t.off.y=0;}
-  t.state=state; t.st.className='st '+state; setAnim(t,stAnim(t,state)); t.el.style.zIndex=55;
+  t.vs=state; t.st.className='st '+state; setAnim(t,stAnim(t,state)); t.el.style.zIndex=55;
   { const p1=cur(t); trailFx(p0.x,p0.y-60,p1.x,p1.y-60,state); }   // rastro de vento no canvas (antes: drop-shadow de 60px no sprite)
   t.el.classList.add('fly','fly'+state);
   t.mv.style.transform=`translate(${t.off.x}px,${t.off.y}px)`;
@@ -121,61 +120,23 @@ let shakeA=null;
 function shake(k){ const m=k||1; if(shakeA)shakeA.cancel();
   shakeA=$('cam').animate([{translate:'0 0'},{translate:`${-12*m}px 0`},{translate:`${12*m}px ${7*m}px`},{translate:`${-7*m}px 0`},{translate:`${5*m}px ${-5*m}px`},{translate:'0 0'}],{duration:280/speed}); }
 function ink(txt,hold){$('inkT').textContent=txt; const k=$('ink'); k.className=txt.length>8?'sm':''; void k.offsetWidth; k.classList.add(hold?'hold':'on');}
-// dado da iniciativa (só na rodada 1): giro de 3s REAIS (não escala com a velocidade), batida de 0,3s no resultado, som, mensagem, e só então os ninjas entram
-const DICE_SPIN_MS=3000, DICE_BEAT_MS=300;
-const realSleep=ms=>sleep(ms*speed);   // sleep() divide por speed; isto anula (pausa continua valendo)
-async function showInitiative(face){
-  const overlay=$('initiative'), banner=$('ink'), atlas=KEEP[INITIATIVE_ATLAS];
-  const duration=840, battleToken=token;
-  const hasAtlas=overlay&&atlas?.naturalWidth===960&&atlas.naturalHeight===640;
-  try{
-    if(hasAtlas){
-      const canvas=overlay.firstElementChild, ctx=canvas.getContext('2d'), size=canvas.width;
-      const draw=(col,row)=>{ctx.clearRect(0,0,size,size); ctx.drawImage(atlas,col*size,row*size,size,size,0,0,size,size);};
-      overlay.classList.remove('hide');
-      sfx.diceRoll();
-      let t=0, frame=0;
-      while(t<DICE_SPIN_MS){
-        draw(frame%6,Math.floor(frame/6)%3); frame++;
-        const step=Math.round(40+100*(t/DICE_SPIN_MS)**2);   // gira rápido e vai desacelerando
-        await realSleep(step); t+=step;
-      }
-      draw(face-1,3);
-      sfx.diceLand();
-      await realSleep(DICE_BEAT_MS);
-      overlay.style.setProperty('--initiative-duration',`${duration/speed}ms`);
-      overlay.classList.add('reveal');
-    }
-    banner.style.setProperty('--initiative-duration',`${duration/speed}ms`);
-    ink(initiativeSide(face)==='p'?'INICIATIVA DO SEU TIME':'INICIATIVA DO TIME ADVERSÁRIO');
-    banner.classList.add('initiative');
-    sfx.diceReveal();
-    await sleep(duration);
-  }finally{
-    if(token===battleToken){
-      overlay?.classList.add('hide');
-      overlay?.classList.remove('reveal');
-      banner.className='';
-    }
-  }
-}
-function showHits(){ const n=hitsR[curSide]; if(n<2)return; const h=$('hits'); h.textContent=n+' Hit'; h.style.left=curSide==='p'?'':'24px'; h.style.right=curSide==='p'?'24px':''; retrig(h,'on');
-  if(n>=10&&n%10===0){ const b=$('hband'); b.textContent=`MAIS DE ${n} COMBO`; b.className='hband '+(curSide==='p'?'r':'l'); void b.offsetWidth; b.classList.add('on'); } }   // faixa a cada 10 hits
-function comboLine(name,count,id){const c=$('clist'); c.className=curSide==='p'?'l':'r'; const d=document.createElement('div'); d.className='ci'; d.innerHTML=`<i class="cip"></i>${name}<b>${count} Combo</b>`; if(id)portrait(d.firstChild,id,.8,30,30); sfx.combo(count); c.appendChild(d); battleAfter(()=>d.remove(),1900);}
+function showHits(n,side){ if(n<2)return; const h=$('hits'); h.textContent=n+' Hit'; h.style.left=side==='p'?'':'24px'; h.style.right=side==='p'?'24px':''; retrig(h,'on');
+  if(n>=10&&n%10===0){ const b=$('hband'); b.textContent=`MAIS DE ${n} COMBO`; b.className='hband '+(side==='p'?'r':'l'); void b.offsetWidth; b.classList.add('on'); } }   // faixa a cada 10 hits
+function comboLine(name,count,id,side=curSide){const c=$('clist'); c.className=side==='p'?'l':'r'; const d=document.createElement('div'); d.className='ci'; d.innerHTML=`<i class="cip"></i>${name}<b>${count} Combo</b>`; if(id)portrait(d.firstChild,id,.8,30,30); sfx.combo(count); c.appendChild(d); battleAfter(()=>d.remove(),1900);}
 
 // cena isolada (jutsu e perseguição): fundo escuro e só os participantes visíveis, do começo ao fim.
 // sceneAdd revela mais gente (a perseguição acumula); sceneOff só roda quando todos voltaram pra casa.
 const scene={on:false};
-function sceneOn(list){ $('field').classList.add('dim'); scene.on=true; all().forEach(x=>x.el.classList.toggle('ghost',!list.includes(x))); }
-function sceneAdd(u){ if(scene.on)u.el.classList.remove('ghost'); }
-function sceneOff(){ scene.on=false; $('field').classList.remove('dim'); if(U)all().forEach(x=>x.el.classList.remove('ghost','cmb','tgt')); }
+function sceneOn(list){ $('field').classList.add('dim'); scene.on=true; all().forEach(x=>x.el?.classList.toggle('ghost',!list.includes(x))); }   // x.el: clone que a regra criou e a tela ainda não montou
+function sceneAdd(u){ if(scene.on)u.el?.classList.remove('ghost'); }
+function sceneOff(){ scene.on=false; $('field').classList.remove('dim'); if(U)all().forEach(x=>x.el?.classList.remove('ghost','cmb','tgt')); }
 // marca quem vai levar o golpe (jutsu, perseguição, tsunami): círculo vermelho pulsando nos pés
 function markTargets(ts){ ts.forEach(t=>{ sceneAdd(t); t.el.classList.add('tgt'); }); }
 // esquiva: anim 'dodge' do atlas se existir; senão um passo pra trás translúcido. Sem número, sem texto.
 async function evade(t,quiet=false){ sfx.dodge(t); if(!quiet)fxAt(t,'dodge',t,.9);
   retrig(t.st,'dodge'); if(an_of(t).dodge)setAnim(t,'dodge',0,true);   // passo pra trás em CSS + anim do atlas, se tiver
   await sleep(Math.max(320,animMs(t,'dodge'))); t.st.classList.remove('dodge');
-  if(t.alive&&!t.state)setAnim(t,'idle'); }
+  if(t.v?.alive&&!t.vs)setAnim(t,'idle'); }
 // espera os efeitos de partícula acabarem (cada jutsu dura o que o efeito dele dura), entre min e max ms
 async function fxWait(min,max){ await sleep(min); for(let t=min;t<max&&(FX.length||BOLT.length);t+=60)await sleep(60); }
 
@@ -200,23 +161,93 @@ async function rehoodCine(u){ const p=cur(u), sz=u.d.size||1;
   sceneOn([u]); zoomTo(p.x,p.y-70*sz,1.9,true); sfx.cast(u); await sleep(300);
   const ms=Math.max(300,animMs(u,'rehood')); u.ts=Math.min(1,ms/2300); setAnim(u,'rehood',0,true); fxAt(u,'aura',u,1.1,0,{fps:5}); sfx.rehood();
   try{ await sleep(ms/u.ts); } finally{ u.ts=1; }
-  if(u.solto)setForm(u,false); setAnim(u,'idle'); flashSoft(); fl(u,'capuz lacrado','shieldf'); await sleep(400);
+  if(u.vsolto)setForm(u,false); setAnim(u,'idle'); flashSoft(); fl(u,'capuz lacrado','shieldf'); await sleep(400);
   zoomOut(true); sceneOff(); await sleep(250); }
 function endCine(){ $('jtag').classList.remove('on'); }
-// echo do pulo (ida): cópias atrasadas do próprio quadro, sutis, só transform/opacity (modo leve: 1 cópia). Posições ao longo do caminho nos instantes em que o ninja passa por elas
-function hopEcho(u,dx,dy,ms){ const n=lite?1:2;
-  for(let k=1;k<=n;k++){ const f=k/(n+1), w=u.el.cloneNode(false), mv=u.mv.cloneNode(false), st=u.st.cloneNode(false); w.className=u.el.className.replace(/\b(hov|armed|tgt|cmb|ghost)\b/g,'')+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none';
-    mv.style.transition='none'; mv.style.transform=`translate(${dx*f}px,${dy*f}px)`; st.className='st'; st.appendChild(u.spr.cloneNode(true)); mv.appendChild(st); w.appendChild(mv); w.style.opacity='0';
-    battleAfter(()=>{ if(!u.el.isConnected)return; $('units').appendChild(w); w.animate([{opacity:.42},{opacity:0}],{duration:Math.max(120,ms*.9)/speed,easing:'ease-out',fill:'forwards'}); battleAfter(()=>w.remove(),ms/speed+60); },ms*f/speed); } }
-async function dashTo(u,t,keep){const a=pos(u), b=cur(t), dir=u.side==='p'?1:-1;
-  if(!keep&&an_of(u).hop)setAnim(u,'hop');   // sem pulo próprio (ainda), desliza no idle: walk/run foram removidos
-  if(!keep&&an_of(u).hop)hopEcho(u,b.x-dir*82*((u.d.size||1)+(t.d.size||1))/2-a.x,b.y-a.y+2,190); u.el.style.zIndex=60; const reach=82*((u.d.size||1)+(t.d.size||1))/2; u.mv.style.transform=`translate(${b.x-dir*reach-a.x}px,${b.y-a.y+2}px)`; await sleep(190);}
-// volta do golpe: quem tem pulo volta PULANDO pra trás (mesma pose do pulo, inclinado, ~1,3x o tempo da ida, sem echo); os demais deslizam em idle
-function home(u){ const moved=u.alive&&!u.state&&!u.d.stationary&&an_of(u).hop&&u.mv.style.transform&&!/^translate\(0(px)?,\s*0(px)?\)$/.test(u.mv.style.transform), dir=u.side==='p'?1:-1;
-  if(moved){ const ms=250; u.mv.style.transition=`transform ${ms/speed}ms cubic-bezier(.3,.7,.4,1)`; u.mv.style.transform=''; u.el.style.zIndex=u.z; setAnim(u,'hop',0,true);
-    u.st.animate([{rotate:'0deg'},{rotate:`${-dir*7}deg`,offset:.5},{rotate:'0deg'}],{duration:ms/speed,easing:'ease-in-out'});
-    battleAfter(()=>{ u.mv.style.transition=''; if(u.alive&&!u.state&&u.an==='hop')setAnim(u,'idle'); },ms/speed+20); return; }
-  u.mv.style.transform=''; u.el.style.zIndex=u.z; if(u.alive&&!u.state)setAnim(u,u.d.stationary&&u.stunned?'stun':'idle'); }
+const ENTRY_AIR_MS=320, ENTRY_X_EASE='cubic-bezier(.15,.55,.4,1)', ENTRY_Y_EASE='cubic-bezier(.5,0,.9,.55)';
+function entryOffset(u){
+  const p=pos(u);
+  const x=u.side==='p'?110:1152-110, y=120+u.row*26;
+  return {x:x-p.x,y:y-p.y};
+}
+function preparaSaidaAerea(u,duration){
+  const start=entryOffset(u);
+  const current=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform);
+  const x=start.x-current.m41, y=start.y-current.m42;
+  return new Animation(new KeyframeEffect(u.spr,[{translate:'0px 0px'},{translate:`${x}px ${y}px`}],
+    {duration,easing:'linear',fill:'both'}));
+}
+const HOP_IDA=190, HOP_VOLTA=250, HOP_LIFT=10, HOP_SQUASH=.07;
+const hopTranslate=(x,y)=>`translate(${x}px,${y}px)`;
+function hopState(t){
+  const squash=HOP_SQUASH*Math.max(0,1-Math.min(t,1-t)/.12);
+  return {lift:HOP_LIFT*Math.sin(Math.PI*t),sx:1+squash*.6,sy:1-squash};
+}
+function hopAnimation(el,frames,duration){
+  const animation=el.animate(frames,{duration});
+  if(timeHeld){ animation.pause(); freezeAnimations.add(animation); }
+  return animation;
+}
+function hopEcho(u,from,to,duration,life){
+  for(const f of lite?[.5]:[1/3,2/3]){
+    battleAfter(()=>{
+      if(!u.el.isConnected)return;
+      const w=u.el.cloneNode(false), mv=u.mv.cloneNode(false), st=u.st.cloneNode(false);
+      const x=from.x+(to.x-from.x)*f, y=from.y+(to.y-from.y)*f;
+      w.className='u '+u.side+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none'; w.style.opacity='0';
+      mv.style.transition='none'; mv.style.transform=hopTranslate(x,y-hopState(f).lift);
+      st.className='st'; st.appendChild(u.spr.cloneNode(true));
+      mv.appendChild(st); w.appendChild(mv); $('units').appendChild(w);
+      hopAnimation(w,[{opacity:.42},{opacity:0}],life);
+      battleAfter(()=>w.remove(),life,()=>w.remove());
+    },duration*f);
+  }
+}
+// A reprodução chama este movimento no ponto do roteiro em que o ninja sai da casa.
+function tocaMovimento({u,to,ms}){
+  const matrix=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform);
+  const from={x:matrix.m41,y:matrix.m42}, duration=ms/speed;
+  u.hopMotion?.forEach(a=>a.cancel());
+  u.mv.style.transition='none';
+  u.mv.style.transform=to.x||to.y?hopTranslate(to.x,to.y):'';
+  setAnim(u,HOP_SPRITE.has(u.id)&&an_of(u).hop?'hop':'idle',0);   // sprite de pulo (volta pro idle sozinho no fim) ou idle + arco em código
+  if(Math.hypot(to.x-from.x,to.y-from.y)<1){ u.hopMotion=null; u.mv.style.transition=''; return; }
+  const move=hopAnimation(u.mv,[
+    {transform:hopTranslate(from.x,from.y),easing:'cubic-bezier(.333,.667,.667,1)'},
+    {transform:hopTranslate(to.x,to.y)}
+  ],duration);
+  const arc=hopAnimation(u.st,[0,.12,.25,.5,.75,.88,1].map(offset=>{
+    const {lift,sx,sy}=hopState(offset);
+    return {offset,transformOrigin:'0 0',transform:`translateY(${-lift}px) scale(${sx},${sy})`};
+  }),duration);
+  const motion=[move,arc]; u.hopMotion=motion;
+  hopEcho(u,from,to,duration,HOP_IDA*.9/speed);
+  const termina=()=>{
+    if(u.hopMotion!==motion)return;
+    motion.forEach(a=>a.cancel()); u.hopMotion=null; u.mv.style.transition='';
+  };
+  battleAfter(termina,duration,termina);
+}
+async function dashTo(u,t,keep){
+  const a=pos(u), b=cur(t), dir=u.side==='p'?1:-1;
+  const reach=82*((u.d.size||1)+(t.d.size||1))/2;
+  const to={x:b.x-dir*reach-a.x,y:b.y-a.y+2};
+  u.el.style.zIndex=60;
+  if(!keep&&!u.d.stationary)tocaMovimento({u,to,ms:HOP_IDA});
+  else u.mv.style.transform=hopTranslate(to.x,to.y);
+  await sleep(HOP_IDA);
+}
+function home(u){
+  u.el.style.zIndex=u.z;
+  if(u.v?.alive===false&&usaRetirada(u))return;
+  const podePular=u.v?.alive&&!u.vs&&!u.d.stationary;
+  if(podePular&&u.mv.style.transform){
+    tocaMovimento({u,to:{x:0,y:0},ms:HOP_VOLTA});
+    return;
+  }
+  u.mv.style.transform='';
+  if(u.v?.alive&&!u.vs)setAnim(u,u.d.stationary&&u.v.stunned?'stun':'idle');
+}
 // frasco que se multiplica no ar (split): sobe até um ponto no meio do campo, estoura em vários e cada um cai num alvo
 async function shootSplit(u,ts){ const a=cur(u), d=u.side==='p'?1:-1, ax=ts.reduce((m,t)=>m+cur(t).x,0)/ts.length, m={x:(a.x+ax)/2, y:a.y-190};
   if(!fxShot(u,{x:m.x,y:m.y+66},220))flyDot(u,m,190); await sleep(220);

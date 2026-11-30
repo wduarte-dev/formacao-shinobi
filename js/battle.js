@@ -1,5 +1,82 @@
 // battle.js — início da batalha, HUD, log, estados D/L/V/R
 "use strict";
+
+const ABORT={};
+let devFrozen=false, token=0;
+const battleTimers=new Set(), freezeAnimations=new Set();
+function armBattleTimer(timer){
+  timer.started=performance.now();
+  timer.id=setTimeout(()=>{
+    battleTimers.delete(timer);
+    timer.fn();
+  },timer.left);
+}
+let timeHeld=false;
+function battleAfter(fn,ms,onAbort){
+  const timer={fn,onAbort,left:Math.max(0,ms),started:0,id:null};
+  battleTimers.add(timer);
+  if(!timeHeld)armBattleTimer(timer);
+}
+function cancelBattleWork(conservaMotor=false){
+  token++; filaZera(); limpaComandos(conservaMotor);
+  for(const timer of battleTimers){
+    clearTimeout(timer.id);
+    timer.onAbort?.();
+  }
+  battleTimers.clear();
+  for(const animation of $('sBattle').getAnimations({subtree:true})){
+    if(animation.constructor===Animation)animation.cancel();
+  }
+  freezeAnimations.clear();
+  sceneOff();
+  endCine();
+  frozen=false;
+  fieldA=null;
+  mark=null;
+  $('field').classList.remove('hs');
+  resetFieldScene();
+  resetKazanFx();
+  clearBattleFx();
+}
+function syncTimeHold(){
+  const on=devFrozen||paused;
+  if(on===timeHeld)return;
+  timeHeld=on;
+  const now=performance.now();
+  for(const timer of battleTimers){
+    if(on){
+      clearTimeout(timer.id);
+      timer.left=Math.max(0,timer.left-(now-timer.started));
+    }else armBattleTimer(timer);
+  }
+  if(on){
+    for(const animation of $('sBattle').getAnimations({subtree:true})){
+      if(animation.playState!=='running'&&!animation.pending)continue;
+      animation.pause();
+      freezeAnimations.add(animation);
+    }
+  }else{
+    for(const animation of freezeAnimations)if(animation.playState==='paused')animation.play();
+    freezeAnimations.clear();
+  }
+}
+function setDevFreeze(on){
+  if(on===devFrozen)return;
+  devFrozen=on;
+  syncTimeHold();
+  bgSound(on||document.hidden);
+}
+function setPaused(on){
+  paused=on; $('bPause').textContent=on?'Continuar':'Pausar';
+  syncTimeHold();
+}
+function sleep(ms){const t=token;return new Promise((res,rej)=>battleAfter(()=>t===token?res():rej(ABORT),ms/speed,()=>rej(ABORT)));}
+async function gate(){const t=token;while(paused){await new Promise(r=>setTimeout(r,120));if(t!==token)throw ABORT;}}
+function mk(id,side,slot,row,depth,m,d=N[id],scale=3){
+  return Object.assign(mkUnit(id,side,slot,row,depth,m,d),mkSpr(id,scale));
+}
+function cur(u){const p=pos(u); return{x:p.x+(u.off?u.off.x:0),y:p.y+(u.off?u.off.y:0)};}
+
 // tela de carregamento: decodifica atlas + efeitos de todo mundo da luta antes de começar (nada de carregar imagem no meio do golpe)
 let loadingB=false, ldIv=0;
 const TIPS=['Perseguição: quem derruba (D), lança (L) ou repele (R) abre combo pra quem continua daquele estado. Monte a formação pensando na corrente!',
@@ -41,25 +118,46 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
   if(ids.includes('kaen')&&typeof kdLoad==='function')kdLoad();
   Promise.race([preloadFx(ids,(n,t)=>{const k=t?n/t:1; bar.style.transform=`scaleX(${k})`; $('ldPct').textContent=Math.round(k*100)+'%';}),new Promise(r=>setTimeout(r,20000))])
     .then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
+function limpaTelaCombate(){
+  $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
+  $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
+  $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
+  $('hits').className='';
+}
+function restauraTelaCombate(){
+  limpaTelaCombate();
+  ACT=all().filter(u=>u.alive||!u.owner);
+  for(const u of ACT){
+    Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3),{off:{x:0,y:0},vs:null,v:null,gl:[],_casting:false});
+    mountUnit(u);
+    if(N[u.id]?.jutsu?.unleash)setForm(u,!!u.solto);
+    mostra(u);
+    if(u.alive&&u.state)poseEstado(u,u.state);
+    if(!u.alive){
+      if(usaRetirada(u))u.spr.style.opacity='0';
+      else setAnim(u,'die',0,true);
+    }
+  }
+  if(mark?.alive)mark.el.classList.add('mk');
+  showFieldScene(fieldA?.fx.visual||null);
+  mostraChakra(); drawJ();
+}
 function startBattle2(){
   cancelBattleWork();
   setDevFreeze(false);
-  foe=curFoe(); if(acad)acad.done=false; initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
-  U={clones:[],p:battleTeam().map((p,i)=>mk(p.id,'p',i,p.row,p.depth,1)), e:foe.team.map((t,i)=>mk(t[0],'e',i,t[1],t[2],foe.mult))};
+  iniciaCombate(curFoe(),battleTeam());
+  initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
   loadSfx([...U.p,...U.e].map(u=>u.id));
-  chakra={p:CHAKRA_START,e:CHAKRA_START}; round=0; paused=false; syncTimeHold(); maxCombo=0; hitsR={p:0,e:0};
-  if(prova)provaApply();   // Campo de Provas: semente, chances, vida, fichas alteradas
-  $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
-  $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
-  $('units').classList.remove('waiting-entry');
-  $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
-  if($('initiative'))$('initiative').className='hide';
+  paused=false; syncTimeHold();
+  if(prova)speed=prova.speed;
+  limpaTelaCombate();
   bgExt($('bbg'),`bg/${foe.bg}.png`); ambStart(foe.bg); ambSndStart(foe.bg);
   portrait($('hpP'),U.p[0].id,1.9,60,60); portrait($('hpE'),U.e[0].id,1.9,60,60);
   all().forEach(mountUnit);
   ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
 function mountUnit(u){
+    if(!u.spr)Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3));
     const p=pos(u), e=document.createElement('div'); e.className='u '+u.side; e.style.setProperty('--c',u.d.c); e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.zIndex=u.z=10+u.row*10+(2-u.depth);
     e.style.setProperty('--c',u.d.c); e.style.setProperty('--h',Math.round(124*(u.d.size||1))+'px');
     e.innerHTML=`<div class="mv"><div class="sh"></div><div class="aura"><i></i><i></i><i></i></div><div class="st"></div><div class="tg"></div><div class="hpb"><i></i><i class="shb"></i></div><div class="hpn"></div><div class="hb"></div></div>`;
@@ -71,11 +169,12 @@ function mountUnit(u){
 // barra branca do escudo no topo: cria se faltar (index.html antigo em cache + JS novo derrubava a luta na 1.6/1.7)
 function tshEl(s){ const S=s.toUpperCase(); let el=$('tsh'+S); if(!el){ el=document.createElement('i'); el.id='tsh'+S; el.className='shw'; $('thp'+S).parentNode.appendChild(el); } return el; }
 // HUD da unidade: desenha SÓ pela cópia da tela (u.v, última foto anunciada pela regra em 'unidade'/'dano'), nunca pelos campos da regra
-BUS.on('unidade',({u,v})=>{ u.v=v; if(u.el)upd(u); });
+telaOn('unidade',({u,v})=>{ u.v=v; if(u.el)upd(u); });
 function upd(u){
   const v=u.v; if(!v)return;
   if(v.alive&&v.stunned&&!u.d.stationary&&typeof kitStars==='function')kitStars(u);
-  if(u.id==='kaen'&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
+  if(armadoPose(u)&&u.an==='idle')setAnim(u,'idle');   // acabou de armar: assume a pose de selo
+  if(AURA_KIT.has(u.id)&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
   if(v.alive&&u.d.stationary){
     if(u.an==='idle'&&v.stunned)setAnim(u,'stun');
     else if(u.an==='stun'&&!v.stunned)setAnim(u,'idle');
@@ -89,8 +188,12 @@ function upd(u){
     const sh=vs.reduce((x,w)=>x+(w.alive?w.shield:0),0), shm=vs.reduce((x,w)=>x+(w.alive&&w.shield>0?w.shM||w.shield:0),0); tshEl(s).style.transform=`scaleX(${shm?Math.min(1,sh/shm):0})`; }
 }
 // clique no inimigo: marca em azul até clicar de novo (os jutsus do jogador miram nele, ver pick)
-function markFoe(u){ if(!u.alive)return; const old=mark; mark=old===u?null:u;
-  if(old)old.el.classList.remove('mk'); if(mark)mark.el.classList.add('mk'); sfx.arm(); }
+function markFoe(u){ if(u.v?.alive)enviaComando({tipo:'marcar',u}); }
+telaOn('marcaAlvo',({anterior,atual})=>{
+  if(anterior)anterior.el.classList.remove('mk');
+  if(atual)atual.el.classList.add('mk');
+  sfx.arm();
+});
 function fl(u,txt,cls,impact){const f=document.createElement('div'); f.className='fl '+(cls||''); f.textContent=txt;
   if(impact){
     f.style.left=(impact.textX*(u.side==='e'?1:-1))+'px';
@@ -101,6 +204,8 @@ function fl(u,txt,cls,impact){const f=document.createElement('div'); f.className
   u.mv.appendChild(f); battleAfter(()=>f.remove(),impact?impact.textMs/speed+100:cls==='ord'?1150:950);}
 function log(html,cls){const l=$('log'), d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; l.appendChild(d); while(l.children.length>7)l.firstChild.remove();}
 const nm=u=>`<span style="color:${u.d.c}">${u.d.name}</span>`;
-function setState(t,s){if(s&&t.d.immuneState){ kazanGuard(t); BUS.emit('estado',{t,s:t.state||'imune'}); return; } t.state=s; if(s)BUS.emit('estado',{t,s:t.state||'imune'}); t.st.className='st'+(s?' '+s:''); if(t.alive)setAnim(t,stAnim(t,s));
+// estado D/L/V/R: a regra grava (poeEstado/soltaEstado em regra.js); a tela anima a POSE e guarda em t.vs (nunca lê t.state)
+function poseEstado(t,s){ if(s&&t.d.immuneState){ kazanGuard(t); return; } t.vs=s; t.st.className='st'+(s?' '+s:''); if(t.v?.alive)setAnim(t,stAnim(t,s));
   if(!s){t.off={x:0,y:0}; t.mv.style.transform='';}}
+function setState(t,s){ if(s)poeEstado(t,s); else soltaEstado(t); poseEstado(t,s); }   // regra + pose juntas: só pra ferramentas/diretor do beta (o combate separa: resolve* grava, toca* posa)
 function dust(t,n){const p=cur(t); em(n,()=>prt(p.x,p.y,R(-8,8),-R(0,6),R(-2.6,2.6),R(-1.6,-.2),.03,R(14,26),R(4,8),0,pk(['#ffffff','#e8d8b8','#bfae8e']),1));}

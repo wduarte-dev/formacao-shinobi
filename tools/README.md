@@ -26,7 +26,9 @@ python3 tools/prova.py --cfg '{"seed":3,"chance":{"strong":1}}'
 python3 tools/prova.py --set e.1.patch.chase.tsunami=1 --set p.0.hp=0.2
 ```
 
-Missão-laboratório (`js/prova.js`, `provaStart(cfg)` no console) com tudo manipulável: times de 1 a 9 por lado, `patch` profundo na ficha de cada ninja, `hp`, `mult`, `res`, `state`, semente, `chance.strong`, `chance.initiative`, `ai`, `auto`, `chakra`, `rounds`, `speed`. Fica fora do mapa e não salva nada. O gravador embrulha `hurt`, `knock`, `setState`, `doSkill`, `chain` e a linha de rodada do `log`, e o hash cobre ação, dano, estado, perseguição e uma foto por rodada. A velocidade não muda o hash: a regra não depende do tempo da animação. A luta padrão (semente 5) precisa passar por D/V/R/L, escudo, DoT, Forte, jutsu, perseguição e clones. Se uma mudança tirar essa cobertura, troque a semente e regrave. Substitui as 5 missões no CI, e o `qa_diff` a roda quando um módulo de regra muda. Print e log de eventos só saem quando falha.
+Missão-laboratório (`js/prova.js`, `provaStart(cfg)` no console) com tudo manipulável: times de 1 a 9 por lado, `patch` profundo na ficha de cada ninja, `hp`, `mult`, `res`, `state`, semente, `chance.strong`, `ai`, `auto`, `chakra`, `rounds`, `speed`. Fica fora do mapa e não salva nada. O gravador escuta os eventos da regra. O hash cobre ação, dano, estado, perseguição e uma foto por rodada. A velocidade não muda o hash: a regra não depende do tempo da animação. A luta padrão (semente 10) precisa passar por D/V/R/L, escudo, DoT, Forte, jutsu, perseguição e clones. Se uma mudança tirar essa cobertura, troque a semente e regrave. Substitui as 5 missões no CI, e o `qa_diff` a roda quando um módulo de regra muda. Print e log de eventos só saem quando falha.
+
+Para testar outra iniciativa em combate, use `--set p.0.patch.iniciativa=120`. A ordem sempre é por pares. Para voltar ao início da rodada anterior durante uma batalha no **Modo dev**, pressione **R**. Na primeira rodada, **R** volta ao começo da luta com a mesma semente. O teste `python3 tools/test_volta_rodada.py` confere a sequência de eventos do replay.
 
 ## QA pelo diff
 
@@ -91,3 +93,12 @@ Gera `docs/ESTADO.md` com as duas fontes de versão, os ninjas do jogo, os arqui
 Rode `python3 tools/new_ninja.py verify` depois de cadastrar um ninja ou trocar um atlas. A validação lê os dados do jogo e os cabeçalhos dos PNGs com Node.js. Ela retorna erro quando uma referência aponta para um quadro, animação, casa ou efeito inexistente.
 
 O workflow de QA instala Chromium com Playwright, verifica os contratos e roda os testes do motor e o `qa_diff` contra o commit-base. Para repetir localmente, use `python3 tools/qa_diff.py --base <commit>`. O teste `python3 tools/test_robustez.py` cobre save legado, entrada por toque e teclado, banco de sons por elenco e abertura offline.
+
+## Interpolação de quadros (substitui o Bitmapflow, 30/11/2026)
+
+```sh
+python3 tools/sprites/align_sheet.py sprites_novos/X.png 4 4 --anchor feet       # 1º alinha os pés
+python3 tools/sprites/interp_flow.py sprites_novos/X_aligned.png 4 4 --loop --gif 35   # ciclos (--fx em efeitos)
+python3 tools/sprites/bench_interp.py sprites_novos/X_aligned.png 4 4            # benchmark com resposta certa
+```
+Precisa de `opencv-contrib-python-headless scipy pillow numpy`. O GIF é a prévia que se manda no chat pra aprovação (não commitar a menos que peçam). Skill: `tools/skills/interpolar-quadros-pixelart/`.
