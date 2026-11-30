@@ -68,6 +68,9 @@ const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 const HOP_SPRITE=new Set(['mizuha','keshin','utsushi']);   // remaster_integra.py registra aqui sozinho
 // Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
 const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin']);   // remaster_integra.py registra aqui sozinho
+// JUTSU ARMADO = ninja parado na pose de selo (anim 'cast') até executar (dono: "ele não faz a pose com as mãos quando clico no jutsu"). Vale pra quem está em AURA_KIT
+// (remastered: aura + pose). Qualquer setAnim(u,'idle') de uma unidade armada vira a pose de selo, então ela volta sozinha depois de levar golpe.
+const armadoPose=u=>AURA_KIT.has(u.id)&&!!(u.v&&u.v.armed&&u.v.alive)&&!u.vs&&!u.d.stationary;
 // Onda desenhada como sprite (lote D): a Onda/Tsunami tocam o sprite, sem a água em código
 const SPR_WAVE=u=>!!(FXA[u.id]&&FXA[u.id].a.wave), SPR_WAVE_MS=u=>{const w=FXA[u.id].a.wave; return w[1]*1000/(w[2]||12);};
 const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3};
@@ -108,7 +111,7 @@ let ACT=[];                                   // tudo que está sendo animado na
 function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, spr=document.createElement('div'); spr.className='spr';
   spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;background-image:${SPR[id]};background-size:${S.W*e}px ${S.H*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
   return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null}; }
-function setAnim(u,n,f,hold){const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';drawFrame(u);}
+function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';drawFrame(u);}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
 const GHOST={iwao:{cast:1,atk2:1}};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu)
 function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);

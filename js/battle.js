@@ -173,6 +173,7 @@ telaOn('unidade',({u,v})=>{ u.v=v; if(u.el)upd(u); });
 function upd(u){
   const v=u.v; if(!v)return;
   if(v.alive&&v.stunned&&!u.d.stationary&&typeof kitStars==='function')kitStars(u);
+  if(armadoPose(u)&&u.an==='idle')setAnim(u,'idle');   // acabou de armar: assume a pose de selo
   if(AURA_KIT.has(u.id)&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
   if(v.alive&&u.d.stationary){
     if(u.an==='idle'&&v.stunned)setAnim(u,'stun');
