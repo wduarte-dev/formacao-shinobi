@@ -1,6 +1,6 @@
 {
  "ninja": "yugamir",
- "target_mass": "old",
+ "target_mass": 66.5,
  "anims": {
   "idle": {
    "src": "sprites_novos/flow_yugamir/yugamir_idle_flow.png",
@@ -49,15 +49,6 @@
    "pp": 0,
    "ground": "m"
   },
-  "jutsu": {
-   "src": "sprites_novos/flow_yugamir/yugamir_jutsu_flow.png",
-   "cols": 4,
-   "cell": 400,
-   "fps": 24,
-   "loop": 0,
-   "pp": 0,
-   "ground": "m"
-  },
   "chase": {
    "src": "sprites_novos/flow_yugamir/yugamir_chase_flow.png",
    "cols": 4,
@@ -71,10 +62,7 @@
  },
  "keep_old": [
   "guard",
-  "buff",
   "stun",
-  "victory",
-  "defeat",
   "knockback",
   "launched",
   "knockdown",

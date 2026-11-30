@@ -1,6 +1,6 @@
 {
  "ninja": "yugami",
- "target_mass": "old",
+ "target_mass": 67.6,
  "anims": {
   "idle": {
    "src": "sprites_novos/flow_yugami/yugami_idle_flow.png",
@@ -43,20 +43,12 @@
   "seals": {
    "src": "sprites_novos/flow_yugami/yugami_seals_flow.png",
    "cols": 4,
-   "cell": 400,
+   "cell": 560,
    "fps": 24,
    "loop": 0,
    "pp": 0,
-   "ground": "m"
-  },
-  "jutsu": {
-   "src": "sprites_novos/flow_yugami/yugami_jutsu_flow.png",
-   "cols": 4,
-   "cell": 400,
-   "fps": 24,
-   "loop": 0,
-   "pp": 0,
-   "ground": "m"
+   "ground": "m",
+   "stance": 0
   },
   "chase": {
    "src": "sprites_novos/flow_yugami/yugami_chase_flow.png",
@@ -67,17 +59,50 @@
    "pp": 0,
    "ground": "m",
    "stance": -1
+  },
+  "stun": {
+   "src": "sprites_novos/flow_yugami/yugami_stun_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 8,
+   "loop": 1,
+   "pp": 0,
+   "ground": "m",
+   "stance": 0
+  },
+  "knockback": {
+   "src": "sprites_novos/flow_yugami/yugami_knockback_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 10,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "stance": 0
+  },
+  "launched": {
+   "src": "sprites_novos/flow_yugami/yugami_launched_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 10,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "stance": 0
+  },
+  "knockdown": {
+   "src": "sprites_novos/flow_yugami/yugami_knockdown_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 8,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "stance": 0
   }
  },
  "keep_old": [
-  "guard",
-  "buff",
-  "stun",
-  "victory",
-  "defeat",
-  "knockback",
-  "launched",
-  "knockdown"
+  "guard"
  ],
  "alias": {
   "hop": {

@@ -103,8 +103,39 @@ def antigas(atlas, outdir):
         print('  farelo removido:', limpa_farelo(base + '.png', cols, cell)); os.remove(src)
 
 
+# lotes do Yugami COM CAPUZ (a arte antiga do atlas `yugami` estava sem capuz em 9 anims). Só entram as que o motor realmente toca
+# (padrão 30/11: derrota = entrada invertida, vitória só pra `stationary`, buff é efeito do kit): linha -> (anim, quadros, interpola?)
+LOTES_CAPUZ = {
+    'B1': ('YUGAMI_CAPUZ_B1.png', 28, [('seals', 6, True), ('jutsu', 7, True), None]),   # None = linha não usada (buff)
+    'B2': ('YUGAMI_CAPUZ_B2.png', 28, [('stun', 4, False), None, None]),                # vitória e derrota não são usadas
+    'C':  ('YUGAMI_CAPUZ_C.png', 28, [('knockback', 8, False), ('launched', 8, False), ('knockdown', 8, False)]),
+}
+
+
+def lotes_capuz(outdir):
+    W = 560
+    for lote, (arq, lab_h, linhas) in LOTES_CAPUZ.items():
+        iso = os.path.join(outdir, f'{lote}_iso.png')
+        isola(os.path.join(ROOT, 'sprites_novos', arq), 8, 3, lab_h, iso)
+        run([sys.executable, os.path.join(SP, 'align_sheet.py'), iso, '8', '3', '--anchor', 'feet', '--ground', 'global', '--cell', str(W)])
+        ali = iso.replace('.png', '_aligned.png'); im = Image.open(ali).convert('RGB')
+        for r, item in enumerate(linhas):
+            if not item: continue
+            nome, n, interp = item
+            cols = 4; rows = math.ceil(n / cols)
+            sh = Image.new('RGB', (cols * W, rows * W), GREEN)
+            for i in range(n): sh.paste(im.crop((i * W, r * W, i * W + W, r * W + W)), ((i % cols) * W, (i // cols) * W))
+            base = os.path.join(outdir, f'yugami_{nome}_flow'); sh.save(base + '.png')
+            if interp:
+                print(run([sys.executable, os.path.join(SP, 'interp_flow.py'), base + '.png', str(cols), str(rows), '--n', str(n), '--out', base]).strip().splitlines()[-2:])
+                print('  farelo removido:', limpa_farelo(base + '.png', cols, W))
+        os.remove(iso); os.remove(ali)
+
+
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--so', choices=['novas', 'antigas']); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--so', choices=['novas', 'antigas', 'capuz']); a = ap.parse_args()
+    if a.so == 'capuz':
+        lotes_capuz(os.path.join(ROOT, 'sprites_novos', 'flow_yugami')); print('pronto'); sys.exit()
     for atlas in ('yugami', 'yugamir'):
         out = os.path.join(ROOT, 'sprites_novos', f'flow_{atlas}'); os.makedirs(out, exist_ok=True)
         if a.so != 'antigas': print('==', atlas, 'novas'); novas(atlas, out)

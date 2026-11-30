@@ -75,6 +75,9 @@ function genSteps(id){
   S.splice(ai,0,{...C,t:C.t.replace('(perseguição)','(perseguição, com capuz)')});
   const B=S.find(x=>/ataque básico/.test(x.t)), ji=S.findIndex(x=>/\(jutsu\)/.test(x.t));
   S.splice(ji+1,0,{...B,t:B.t.replace('(ataque básico)','(básico, solto)'),x:B.x+' Agora com o Lacre Rompido ativo: capuz abaixado.'},{...C,t:C.t.replace('(perseguição)','(perseguição, solto)'),x:C.x+' Agora com o capuz abaixado.'});
+  const RE=/Dano|Esquiva|Atordoado|Repelido|Derrota/, reac=S.filter(x=>RE.test(x.t)), ai2=S.findIndex(x=>/armado/.test(x.t));
+  S.splice(ai2,0,...reac.filter(x=>!/Derrota/.test(x.t)).map(x=>({...x,t:x.t+' · com capuz'})));   // sem a derrota aqui: a retirada deixa a unidade invisível pro passo seguinte   // reações com capuz ANTES do jutsu...
+  reac.forEach(x=>{x.t+=' · solto';});                              // ...e as mesmas de novo SOLTO depois
  }
  return S;
 }
