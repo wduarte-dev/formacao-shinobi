@@ -226,6 +226,7 @@ async function dashTo(u,t,keep){
 }
 function home(u){
   u.el.style.zIndex=u.z;
+  if(u.v?.alive===false&&usaRetirada(u))return;
   const podePular=u.v?.alive&&!u.vs&&!u.d.stationary;
   if(podePular&&u.mv.style.transform){
     tocaMovimento({u,to:{x:0,y:0},ms:HOP_VOLTA});

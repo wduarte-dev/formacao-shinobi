@@ -133,7 +133,10 @@ function restauraTelaCombate(){
     if(N[u.id]?.jutsu?.unleash)setForm(u,!!u.solto);
     mostra(u);
     if(u.alive&&u.state)poseEstado(u,u.state);
-    if(!u.alive)setAnim(u,'die',0,true);
+    if(!u.alive){
+      if(usaRetirada(u))u.spr.style.opacity='0';
+      else setAnim(u,'die',0,true);
+    }
   }
   if(mark?.alive)mark.el.classList.add('mk');
   showFieldScene(fieldA?.fx.visual||null);

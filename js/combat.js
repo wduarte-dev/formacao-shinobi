@@ -81,8 +81,16 @@ telaOn('dano',e=>{ const {t,d:r,cls,adv,evt,impact}=e, v=e.v; t.v=v;
   if(cls!=='dot')showHits(e.hits,e.side);
   if(t.side==='p'&&v.hp>0&&e.hp0>=v.max*.25&&v.hp<v.max*.25)sfx.lowhp();
   if(e.clone)return;
-  if(e.died){ sfx.death(); sfx.voz(t,'queda'); if(t.side==='p'&&U.p.filter(x=>x.v?.alive&&x!==t).length===1)sfx.last(); if(e.wasMark)t.el.classList.remove('mk'); t.vs=null; t.st.className='st'; setAnim(t,'die');
-    if(t.off&&t.off.y<0){ t.off.y=0; t.mv.style.transition='transform .35s cubic-bezier(.55,0,.9,.55)'; t.mv.style.transform=`translate(${t.off.x}px,0)`; battleAfter(()=>{t.mv.style.transition='';},420); }   // morreu no ar: cai até o chão em vez de ficar flutuando
+  if(e.died){ sfx.death(); sfx.voz(t,'queda'); if(t.side==='p'&&U.p.filter(x=>x.v?.alive&&x!==t).length===1)sfx.last(); if(e.wasMark)t.el.classList.remove('mk'); t.vs=null; t.st.className='st';
+    const retirada=usaRetirada(t);
+    if(retirada)iniciaRetirada(t); else setAnim(t,'die');
+    if(t.off&&t.off.y<0){
+      const rate=retirada?speed:1;
+      t.off.y=0;
+      t.mv.style.transition=`transform ${350/rate}ms cubic-bezier(.55,0,.9,.55)`;
+      t.mv.style.transform=`translate(${t.off.x}px,0)`;
+      battleAfter(()=>{t.mv.style.transition='';},420/rate);
+    }
   }
   else if(v.alive&&!t.vs)setAnim(t,'hurt');   // t.vs = pose de estado da tela (a regra grava t.state, a tela não lê)
   upd(t); });
