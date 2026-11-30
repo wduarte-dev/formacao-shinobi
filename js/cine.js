@@ -82,7 +82,7 @@ async function knock(t,state,quietCamera=false){
   else if(state==='V'){t.off.x=lim(t.off.x+d*60); t.off.y=-230;}
   else if(state==='L'){t.off.x=lim(t.off.x+d*40); t.off.y=-56;}
   else{t.off.x=lim(t.off.x+d*46); t.off.y=0;}
-  t.vs=state; t.st.className='st '+state; setAnim(t,stAnim(t,state)); t.el.style.zIndex=55;
+  t.vs=state; t.st.className='st '+state; stPose(t,state); t.el.style.zIndex=55;
   { const p1=cur(t); trailFx(p0.x,p0.y-60,p1.x,p1.y-60,state); }   // rastro de vento no canvas (antes: drop-shadow de 60px no sprite)
   t.el.classList.add('fly','fly'+state);
   t.mv.style.transform=`translate(${t.off.x}px,${t.off.y}px)`;

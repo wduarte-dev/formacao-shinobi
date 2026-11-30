@@ -112,5 +112,15 @@
   "aura_kit": false,
   "entry_step": 0,
   "unlock": false
+ },
+ "keep_seq": {
+  "knockdown": [
+   0,
+   1,
+   2,
+   3,
+   6,
+   7
+  ]
  }
 }
