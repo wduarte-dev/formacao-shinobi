@@ -524,14 +524,27 @@ async function castInstants(opening=false){
 async function intro(){
   // cada ninja entra pela LATERAL da própria área (time da esquerda pelo alto à esquerda, o inimigo pelo alto à direita) e faz uma curva até a sua casa (desenho do dono):
   // x desacelera (translate) e y cai em aceleração (transform), formando o arco da seta
-  for(const u of all()){u.mv.style.transition='none'; if(u.d.stationary)u.mv.style.transform=`translate(${(u.side==='p'?-1:1)*640}px,0)`; else{ const d=entryOffset(u); u.mv.style.translate=`${d.x}px 0px`; u.mv.style.transform=`translate(0px,${d.y}px)`; } setAnim(u,u.d.stationary?'walk':an_of(u).entrada?'entrada':'idle',0);}   // sem walk/run: Kazan (estacionário) mantém o dele
+  const posesDePouso=all().filter(u=>!u.d.stationary&&usaRetirada(u));
+  for(const u of all()){u.mv.style.transition='none'; if(u.d.stationary)u.mv.style.transform=`translate(${(u.side==='p'?-1:1)*640}px,0)`; else{ const d=entryOffset(u); u.mv.style.translate=`${d.x}px 0px`; u.mv.style.transform=`translate(0px,${d.y}px)`; } setAnim(u,u.d.stationary?'walk':an_of(u).entrada?'entrada':'idle',0,posesDePouso.includes(u)?'frame':undefined);}   // sem walk/run: Kazan (estacionário) mantém o dele
   $('rd').textContent=foe.name; await sleep(120);
   const ENTRY_MS=700;   // deslocamento e corrida acabam juntos em qualquer velocidade (transição escala com speed, como o sleep)
   for(const u of all()){ const air=!u.d.stationary; u.mv.style.transition=air?`transform ${ENTRY_AIR_MS/speed}ms ${ENTRY_Y_EASE}, translate ${ENTRY_AIR_MS/speed}ms ${ENTRY_X_EASE}`:`transform ${ENTRY_MS/speed}ms linear`; u.mv.style.transform=''; u.mv.style.translate=''; }
+  for(const u of posesDePouso){
+    const entrada=an_of(u).entrada, ground=ENTRY_GROUND_STEP[u.id];
+    for(let step=1;step<ground;step++){
+      battleAfter(()=>setAnim(u,'entrada',step,'frame'),ENTRY_AIR_MS*step/ground/speed);
+    }
+    battleAfter(()=>{
+      u.mv.style.transition='none';
+      setAnim(u,'entrada',ground,true);
+    },ENTRY_AIR_MS/speed);
+    const groundMs=(seqN(entrada)-ground)*1000/entrada[4];
+    battleAfter(()=>setAnim(u,'idle'),(ENTRY_AIR_MS+groundMs)/speed);
+  }
   const air=all().filter(u=>!u.d.stationary);
   if(air.length)battleAfter(()=>{ sfx.thud(); air.forEach(u=>{ const s=sockOf(u,'feet'); kitAdd({sheet:'im',row:3,fps:12,sc:.55,x:s.x,y:s.y+2,ay:GFXA.impacto[3]}); }); },ENTRY_AIR_MS/speed);   // pouso da entrada: som + poeira leve do gfx (já no plano)
   await sleep(ENTRY_MS);
-  for(const u of all()){u.mv.style.transition=''; u.mv.style.translate=''; if(!u.d.stationary)setAnim(u,'idle',Math.random()*8|0);}
+  for(const u of all()){u.mv.style.transition=''; u.mv.style.translate=''; if(!u.d.stationary&&!posesDePouso.includes(u))setAnim(u,'idle',Math.random()*8|0);}
   await Promise.all(all().filter(u=>u.d.stationary).map(kazanSit));
   $('rd').textContent='Rodada 1'; ink('Rodada 1'); await sleep(700);
 }

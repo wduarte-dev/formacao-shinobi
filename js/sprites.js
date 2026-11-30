@@ -64,8 +64,9 @@ function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.clas
   for(const k of [1,2]){ const c=u.spr.cloneNode(); c.classList.remove('gl0'); c.classList.add('gl'+k); u.spr.after(c); u.gl.push(c); } }
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
-const NINJAS_COM_RETIRADA=new Set(['kaen']);
-const usaRetirada=u=>NINJAS_COM_RETIRADA.has(u.id)&&!!an_of(u).entrada;
+// Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
+const ENTRY_GROUND_STEP={kaen:3};
+const usaRetirada=u=>ENTRY_GROUND_STEP[u.id]!==undefined&&!!an_of(u).entrada;
 const RETIRADA_HURT_MS=350;
 function iniciaRetirada(u){
   u.retiradaMs=0;
@@ -77,11 +78,14 @@ function animaRetirada(u,dt){
   const ms=u.retiradaMs-RETIRADA_HURT_MS;
   if(ms<0)return;
   const entrada=an_of(u).entrada, total=seqN(entrada);
-  const duration=animMs(u,'entrada'), p=Math.min(1,ms/duration);
-  u.retiradaVoo??=preparaSaidaAerea(u,duration);
-  const passo=total-1-Math.min(total-1,Math.floor(p*total));
+  const ground=ENTRY_GROUND_STEP[u.id], frameMs=1000/entrada[4];
+  const groundMs=(total-ground)*frameMs;
+  const p=Math.min(1,Math.max(0,ms-groundMs)/ENTRY_AIR_MS);
+  const passo=ms<groundMs?total-1-Math.floor(ms/frameMs):Math.max(0,ground-1-Math.floor(p*ground));
   if(u.an!=='entrada'||u.af!==passo)setAnim(u,'entrada',passo,'frame');
-  for(const curva of u.retiradaVoo)curva.currentTime=(1-p)*duration;
+  if(ms<groundMs)return;
+  u.retiradaVoo??=preparaSaidaAerea(u,ENTRY_AIR_MS);
+  for(const curva of u.retiradaVoo)curva.currentTime=(1-p)*ENTRY_AIR_MS;
   u.spr.style.opacity=Math.min(1,(1-p)/.4);
   if(p===1){
     for(const curva of u.retiradaVoo)curva.cancel();
