@@ -93,3 +93,12 @@ Gera `docs/ESTADO.md` com as duas fontes de versão, os ninjas do jogo, os arqui
 Rode `python3 tools/new_ninja.py verify` depois de cadastrar um ninja ou trocar um atlas. A validação lê os dados do jogo e os cabeçalhos dos PNGs com Node.js. Ela retorna erro quando uma referência aponta para um quadro, animação, casa ou efeito inexistente.
 
 O workflow de QA instala Chromium com Playwright, verifica os contratos e roda os testes do motor e o `qa_diff` contra o commit-base. Para repetir localmente, use `python3 tools/qa_diff.py --base <commit>`. O teste `python3 tools/test_robustez.py` cobre save legado, entrada por toque e teclado, banco de sons por elenco e abertura offline.
+
+## Interpolação de quadros (substitui o Bitmapflow, 30/11/2026)
+
+```sh
+python3 tools/sprites/align_sheet.py sprites_novos/X.png 4 4 --anchor feet       # 1º alinha os pés
+python3 tools/sprites/interp_flow.py sprites_novos/X_aligned.png 4 4 --loop --gif 35   # ciclos (--fx em efeitos)
+python3 tools/sprites/bench_interp.py sprites_novos/X_aligned.png 4 4            # benchmark com resposta certa
+```
+Precisa de `opencv-contrib-python-headless scipy pillow numpy`. O GIF é só prévia e não vai pro repo. Skill: `tools/skills/interpolar-quadros-pixelart/`.
