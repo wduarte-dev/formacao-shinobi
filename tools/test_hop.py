@@ -34,8 +34,9 @@ with Server(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as server, sy
           window.ida=[kaen,mizuha,kazan].map(u=>dashTo(u,U.e[0]));
           for(const u of [kaen,mizuha]){
             const [deslocamento,arco]=u.hopMotion;
-            if(u.an!=='idle'||deslocamento.effect.getTiming().duration!==760)
-              throw Error('ida deve reutilizar idle e escalar com a velocidade');
+            const esperada=HOP_SPRITE.has(u.id)&&an_of(u).hop?'hop':'idle';   // remaster: sprite de pulo (hop); Kaen e os antigos: idle + arco em código
+            if(u.an!==esperada||deslocamento.effect.getTiming().duration!==760)
+              throw Error('ida deve usar '+esperada+' e escalar com a velocidade');
             const quadros=arco.effect.getKeyframes();
             if(!quadros[0].transform.includes('0.93')||!quadros[3].transform.includes('translateY(-10px)'))
               throw Error('arco precisa de 10 px e squash de 7%');
