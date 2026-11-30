@@ -137,6 +137,21 @@ class Pair:
         return out
 
 
+def interpolate(poses, loop=False, fx=False, gate=5.0, kind='dis', inb=1, mult=1.0):
+    """poses (lista de RGB uint8, fundo verde) -> (quadros com os intermediários, lista dos pares segurados pelo porteiro)"""
+    n = len(poses); out, held = [], []
+    for i in range(n if loop else n - 1):
+        j = (i + 1) % n; out.append(poses[i])
+        p = Pair(poses[i], poses[j], kind, mult, fx)
+        hold = gate and p.miss > gate
+        if hold: held.append(f'{i + 1}>{j + 1} ({p.miss:.1f}%)')
+        for k in range(1, inb + 1):
+            t = k / (inb + 1)
+            out.append((poses[i] if t <= 0.5 else poses[j]).copy() if hold else p.at(t))
+    if not loop: out.append(poses[-1])
+    return out, held
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('sheet'); ap.add_argument('cols', type=int); ap.add_argument('rows', type=int)
@@ -153,16 +168,7 @@ def main():
     im = np.array(Image.open(a.sheet).convert('RGB')); H, W = im.shape[:2]
     cw, ch = W // a.cols, H // a.rows; n = a.n or a.cols * a.rows
     poses = [im[(i // a.cols) * ch:(i // a.cols + 1) * ch, (i % a.cols) * cw:(i % a.cols + 1) * cw].copy() for i in range(n)]
-    out, held = [], []
-    for i in range(n if a.loop else n - 1):
-        j = (i + 1) % n; out.append(poses[i])
-        p = Pair(poses[i], poses[j], a.flow, a.mult, a.fx)
-        hold = a.gate and p.miss > a.gate
-        if hold: held.append(f'{i + 1}>{j + 1} ({p.miss:.1f}%)')
-        for k in range(1, a.inb + 1):
-            t = k / (a.inb + 1)
-            out.append((poses[i] if t <= 0.5 else poses[j]).copy() if hold else p.at(t))
-    if not a.loop: out.append(poses[-1])
+    out, held = interpolate(poses, a.loop, a.fx, a.gate, a.flow, a.inb, a.mult)
     oc = a.out_cols or a.cols; orow = -(-len(out) // oc)
     sh = np.empty((orow * ch, oc * cw, 3), np.uint8); sh[:] = (0, 255, 0)
     for i, f in enumerate(out): sh[(i // oc) * ch:(i // oc + 1) * ch, (i % oc) * cw:(i % oc + 1) * cw] = f

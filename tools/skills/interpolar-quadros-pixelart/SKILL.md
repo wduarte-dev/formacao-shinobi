@@ -18,6 +18,13 @@ python3 scripts/interp_flow.py <sheet_alinhado.png> COLS ROWS [--loop] [--fx] [-
 - Saída: sheet PNG com células iguais às da entrada (2n-1 quadros, ou 2n com `--loop`) + linha "pose segurada" no relatório.
 - Células medem o que a entrada mediu: ninja 400×400, efeito 288×192.
 
+## Sheets ANTIGOS em linhas (várias animações, rótulo, células vazias): `interp_rows.py`
+```
+python3 scripts/interp_rows.py keshin [--only idle,attack] [--gif]      # um sheet + um GIF por animação em sprites_novos/flow_<ninja>/
+python3 scripts/interp_rows.py keshin --fx                              # sheet D: cada linha é um efeito (centra em 288x192)
+```
+Acha as poses sozinho, pinta o rótulo do topo de verde (senão a faixa escura vira 'fundo'), alinha cada linha, interpola; porteiro mais folgado (12%) porque sheet antigo tem passo grande (muita pose segurada é normal). **Limitação:** efeito de vento desenhado dentro do sprite atravessa a célula vizinha e quebra a detecção (Utsushi `CH`): ficou de fora.
+
 ## O que o método faz (e por quê)
 1. **Fluxo DIS** (OpenCV) nos dois sentidos, mediana 5. Num benchmark com resposta certa, o RLOF do Bitmapflow foi o PIOR (RLOF, DIS, DeepFlow, TV-L1, RAFT testados); DIS empata com RAFT (rede neural) e é ~25× mais rápido. Não vale instalar PyTorch.
 2. **Projeção direta dos pixels** até o instante t, cada pixel inteiro, **sem misturar cor** (misturar dilui o contorno de 1 px: era o "tremor", ele some e volta).
