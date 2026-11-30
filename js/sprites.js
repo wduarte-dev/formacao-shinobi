@@ -18,8 +18,8 @@ const V2={
  poko:{hd:[108,50],H:2880,a:{idle:[0,5,6,1,1],attack:[3,7,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],hurt:[6,3,10,0,0],dodge:[7,6,12,0,0],seals:[8,7,12,0,0],jutsu:[9,8,12,0,0],buff:[10,7,10,0,0],stun:[11,4,8,1,0],victory:[12,7,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase:[17,8,12,0,0]}},
  kazan:{hd:[82,63],H:2400,a:{idle:[0,6,4,1,1,[0,0,0,1,1,2,3,3,4,5,5]],walk:[1,8,12,1,0],dash:[2,7,12,0,0],sit:[3,8,10,0,0],attack:[4,6,10,0,0],attackB:[5,6,10,0,0,[0,1,2,3,3,4,5]],attackC:[6,6,10,0,0],seals:[7,6,12,0,0],jutsu:[8,8,12,0,0],fireball:[9,6,9,0,0,[0,1,2,3,3,4,5]],guard:[10,4,8,0,0],hurt:[11,3,10,0,0],stun:[12,4,8,1,0],victory:[13,6,8,1,0],defeat:[14,8,8,0,0]}},
  utsushic:{hd:[96,55],H:640,a:{idle:[0,6,6,1,1],attack:[1,6,14,0,0],hurt:[2,3,10,0,0],vanish:[3,8,12,0,0]}},
- utsushi:{hd:[96,55],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
- keshin:{hd:[102,72],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
+ utsushi:{hd:[96,55],W:3072,H:3360,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],dodge:[10,6,12,0,0],buff:[11,6,10,0,0],stun:[12,4,8,1,0],victory:[13,6,8,1,0],defeat:[14,8,8,0,0],knockback:[15,8,10,0,0],launched:[16,8,10,0,0],knockdown:[17,8,8,0,0],chase1:[18,6,12,0,0],chase2:[19,6,14,0,0],chase3:[20,6,12,0,0]}},
+ keshin:{hd:[102,72],W:3072,H:3360,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],dodge:[10,6,12,0,0],buff:[11,6,10,0,0],stun:[12,4,8,1,0],victory:[13,6,8,1,0],defeat:[14,8,8,0,0],knockback:[15,8,10,0,0],launched:[16,8,10,0,0],knockdown:[17,8,8,0,0],chase1:[18,6,12,0,0],chase2:[19,6,14,0,0],chase3:[20,6,12,0,0]}},
  mestre:{hd:[102,72],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
  yugami:{hd:[102,44],H:2880,a:{idle:[0,6,6,1,1],attack:[3,7,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],dodge:[7,7,12,0,0],seals:[8,6,12,0,0],jutsu:[9,7,12,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase:[17,8,12,0,0]}},
  yugamir:{hd:[105,44],H:3200,a:{idle:[0,6,6,1,1],attack:[3,7,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],dodge:[7,7,12,0,0],seals:[8,6,12,0,0],jutsu:[9,7,12,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase:[17,8,12,0,0],unhood:[18,7,10,0,0],rehood:[19,6,10,0,0]}},
@@ -35,7 +35,7 @@ const ATLAS_SCALE={
  poko:{defeat:[.96,.96,.94,.94,.93,.93,.93,.93]},
  kazan:{walk:1.12,dash:1.07,sit:1.12,attack:1.09,attackB:1.11,attackC:1.09,jutsu:1.09,fireball:1.11,guard:1.09,hurt:1.07,stun:.94,victory:.93,defeat:.95},   // medido pela bigorna (fixa em todos os quadros): idle = 1.0
  utsushi:{dash:1.06},
- keshin:{guard:.96,hurt:.94,dodge:.95,jutsu:.93,stun:.95,defeat:.93},
+ keshin:{guard:.96,dodge:.95,stun:.95,defeat:.93},   // hurt e jutsu refeitos (massa igualada no remaster): sem correção
  mestre:{guard:.96,hurt:.94,dodge:.95,jutsu:.93,stun:.95,defeat:.93},
  yugami:{walk:1.05,dash:1.08,attack:1.06,jutsu:1.06,chase:1.07},
  yugamir:{dash:1.06,attack:1.04,chase:1.05}
@@ -64,7 +64,7 @@ function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.clas
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
-const ENTRY_GROUND_STEP={kaen:3,mizuha:3};
+const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3};
 const usaRetirada=u=>ENTRY_GROUND_STEP[u.id]!==undefined&&!!an_of(u).entrada;
 const RETIRADA_HURT_MS=350;
 function iniciaRetirada(u){

@@ -20,6 +20,7 @@ SRC = {'keshin': lambda f: f'{ROOT}/tools/sprites/src/keshin/{f}',
 USED = {'keshin': 'idle attack attackB attackC strong seals jutsu hurt chase1 chase2 chase3'.split(),
         'utsushi': 'idle attack attackB attackC strong seals jutsu hurt'.split()}   # chase fora: o vento desenhado atravessa a célula vizinha, a detecção de poses erra
 CELL = 320
+PINGPONG_IDLE = ('keshin', 'utsushi')   # o idle antigo deles vai e volta (pingpong): não fecha em ciclo
 # sheets que a config não cobre ou que a detecção automática erra (efeito do vento no meio do sprite): grade manual (colunas, linhas, altura do rótulo)
 EXTRA = {'utsushi': [{'file': 'UTSUSHI_A2.png', 'anims': ['strong', 'guard', 'hurt', 'dodge']}]}
 GRID = {'UTSUSHI_CH.png': (6, 3, 28)}
@@ -107,7 +108,7 @@ def main():
             anchor, ground = ('feet', 'each') if name == 'idle' else ('torso', 'global')
             img, info = al.align(A, [row], cell=CELL, anchor=anchor, ground=ground)
             n = len(row); poses = [img[:, i * CELL:(i + 1) * CELL].copy() for i in range(n)]
-            frames, held = I.interpolate(poses, loop=(name == 'idle'), gate=a.gate)
+            frames, held = I.interpolate(poses, loop=(name == 'idle' and a.ninja not in PINGPONG_IDLE), gate=a.gate)
             oc = 8; orow = -(-len(frames) // oc)
             sh_img = np.empty((orow * CELL, oc * CELL, 3), np.uint8); sh_img[:] = (0, 255, 0)
             for i, f in enumerate(frames): sh_img[(i // oc) * CELL:(i // oc + 1) * CELL, (i % oc) * CELL:(i % oc + 1) * CELL] = f

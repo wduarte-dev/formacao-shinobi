@@ -1,0 +1,102 @@
+{
+ "ninja": "utsushi",
+ "target_mass": "old",
+ "anims": {
+  "idle": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_idle_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 12,
+   "loop": 1,
+   "pp": 1,
+   "ground": "g"
+  },
+  "entrada": {
+   "src": "sprites_novos/UTSUSHI_ENTRADA_aligned.png",
+   "cols": 3,
+   "cell": 560,
+   "fps": 10,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "stance": -1
+  },
+  "attack": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_attack_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 28,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "attackB": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_attackB_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 28,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "attackC": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_attackC_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 28,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "strong": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_strong_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "seals": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_seals_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "jutsu": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_jutsu_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "hurt": {
+   "src": "sprites_novos/flow_utsushi/UTSUSHI_hurt_flow.png",
+   "cols": 8,
+   "cell": 320,
+   "fps": 20,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  }
+ },
+ "keep_old": [
+  "guard",
+  "dodge",
+  "buff",
+  "stun",
+  "victory",
+  "defeat",
+  "knockback",
+  "launched",
+  "knockdown",
+  "chase1",
+  "chase2",
+  "chase3"
+ ]
+}
