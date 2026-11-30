@@ -1,7 +1,7 @@
 // Kit de efeitos reutilizáveis (sprites brancos/cinza tingidos por cor em código, cache por cor) num canvas #kfx próprio, só com o que está ativo.
 // Linhas de spr/kit_fx.png: 0 anel de choque, 1 setas de buff, 2 estrelas tontas (loop), 3 poeira. spr/kit_brilho.png: 0 faísca, 1 anel, 2 partículas, 3 brilho de 4 pontas.
 // Também a CAMADA DE IMPACTO (impactFx): flash + tremor + squash + anéis em eco + faíscas + linhas + rachadura + hit-stop, só pra golpes pesados e jutsus.
-const KIT_FILES={fx:'spr/kit_fx.webp',br:'spr/kit_brilho.webp',st:'spr/kit_status.webp',au:'spr/gfx_aura.webp',im:'spr/gfx_impacto.webp',de:'spr/gfx_destrocos.webp',fo:'spr/gfx_fogo.webp',bo:'spr/gfx_bola.webp',te:'spr/gfx_terra.webp'}, STUN_KIT={kaen:1};
+const KIT_FILES={fx:'spr/kit_fx.webp',br:'spr/kit_brilho.webp',st:'spr/kit_status.webp',au:'spr/gfx_aura.webp',im:'spr/gfx_impacto.webp',de:'spr/gfx_destrocos.webp',fo:'spr/gfx_fogo.webp',bo:'spr/gfx_bola.webp',te:'spr/gfx_terra.webp',la:'spr/gfx_laje.webp'}, STUN_KIT={kaen:1};
 const kitIM={}, kitTC={}; let kitP=null, kitCv=null, kitCtx=null, kitList=[], kitOn=false, kitLast=0;
 function kitLoad(){ return kitP||(kitP=Promise.all(Object.entries(KIT_FILES).map(([k,src])=>new Promise(res=>{ const i=new Image(); i.onload=()=>(i.decode?i.decode().catch(()=>{}):Promise.resolve()).then(res); i.onerror=()=>res(); i.src=src; kitIM[k]=i; }))).then(kitWarm)); }
 // tinge de antemão as cores que a luta usa (impacto, estrelas, buff dos ninjas) pra não recolorir no instante do golpe
@@ -36,7 +36,7 @@ function kitTick(now){ const c=kitCtx, dt=Math.min(.05,(now-kitLast)/1000)*(type
     let f=Math.floor(t*e.fps); if(e.loop)f%=6; else f=Math.min(5,f);
     let x=e.x, y=e.y; if(e.follow){ const s=sockOf(e.follow,e.sock||'head'); x=s.x+(e.ox||0); y=s.y+(e.oy||0); }
     y+=e.dy-e.rise*(t/e.dur); const fade=e.loop?1:t>e.dur*.75?1-(t-e.dur*.75)/(e.dur*.25):1;
-    c.save(); c.translate(x,y); if(e.rot)c.rotate(e.rot); if(e.plane)planeXf(c,e.pf); c.scale(e.sc,e.sc); c.globalAlpha=e.a*fade; c.imageSmoothingEnabled=false; c.drawImage(kitCell(e.sheet,e.row,f,e.color),-(e.ax||128),-(e.ay||128)); c.restore(); return true; });
+    c.save(); c.translate(x,y); if(e.rot)c.rotate(e.rot); if(e.plane)planeXf(c,e.pf); c.scale(e.sc*(e.flip?-1:1),e.sc); c.globalAlpha=e.a*fade; c.imageSmoothingEnabled=false; c.drawImage(kitCell(e.sheet,e.row,f,e.color),-(e.ax||128),-(e.ay||128)); c.restore(); return true; });
   if(kitList.length)requestAnimationFrame(kitTick); else{ kitOn=false; c.clearRect(0,0,1152,648); } }
 // estrelas tontas em órbita acima da cabeça enquanto o ninja estiver atordoado (só quem usa o kit no lugar do sprite: STUN_KIT)
 function kitStars(u){ if(u._ks||!kitIM.fx)return; u._ks=1; kitAdd({row:2,fps:9,loop:true,sc:.5,follow:u,sock:'head',oy:-8,plane:true,pf:.8,stop:()=>!(u.v?.alive&&u.v.stunned),end:()=>{u._ks=0;}}); }

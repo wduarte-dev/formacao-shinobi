@@ -136,18 +136,24 @@ function stoneWall(a){ const p=cur(a), d=a.side==='p'?1:-1, n=lite?5:12;
   em(n,()=>prt(p.x+d*R(26,46),p.y+4,0,0,R(-.3,.3),R(-4.2,-2.4),.16,R(30,40),R(5,9),R(5,9),pk(PAL.Terra))); dust(a,8); }
 // o Gigante de Pedra se desfaz: pedras caem da altura dele e poeira no chão (acompanha o fade do fantasma em ghostFade)
 function stoneCrumble(a){ const p=cur(a), n=lite?6:16; em(n,()=>prt(p.x+R(-55,55),p.y-R(40,150),0,0,R(-.6,.6),R(-1,.8),.2,R(26,38),R(5,10),R(5,10),pk(PAL.Terra))); dust(a,lite?5:10); }
-// GIGANTE DE PEDRA do Iwao (Muralha de Pedra): um atrás de cada aliado. Sprite próprio spr/iwao_gigante.webp (tools/sprites/gigante_build.py), 16 quadros 4x4:
-// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Vive como filho do .mv do aliado (atrás do sprite, segue o corpo); só visual (a regra não sabe dele).
+// GIGANTE DE PEDRA do Iwao (Muralha de Pedra): UM só, grande, atrás do time inteiro (dono, 30/11: um por aliado ficava gigante demais e se amontoava). Sprite próprio spr/iwao_gigante.webp (tools/sprites/gigante_build.py), 16 quadros 4x4:
+// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Elemento solto em #units (z 8, atrás de todo mundo), no centro dos pés dos aliados vivos; só visual (a regra não sabe dele).
 const GIG={cw:245,ch:239,ax:122,ay:235,cols:4,W:980,H:956,T:[[0,4,11],[5,9,8],[10,15,10]]};   // T: [de,até,fps] de cada fase
-function gigante(a,first){ if(!a.mv||!a.st)return 0; const d=a.side==='p'?1:-1, el=document.createElement('div'), tk=token;
-  el.className='gg'; el.style.cssText=`position:absolute;left:${-GIG.ax}px;top:${-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px;transform:translateX(${-d*34}px)${d<0?' scaleX(-1)':''}`;
-  a.mv.insertBefore(el,a.st); dust(a,lite?4:9); if(first)shake(.45);
+function gigante(list){ const al=list.filter(a=>a&&a.el&&a.v?.alive!==false); if(!al.length)return 0; const d=al[0].side==='p'?1:-1, tk=token;
+  const ps=al.map(a=>cur(a)), cx=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;   // centro dos pés do time (um Gigante só, atrás de todos)
+  const el=document.createElement('div'); el.className='gg';
+  el.style.cssText=`position:absolute;left:${cx-GIG.ax}px;top:${cy-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;z-index:8;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px${d<0?';transform:scaleX(-1)':''}`;
+  $('units').appendChild(el); dust(al[0],lite?4:9); shake(.45);
   const seq=[]; for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
   let i=0; const step=()=>{ if(i>=seq.length||tk!==token||!battleOn){ el.remove(); return; }
     if(paused){ battleAfter(step,60); return; }
     const [f,ms]=seq[i++], r=Math.floor(f/GIG.cols), c=f%GIG.cols; el.style.backgroundPosition=`${-c*GIG.cw}px ${-r*GIG.ch}px`;
-    if(f===10)stoneCrumble(a); battleAfter(step,ms/speed); };
+    if(f===10)al.forEach(a=>stoneCrumble(a)); battleAfter(step,ms/speed); };
   step(); return seq.reduce((n,x)=>n+x[1],0); }
+// LAJE da Muralha (folha gfx 'la', linha 0): sobe na frente do aliado (no lado do inimigo), fica parada e some junto com o Gigante. Âncora = base da laje (x 135, y 229 da célula 256)
+function iwaoLaje(a){ const f=sockOf(a,'feet'), d=a.side==='p'?1:-1; kitAdd({sheet:'la',row:0,fps:9,sc:.62,x:f.x+d*40,y:f.y+4,ax:135,ay:229,dur:2.1}); }
+// CARGA do Forte (folha 'la', linha 1, loop): pedrinhas sobem pela luva enquanto ele arma o soco. Âncora = centro do caminho diagonal (121,135) no socket 'hand'
+function iwaoCarga(u){ const ms=animMs(u,'atk3'); kitAdd({sheet:'la',row:1,fps:11,loop:true,sc:1,follow:u,sock:'hand',ax:121,ay:135,flip:u.side==='e',delay:ms*.12/1000,dur:ms*.34/1000}); }
 // efeitos de terra do Iwao (folha gfx 'te' = IWAO_EFEITOS_TERRA: 0 explosão de pedras, 1 poeira+rachadura, 2 rachaduras radiais, 3 anel de choque; as linhas 1-3 já vêm deitadas no plano)
 function iwaoGfx(u,kind,k,t){ if(typeof kitAdd!=='function'||typeof GFXA==='undefined'||!GFXA.terra)return; const f=sockOf(t,'feet'), G=GFXA.terra;
   const add=(row,sc,o)=>kitAdd({sheet:'te',row,fps:12,sc,x:f.x,y:f.y+2,ay:G[row],...(o||{})});
