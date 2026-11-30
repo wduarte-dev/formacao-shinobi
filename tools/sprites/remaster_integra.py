@@ -16,6 +16,7 @@ Config (JSON):
   alias         nome -> {of, seq?, fps, loop, pp}  (reaproveita a linha de outra anim, escolhendo os quadros por seq: guard=idle[0], hurt=dano, knockback...; não gasta espaço no atlas)
   xstretch      (opcional) estica só a largura em torno do eixo dos pés: 1.06 = +6% (corpo mais encorpado sem mudar a altura)
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
+  ref           {anim, frame}: escala por referência a outra anim já feita (pulo, que não tem pose de luta): escala dela × massa do quadro equivalente / massa do quadro 0 daqui
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
 Tudo que sai do atlas novo mantém a âncora do motor (pé em x=96, y=150) e escala por MASSA, igual ao Kaen. Nunca encosta na borda
 (se encostar, avisa). Regrava spr/<ninja>_atlas.png (16 colunas) e a linha V2 do ninja."""
@@ -106,13 +107,18 @@ def main():
     else: target = float(tm)
     print(f'{ninja}: massa-alvo {target:.1f} px (atlas)')
 
+    done = {}        # nome -> (escala, células lidas): pra anims que se escalam por referência
     frames = {}      # nome -> [Image 192x160]
     meta = {}        # nome -> (fps, loop, pp, seq)
     for name, c in cfg['anims'].items():
         cells = load_cells(c['src'], c['cols'], c['cell'], c.get('fix_magenta', cfg.get('fix_magenta', False)))
         idx = c.get('frames') or list(range(len(cells)))
         st = c.get('stance', 0); st = len(cells) - 1 if st == -1 else st
-        scale = target / mass(cells[st][1])
+        if 'ref' in c:   # sem pose de luta no sheet (ex.: pulo): escala = escala de OUTRA anim × massa da pose equivalente dela / massa da pose daqui
+            ra, rf = c['ref']['anim'], c['ref']['frame']
+            scale = done[ra][0] * mass(done[ra][1][rf][1]) / mass(cells[st][1])
+        else: scale = target / mass(cells[st][1])
+        done[name] = (scale, cells)
         gmode = c.get('ground', 'g')
         bottoms = [int(np.nonzero(m.any(1))[0].max()) + 1 for _, m in cells]
         ground = {'g': bottoms[idx[0]], 'm': max(bottoms[i] for i in idx)}.get(gmode)

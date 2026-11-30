@@ -87,7 +87,6 @@
  },
  "keep_old": [
   "guard",
-  "dodge",
   "buff",
   "stun",
   "victory",
@@ -98,5 +97,25 @@
   "chase1",
   "chase2",
   "chase3"
- ]
+ ],
+ "alias": {
+  "hop": {
+   "of": "entrada",
+   "seq": [
+    3,
+    0,
+    3
+   ],
+   "fps": 16
+  },
+  "dodge": {
+   "of": "entrada",
+   "seq": [
+    3,
+    0,
+    3
+   ],
+   "fps": 14
+  }
+ }
 }

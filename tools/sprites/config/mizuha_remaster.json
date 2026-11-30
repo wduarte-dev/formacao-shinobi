@@ -47,16 +47,22 @@
    "loop": 0,
    "pp": 0,
    "ground": "m"
+  },
+  "hop": {
+   "src": "sprites_novos/MIZUHA_PULO_aligned.png",
+   "cols": 3,
+   "cell": 760,
+   "fps": 16,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "ref": {
+    "anim": "entrada",
+    "frame": 3
+   }
   }
  },
  "alias": {
-  "hop": {
-   "of": "idle",
-   "seq": [
-    0
-   ],
-   "fps": 16
-  },
   "guard": {
    "of": "idle",
    "seq": [
@@ -68,11 +74,8 @@
    "fps": 8
   },
   "dodge": {
-   "of": "idle",
-   "seq": [
-    0
-   ],
-   "fps": 16
+   "of": "hop",
+   "fps": 14
   },
   "hurt": {
    "of": "dano",

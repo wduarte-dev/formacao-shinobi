@@ -210,7 +210,7 @@ function tocaMovimento({u,to,ms}){
   u.hopMotion?.forEach(a=>a.cancel());
   u.mv.style.transition='none';
   u.mv.style.transform=to.x||to.y?hopTranslate(to.x,to.y):'';
-  setAnim(u,'idle',0);
+  setAnim(u,HOP_SPRITE.has(u.id)&&an_of(u).hop?'hop':'idle',0);   // sprite de pulo (volta pro idle sozinho no fim) ou idle + arco em código
   if(Math.hypot(to.x-from.x,to.y-from.y)<1){ u.hopMotion=null; u.mv.style.transition=''; return; }
   const move=hopAnimation(u.mv,[
     {transform:hopTranslate(from.x,from.y),easing:'cubic-bezier(.333,.667,.667,1)'},
