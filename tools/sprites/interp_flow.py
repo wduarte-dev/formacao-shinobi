@@ -20,7 +20,7 @@ COMO FUNCIONA (v3, escolhido por benchmark com resposta certa: tira-se a pose do
      o fluxo não deu conta (braço que atravessa o corpo, tranco do dano) e o intermediário vira a pose mais perto segurada,
      em vez de um quadro picotado. Os segurados aparecem no relatório. No --fx o porteiro fica desligado.
 Key do verde = o mesmo do pipeline do jogo (`key_hard` + despill). NUNCA altera o arquivo de entrada.
-Saídas: <saida>.png (sheet, células iguais às da entrada) e, com --gif MS, <saida>.gif (prévia; o GIF NÃO vai pro repo)."""
+Saídas: <saida>.png (sheet, células iguais às da entrada) e, com --gif MS, <saida>.gif (prévia: o GIF é mandado no chat pra aprovação, não commitar)."""
 import sys, os, argparse
 import numpy as np, cv2
 from PIL import Image

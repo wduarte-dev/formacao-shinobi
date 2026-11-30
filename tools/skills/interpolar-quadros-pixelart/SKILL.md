@@ -14,7 +14,7 @@ python3 scripts/interp_flow.py <sheet_alinhado.png> COLS ROWS [--loop] [--fx] [-
 - **Sheet alinhado primeiro** (pés fixos): `tools/sprites/align_sheet.py <sheet> COLS ROWS --anchor feet` (no repo do jogo). Fluxo em sheet desalinhado vira lixo.
 - `--loop`: ciclo (idle, ataque que volta pra guarda, dano): cria também o quadro do último pro primeiro.
 - `--fx`: efeitos (água, chuva, aura): sem porteiro, mantém gotas soltas. Efeito em tira de 1 linha: `COLS=6 ROWS=1`.
-- `--gif MS`: prévia (≈ duração por quadro: ataque 35, jutsu 40, dano 50, efeito 60). **GIF NÃO vai pro repo** (regra do dono: só o spritesheet; o GIF é dele por causa do Bitmapflow, ele envia no final).
+- `--gif MS`: prévia (≈ duração por quadro: ataque 35, jutsu 40, dano 50, efeito 60). **Quem gera o GIF e manda no chat pra aprovação sou eu** (regra do dono, 30/11: "seu trabalho é me mandar no chat e eu aprovar ou não"); não commitar o GIF a menos que ele peça. Pra comparar versões, GIF lado a lado (antes | depois).
 - Saída: sheet PNG com células iguais às da entrada (2n-1 quadros, ou 2n com `--loop`) + linha "pose segurada" no relatório.
 - Células medem o que a entrada mediu: ninja 400×400, efeito 288×192.
 

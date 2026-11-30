@@ -101,4 +101,4 @@ python3 tools/sprites/align_sheet.py sprites_novos/X.png 4 4 --anchor feet      
 python3 tools/sprites/interp_flow.py sprites_novos/X_aligned.png 4 4 --loop --gif 35   # ciclos (--fx em efeitos)
 python3 tools/sprites/bench_interp.py sprites_novos/X_aligned.png 4 4            # benchmark com resposta certa
 ```
-Precisa de `opencv-contrib-python-headless scipy pillow numpy`. O GIF é só prévia e não vai pro repo. Skill: `tools/skills/interpolar-quadros-pixelart/`.
+Precisa de `opencv-contrib-python-headless scipy pillow numpy`. O GIF é a prévia que se manda no chat pra aprovação (não commitar a menos que peçam). Skill: `tools/skills/interpolar-quadros-pixelart/`.
