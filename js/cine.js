@@ -196,7 +196,7 @@ function hopEcho(u,from,to,duration,life){
       const x=from.x+(to.x-from.x)*f, y=from.y+(to.y-from.y)*f;
       w.className='u '+u.side+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none'; w.style.opacity='0';
       mv.style.transition='none'; mv.style.transform=hopTranslate(x,y-hopState(f).lift);
-      st.className='st'; st.appendChild(u.spr.cloneNode(true));
+      st.className='st'; const sc=u.spr.cloneNode(true); sc.classList.remove('glw'); sc.querySelector('.glc')?.remove(); st.appendChild(sc);
       mv.appendChild(st); w.appendChild(mv); $('units').appendChild(w);
       hopAnimation(w,[{opacity:.42},{opacity:0}],life);
       battleAfter(()=>w.remove(),life,()=>w.remove());

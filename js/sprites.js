@@ -58,8 +58,61 @@ const sid=u=>u.vsolto&&SH[u.id+'r']?u.id+'r':u.id;
 const an_of=u=>SH[sid(u)].anim;
 function setForm(u,on){ u.vsolto=!!on; const id=sid(u), S=SH[id], e=u.sc*S.k; u.spr.style.backgroundImage=SPR[id]; u.spr.style.backgroundSize=`${S.W*e}px ${S.H*e}px`; glitchSet(u,u.solto); if(S.anim[u.an])drawFrame(u);else setAnim(u,'idle'); }
 // distorção por código: o corpo vira 3 faixas horizontais que escorregam de lado (clones recortados do mesmo quadro)
-function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.classList.toggle('gl0',on); if(!on)return;
-  for(const k of [1,2]){ const c=u.spr.cloneNode(); c.classList.remove('gl0'); c.classList.add('gl'+k); u.spr.after(c); u.gl.push(c); } }
+// DISTORÇÃO DO YUGAMI (canvas, 30/11/2026, pedido do dono: "REALMENTE dar distorção", não cortar o sprite em 3 e mexer o eixo x).
+// O quadro atual é redesenhado em faixas de 2 px empurradas por ondas (o corpo dobra), depois em colunas de 3 px com onda vertical, com separação
+// de cor (violeta e dourado) e, de vez em quando, um ESTOURO: faixas rasgadas e um bloco do corpo deslocado. Vive num <canvas> DENTRO do u.spr
+// (herda escala, tranco e câmera) e o fundo do sprite some (classe .glw). Solto = contínuo; com capuz = só picos (N[id].glitch.burst).
+// Padrão pixel art: tudo em px inteiros, ~16 quadros/s (passo duro). Modo leve: 1 camada só e faixas de 4 px.
+const GLIMG={}, GLTINT=new Map();
+const glImg=id=>{ let i=GLIMG[id]; if(!i){ i=GLIMG[id]=new Image(); const m=/url\(["']?([^"')]+)/.exec(SPR[id]||''); i.src=m?m[1]:''; } return i; };
+function glTint(id,im,sx,sy,w,h,color){ const k=id+'|'+sx+'|'+sy+'|'+color; let c=GLTINT.get(k); if(c)return c;
+  if(GLTINT.size>160)GLTINT.clear(); c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+  x.drawImage(im,sx,sy,w,h,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle=color; x.fillRect(0,0,w,h); GLTINT.set(k,c); return c; }
+function glitchSet(u,on){ u.glSolto=!!on; u.glNext=0; (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; glSync(u); }
+function glSync(u){ if(u.glc&&!u.spr.contains(u.glc))u.glc=u.glx=u.glt=u.gltx=null;   // unidade remontada (nova luta): o canvas velho ficou no sprite antigo
+  const want=u.glSolto||(u.glB&&performance.now()<u.glB.t1);
+  if(want&&!u.glc){ const S=SH[sid(u)], c=document.createElement('canvas'); c.width=S.cw; c.height=S.ch; c.className='glc'; u.spr.appendChild(c);
+    u.glc=c; u.glx=c.getContext('2d'); u.glt=document.createElement('canvas'); u.glt.width=S.cw; u.glt.height=S.ch; u.gltx=u.glt.getContext('2d'); u.spr.classList.add('glw'); u.glLast=0; }
+  else if(!want&&u.glc){ u.glc.remove(); u.glc=u.glx=u.glt=u.gltx=null; u.spr.classList.remove('glw'); } }
+function glBurst(u,power,ms){ const now=performance.now(); u.glB={t0:now,t1:now+ms,p:power,seed:Math.random()*997}; glSync(u); }
+const glRnd=(seed,k)=>{ const x=Math.sin(seed*12.9898+k*78.233)*43758.5453; return x-Math.floor(x); };
+function glRender(u,now){
+  if(!u.glc){ if(u.glB&&now>=u.glB.t1)u.glB=null; return; }
+  if(now-u.glLast<62)return; u.glLast=now;
+  const b=u.glB, live=!!b&&now<b.t1;
+  if(!u.glSolto&&!live){ u.glB=null; glSync(u); return; }
+  const id=sid(u), S=SH[id], im=glImg(id), a=an_of(u)[u.an];
+  if(!a||!im.complete||!im.naturalWidth)return;
+  const W=S.cw, H=S.ch, columns=S.W/S.cw, cell=a[1]+(u.frame||0), sx=(cell%columns)*W, sy=(a[0]+Math.floor(cell/columns))*H;
+  const t=now/1000, ctx=u.glx, tx=u.gltx;
+  let P=u.glSolto?1.7:0, seed=0;
+  if(live){ const k=1-(now-b.t0)/(b.t1-b.t0); P+=b.p*(.45+.55*k); seed=b.seed; }
+  if(u.glSolto){   // estouro espontâneo a cada ~1-3 s
+    if(!u.glNext)u.glNext=now+700+Math.random()*1500;
+    if(now>u.glNext){ u.glHit=now+120+Math.random()*140; u.glNext=now+900+Math.random()*1900; u.glSeed=Math.random()*997; }
+    if(now<(u.glHit||0)){ P+=2; seed=u.glSeed||1; }
+  }
+  const step=lite?4:2, rip=P>2.4?Math.min(6,2+Math.floor(P)):0, bands=[];
+  for(let i=0;i<rip;i++)bands.push([glRnd(seed,i*3)*H*.88, 5+glRnd(seed,i*3+1)*15, Math.round((glRnd(seed,i*3+2)-.5)*2*(6+4*P))]);
+  const gold=glTint(id,im,sx,sy,W,H,'#f2c14e'), violet=glTint(id,im,sx,sy,W,H,'#7a5cff');
+  const layers=lite?[[im,sx,sy,0,1]]:[[violet,0,0,-Math.round(1+P*1.3),.62],[gold,0,0,Math.round(1+P*1.3),.62],[im,sx,sy,0,1]];
+  ctx.clearRect(0,0,W,H);
+  for(const [src,ox,oy,off,alpha] of layers){
+    tx.clearRect(0,0,W,H);
+    for(let y=0;y<H;y+=step){
+      let dx=1.15*P*(Math.sin(y*.21+t*7)+.6*Math.sin(y*.057-t*4.1)+.4*Math.sin(y*.43+t*13));
+      for(const [by,bh,bd] of bands)if(y>=by&&y<by+bh)dx+=bd;
+      tx.drawImage(src,ox,oy+y,W,step,Math.round(dx)+off,y,W,step);
+    }
+    ctx.globalAlpha=alpha; const B=.9*Math.min(P,2.5);
+    for(let x=0;x<W;x+=3)ctx.drawImage(u.glt,x,0,3,H,x,Math.round(B*Math.sin(x*.19+t*6.2)+.5*B*Math.sin(x*.07-t*3.3)),3,H);
+  }
+  if(rip&&!lite){   // bloco do corpo "saltando" de lugar, em dourado
+    const bw=34+glRnd(seed,20)*46, bh=14+glRnd(seed,21)*26, bx=glRnd(seed,22)*(W-bw), by=glRnd(seed,23)*(H-bh);
+    ctx.globalAlpha=.85; ctx.drawImage(gold,bx,by,bw,bh,bx+(glRnd(seed,24)-.5)*60,by+(glRnd(seed,25)-.5)*24,bw,bh);
+  }
+  ctx.globalAlpha=1;
+}
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
@@ -110,10 +163,10 @@ let ACT=[];                                   // tudo que está sendo animado na
 function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, spr=document.createElement('div'); spr.className='spr';
   spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;background-image:${SPR[id]};background-size:${S.W*e}px ${S.H*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
   return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null}; }
-function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';drawFrame(u);}
+function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';const gb=N[u.id]?.glitch?.burst?.[n]; if(gb)glBurst(u,gb[0],gb[1]); drawFrame(u);}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
 const GHOST={iwao:{cast:1,atk2:1}};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu)
-function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);
+function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.classList.remove('glw'); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);
   const an=g.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(10px) scale(.96)'}],{duration:520,easing:'ease-in',fill:'forwards'}); an.onfinish=()=>g.remove(); battleAfter(()=>g.remove(),900);
   if(typeof stoneCrumble==='function')stoneCrumble(u); }
 function frameScale(u,name=u.an,frame=u.frame){
@@ -183,6 +236,7 @@ function tick(ts){
       if(frozen)break;
     }
   }
+  if(!(battleOn&&(paused||devFrozen)))for(const u of ACT)if(u.glc||u.glB||u.glSolto)glRender(u,ts);
   if(battleOn&&!paused&&!devFrozen)fxStep(dt/16.7,Math.min(250,elapsed)*speed);
   autoLite(elapsed);
   requestAnimationFrame(tick);
