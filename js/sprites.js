@@ -64,7 +64,8 @@ function setForm(u,on){ u.vsolto=!!on; const id=sid(u), S=SH[id], e=u.sc*S.k; u.
 // (herda escala, tranco e câmera) e o fundo do sprite some (classe .glw). Solto = contínuo; com capuz = só picos (N[id].glitch.burst).
 // Padrão pixel art: tudo em px inteiros, ~16 quadros/s (passo duro). Modo leve: 1 camada só e faixas de 4 px.
 const GLIMG={}, GLTINT=new Map();
-const glImg=id=>{ let i=GLIMG[id]; if(!i){ i=GLIMG[id]=new Image(); const m=/url\(["']?([^"')]+)/.exec(SPR[id]||''); i.src=m?m[1]:''; } return i; };
+const glImg=id=>{ let i=GLIMG[id]; if(!i){ const f=`spr/${id}_atlas.png`; i=GLIMG[id]=(typeof KEEP!=='undefined'&&KEEP[f])||new Image();   // reaproveita o Image que a tela de carregamento (preloadFx) já decodificou: outro Image decodifica de novo (~50 ms) no meio do 1º golpe
+    if(!i.src){ const m=/url\(["']?([^"')]+)/.exec(SPR[id]||''); i.src=m?m[1]:f; } } return i; };
 function glTint(id,im,sx,sy,w,h,color){ const k=id+'|'+sx+'|'+sy+'|'+color; let c=GLTINT.get(k); if(c)return c;
   if(GLTINT.size>160)GLTINT.clear(); c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
   x.drawImage(im,sx,sy,w,h,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle=color; x.fillRect(0,0,w,h); GLTINT.set(k,c); return c; }
@@ -121,25 +122,39 @@ function warpEnsure(){ let c=document.getElementById('warp');
   if(!c){ c=document.createElement('canvas'); c.id='warp'; c.width=384; c.height=216; $('cam').insertBefore(c,$('fog')); }
   if(c!==warpC){ warpC=c; warpX=c.getContext('2d'); }
   const src=$('bbg').dataset.bg||''; if(src!==warpSrc){ warpSrc=src; warpImg=new Image(); warpImg.src=src; } }
+// pré-carrega e decodifica o fundo da luta (chamado na tela de carregamento: o 1º golpe não decodifica imagem no meio da animação)
+function warpPrep(src){ warpSrc=src; warpImg=new Image(); warpImg.src=src; return (warpImg.decode?warpImg.decode():Promise.resolve()).catch(()=>{}); }
 function warpHit(u,t){ const w=N[u.id]?.warp; if(!w||typeof battleOn==='undefined'||!battleOn)return;
   const p=u.vsolto?w.solto:w.capuz, tp=cur(t); warpEnsure();
   WARPS.push({x:tp.x/3,y:tp.y/3+4,t0:performance.now(),ms:w.ms||640,p}); if(WARPS.length>4)WARPS.shift();
   if(t.spr)glBurst(t,1.7*p,520); }
+let warpLast=0;
 function warpStep(now){
   if(!WARPS.length){ if(warpC&&warpC.dataset.on){ warpX.clearRect(0,0,384,216); warpC.dataset.on=''; } return; }
+  if(now-warpLast<33)return; warpLast=now;   // 30 quadros/s bastam (passo duro de pixel art) e metade do custo
   const img=warpImg; if(!img||!img.complete||!img.naturalWidth)return;
-  const ctx=warpX, kh=img.naturalHeight/648; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
+  const ctx=warpX, nw=img.naturalWidth, sc=nw/384, kh=img.naturalHeight/648; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
   for(let i=WARPS.length-1;i>=0;i--){ const w=WARPS[i], k=(now-w.t0)/w.ms; if(k>=1){ WARPS.splice(i,1); continue; }
     const e=1-(1-k)*(1-k), rx=(18+86*Math.sqrt(w.p)*e)*(.55+.45*Math.min(1,w.p)), ry=rx/2.5, A=6*w.p*Math.pow(1-k,1.2);
-    // bolha de ar deformado: sobe do chão pela altura do corpo e pega o cenário com detalhe (o chão é liso e não mostraria a dobra)
+    // bolha de ar deformado: sobe do chão pela altura do corpo e pega o cenário com detalhe (o chão é liso e não mostraria a dobra).
+    // Cada faixa é desenhada só no trecho da elipse (sem clip(): mais barato, principalmente no celular)
     const bx=w.x, by=w.y-26, brx=rx*.95, bry=Math.min(66,brx*.8);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(bx,by,brx,bry,0,0,6.2832); ctx.clip();
     const y0=Math.max(0,Math.floor(by-bry)), y1=Math.min(216,Math.ceil(by+bry)), st=lite?2:1;
-    for(let y=y0;y<y1;y+=st){ const mid=1-.55*Math.abs(y-by)/bry, dx=Math.round(A*mid*(Math.sin(y*.62-now/42)+.5*Math.sin(y*1.7+now/27)));
-      ctx.drawImage(img,0,y*3*kh,img.naturalWidth,3*kh*st,dx,y,384,st); }
-    ctx.restore();
+    for(let y=y0;y<y1;y+=st){ const r=(y+st/2-by)/bry, hw=brx*Math.sqrt(Math.max(0,1-r*r)); if(hw<1)continue;
+      const x0=Math.max(0,Math.round(bx-hw)), x1=Math.min(384,Math.round(bx+hw)); if(x1<=x0)continue;
+      let dx=Math.round(A*(1-.55*Math.abs(r))*(Math.sin(y*.62-now/42)+.5*Math.sin(y*1.7+now/27)));
+      dx=Math.min(Math.max(dx,x1-384),x0);   // a fonte não sai da imagem
+      ctx.drawImage(img,(x0-dx)*sc,y*3*kh,(x1-x0)*sc,3*kh*st,x0,y,x1-x0,st); }
     ctx.globalAlpha=1-k; ctx.lineWidth=1; ctx.strokeStyle='#f2c14e'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx,ry,0,0,6.2832); ctx.stroke();
     ctx.strokeStyle='#7a5cff'; ctx.beginPath(); ctx.ellipse(w.x,w.y,rx*.78,ry*.78,0,0,6.2832); ctx.stroke(); ctx.globalAlpha=1; } }
+// aquece os caminhos do canvas no começo da luta (JIT, contexto e camada do #warp), pra o 1º golpe não pagar isso no meio da animação
+function glWarm(){ if(!all().some(u=>N[u.id]?.warp))return; warpEnsure(); const c=warpX, t0=performance.now();
+  c.globalAlpha=.01; if(warpImg&&warpImg.complete&&warpImg.naturalWidth)c.drawImage(warpImg,0,0,384,216); else c.fillRect(0,0,2,2);   // 1º envio do fundo inteiro pra GPU, quase invisível
+  c.clearRect(0,0,384,216); c.globalAlpha=1;
+  WARPS.push({x:-500,y:-500,t0,ms:30,p:.01}); warpLast=0; warpStep(t0+5); WARPS.length=0; warpStep(t0+40);
+  // 1º desenho de cada atlas num canvas custa ~35 ms (envio da imagem inteira): o alvo atingido leva glitch, então todo lutador é aquecido agora, não no meio do golpe
+  const sc=document.createElement('canvas'); sc.width=sc.height=2; const x=sc.getContext('2d',{willReadFrequently:true});
+  for(const u of all())for(const id of [u.id,u.id+'r'])if(SH[id]){ const im=glImg(id); if(im.complete&&im.naturalWidth){ x.drawImage(im,0,0,1,1,0,0,1,1); x.getImageData(0,0,1,1); } } }
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.

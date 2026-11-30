@@ -116,8 +116,9 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
   const fin=()=>{ loadingB=false; clearInterval(ldIv); L.classList.add('hide'); R.innerHTML=''; startBattle2(); };
   if(typeof kitLoad==='function')kitLoad();
   if(ids.includes('kaen')&&typeof kdLoad==='function')kdLoad();
+  const wp=ids.some(i=>N[i]?.warp)?warpPrep(`bg/${f.bg}.png`):null;   // fundo da onda de choque (Yugami) já decodificado
   Promise.race([preloadFx(ids,(n,t)=>{const k=t?n/t:1; bar.style.transform=`scaleX(${k})`; $('ldPct').textContent=Math.round(k*100)+'%';}),new Promise(r=>setTimeout(r,20000))])
-    .then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
+    .then(()=>wp).then(()=>setTimeout(fin,Math.max(0,1400-(Date.now()-t0)))).catch(fin); }   // mínimo ~1,4s: dá tempo de ler a dica
 function limpaTelaCombate(){
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
@@ -154,6 +155,7 @@ function startBattle2(){
   bgExt($('bbg'),`bg/${foe.bg}.png`); ambStart(foe.bg); ambSndStart(foe.bg);
   portrait($('hpP'),U.p[0].id,1.9,60,60); portrait($('hpE'),U.e[0].id,1.9,60,60);
   all().forEach(mountUnit);
+  glWarm();
   ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
 function mountUnit(u){
