@@ -173,7 +173,7 @@ function slamFx(t,col){
 // gerado de tools/sprites/out/<ninja>_fx.json: nome:[linha, quadros]
 const FXA={
  kaen:{c:12,a:{crescent:[0,6],slash:[1,6],dragon:[2,6],meteor:[3,6],impact:[4,6],aura:[5,6]}},
- mizuha:{c:11,a:{jet:[0,11,22],splash:[1,11,22],rain:[2,11,20],wave:[3,11,18],impact:[4,11,22],aura:[5,11,22]}},   // remaster: 11 quadros interpolados por efeito, 3º número = fps (mesma duração de antes). O Tsunami é desenhado em código (tsunamiFx)
+ mizuha:{c:11,a:{jet:[0,11,22],splash:[1,11,22],rain:[2,6,9],wave:[3,11,18],impact:[4,11,22],aura:[5,11,22]}},   // remaster: 11 quadros interpolados por efeito, 3º número = fps (mesma duração de antes). O Tsunami é desenhado em código (tsunamiFx)
  raiden:{c:8,a:{bolt:[0,6],chain:[1,6],burst:[2,6],ground:[3,6],orb:[4,6],spark:[5,5]}},
  iwao:{c:8,a:{dust:[0,7],crack:[1,7],rocks:[2,6],fist:[3,7],dome:[4,7],impact:[5,6]}},
  hiyori:{c:8,a:{blade:[0,6],crescents:[1,6],prison:[2,6],pillar:[3,6],impact:[4,6],aura:[5,6]}},
