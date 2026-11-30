@@ -65,7 +65,11 @@ function glitchSet(u,on){ (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; u.spr.clas
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
 // Quem salta COM sprite (linha 'hop' do atlas: agacha → ar → pouso). Os demais (Kaen) seguem com a pose de idle + arco/squash em código.
-const HOP_SPRITE=new Set(['mizuha','keshin','utsushi']);
+const HOP_SPRITE=new Set(['mizuha','keshin','utsushi']);   // remaster_integra.py registra aqui sozinho
+// Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
+const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin']);   // remaster_integra.py registra aqui sozinho
+// Onda desenhada como sprite (lote D): a Onda/Tsunami tocam o sprite, sem a água em código
+const SPR_WAVE=u=>!!(FXA[u.id]&&FXA[u.id].a.wave), SPR_WAVE_MS=u=>{const w=FXA[u.id].a.wave; return w[1]*1000/(w[2]||12);};
 const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3};
 const usaRetirada=u=>ENTRY_GROUND_STEP[u.id]!==undefined&&!!an_of(u).entrada;
 const RETIRADA_HURT_MS=350;

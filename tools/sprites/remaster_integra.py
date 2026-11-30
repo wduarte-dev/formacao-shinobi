@@ -18,7 +18,7 @@ Config (JSON):
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
   ref           {anim, frame}: escala por referência a outra anim já feita (pulo, que não tem pose de luta): escala dela × massa do quadro equivalente / massa do quadro 0 daqui
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
-Tudo que sai do atlas novo mantém a âncora do motor (pé em x=96, y=150) e escala por MASSA, igual ao Kaen. Nunca encosta na borda
+Ao gravar, registra o ninja no motor (`register`: HOP_SPRITE, AURA_KIT, ENTRY_GROUND_STEP, fora do LOCK). Tudo que sai do atlas novo mantém a âncora do motor (pé em x=96, y=150) e escala por MASSA, igual ao Kaen. Nunca encosta na borda
 (se encostar, avisa). Regrava spr/<ninja>_atlas.png (16 colunas) e a linha V2 do ninja."""
 import sys, os, json, re, math, argparse
 import numpy as np
@@ -88,6 +88,25 @@ def parse_v2(text, ninja):
     return anims, line
 
 
+def register(cfg):
+    """liga o ninja nas listas do motor (idempotente): HOP_SPRITE, AURA_KIT, ENTRY_GROUND_STEP (js/sprites.js) e tira do LOCK (js/data.js).
+    Config 'register': {hop_sprite, aura_kit, entry_step (n), unlock}. Padrão do remaster: tudo ligado, entry_step 3."""
+    n = cfg['ninja']; r = cfg.get('register', {'hop_sprite': True, 'aura_kit': True, 'entry_step': 3, 'unlock': True})
+    sp_path, da_path = os.path.join(ROOT, 'js/sprites.js'), os.path.join(ROOT, 'js/data.js')
+    sp = open(sp_path, encoding='utf8').read(); da = open(da_path, encoding='utf8').read()
+    def add(text, name):
+        m = re.search(rf"(const {name}=new Set\(\[)([^\]]*)(\]\))", text)
+        if not m or f"'{n}'" in m.group(2): return text
+        return text[:m.start(2)] + (m.group(2) + ',' if m.group(2) else '') + f"'{n}'" + text[m.end(2):]
+    if r.get('hop_sprite'): sp = add(sp, 'HOP_SPRITE')
+    if r.get('aura_kit'): sp = add(sp, 'AURA_KIT')
+    m = re.search(r"const ENTRY_GROUND_STEP=\{([^}]*)\}", sp)
+    if r.get('entry_step') and m and f'{n}:' not in m.group(1): sp = sp[:m.end(1)] + f",{n}:{r['entry_step']}" + sp[m.end(1):]
+    if r.get('unlock'): da = re.sub(rf"(const LOCK=\{{[^}}]*?)\b{n}:\d+,?", r"\1", da, count=1)
+    open(sp_path, 'w', encoding='utf8').write(sp); open(da_path, 'w', encoding='utf8').write(da)
+    print('registrado no motor: HOP_SPRITE/AURA_KIT/ENTRY_GROUND_STEP/LOCK (idempotente)')
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('config'); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
@@ -137,7 +156,13 @@ def main():
             out.append(fr)
         frames[name] = out; meta[name] = (c.get('fps', 12), c.get('loop', 0), c.get('pp', 0), c.get('seq'))
         print(f'  {name}: {len(out)} quadros, escala {scale:.3f}, chão {gmode}')
+    # keep_old: se há xstretch, as anims antigas copiadas esticam igual (senão a pose "pula" de largura entre idle e guard). O estado grava quanto
+    # já foi aplicado nessas células (o atlas atual é a fonte), pra rodar de novo não acumular.
+    stp = a.config.replace('.json', '.state.json'); state = json.load(open(stp)) if os.path.exists(stp) else {}
+    ratio = cfg.get('xstretch', 1.0) / state.get('keep_old_xstretch', 1.0)
     for name in cfg.get('keep_old', []):
+        if abs(ratio - 1) > 1e-6:
+            old[name] = [f.transform((CW, CH), Image.Transform.AFFINE, (1 / ratio, 0, AX - AX / ratio, 0, 1, 0), Image.Resampling.NEAREST) for f in old[name]]
         frames[name] = old[name]; r = re.search(rf'{name}:\[\d+,\d+,(\d+),(\d+),(\d+)', old_line)
         meta[name] = (int(r.group(1)), int(r.group(2)), int(r.group(3)), None)
     # layout: cada anim refeita numa linha própria, 16 colunas. ALIAS não gasta quadro: aponta pra linha da anim de origem e escolhe os quadros por seq
@@ -160,9 +185,10 @@ def main():
     print(f'atlas {atlas.size} ({r} linhas)')
     if a.dry: print(newline); return
     atlas.save(os.path.join(ROOT, f'spr/{ninja}_atlas.png'))
+    if cfg.get('keep_old'): json.dump({'keep_old_xstretch': cfg.get('xstretch', 1.0)}, open(stp, 'w'))
     new = re.sub(rf"^ {ninja}:\{{hd.*?\n", lambda m: newline, sp, count=1, flags=re.M)
     open(os.path.join(ROOT, 'js/sprites.js'), 'w', encoding='utf8').write(new)
-    print('V2 atualizado')
+    print('V2 atualizado'); register(cfg)   # por último: o V2 acima reescreve js/sprites.js inteiro
 
 
 if __name__ == '__main__':

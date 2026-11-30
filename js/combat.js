@@ -280,7 +280,7 @@ async function tocaAcao(A){
     case 'allies':
       if(A.isJ){await cine(u,sk,A.al); sfx.jutsu(u);}   // cura/escudo/campo: sem kiai (o grito ficava sem sentido, ex.: Iwao gemendo ao erguer o Gigante)
       setAnim(u,'cast');
-      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(sk.heal)fxAt(u,'jutsu',a,1.35,-13); else fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
+      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(sk.heal)fxAt(u,'jutsu',a,1.75,-51); else fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
         if(sk.heal){sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));}
         if(sk.shield){sfx.shield(); stoneWall(a); kitBuff(a); fl(a,'escudo','shieldf'); em(18,i=>{const g=i/18*6.28;return prt(p.x,p.y,Math.cos(g)*8,-28+Math.sin(g)*8,Math.cos(g)*1.6,Math.sin(g)*1.6,0,R(14,20),4,0,pk(['#8fd0ff','#ffffff']));});}
         tocaAte(n); });
@@ -457,11 +457,15 @@ async function tocaPasso(P,src){
   const tsu=P.tsu, tsFoes=P.alvos;
   if(tsu){ ink('TSUNAMI!'); sfx.heavy(); shake(.6);   // parede de água desenhada em código: brota do chão, sobe, avança e desaba no time inteiro
     tsFoes.forEach(o=>{ sceneAdd(o); o.el.classList.add('tgt'); o.el.style.zIndex=55; });   // todo mundo que vai levar o golpe aparece e fica marcado; z 55 = ABAIXO do canvas de efeitos (#fxc, 66): a onda passa por cima deles
-    const W=tsunamiFx(dir); for(let n=0;!W.hit&&n<90;n++){ await gate(); await sleep(30); }   // espera a crista bater (respeita pausa/velocidade; teto de segurança)
-    sfx.heavy(); shake(1.3); flashSoft(); }
-  else if(CH.surge){   // Onda normal: onda de água em código que brota embaixo do alvo, cresce, curva e quebra em cima dele (sprite de respingo só como complemento no impacto)
-    const p=cur(t), W=waveFx({dir,x:p.x,y:p.y,small:!!(FXA[c.id]&&FXA[c.id].a.wave)}); fxAt(c,'chase',t,1.25,36,{mv:'rise'});   // sprite da onda (lote D) brota no alvo junto com a água em código
-    for(let n=0;!W.hit&&n<70;n++){ await gate(); await sleep(30); }
+    if(SPR_WAVE(c)){   // SÓ SPRITE (dono, 30/11): uma onda do lote D sobe em cada inimigo, escalonadas; a crista bate no ~60% da animação, com hit-stop
+      tsFoes.forEach((o,i)=>battleAfter(()=>fxAt(c,'chase',o,1.9,50,{mv:'rise'}),i*90/speed));
+      await sleep(SPR_WAVE_MS(c)*.6+tsFoes.length*90); }
+    else{ const W=tsunamiFx(dir); for(let n=0;!W.hit&&n<90;n++){ await gate(); await sleep(30); } }   // sem sprite de onda: parede desenhada em código (espera a crista bater)
+    sfx.heavy(); shake(1.3); flashSoft(); if(SPR_WAVE(c))await hitstop(90); }
+  else if(CH.surge){   // Onda normal
+    if(SPR_WAVE(c)){   // SÓ SPRITE (dono, 30/11): a onda do lote D sobe no alvo; a crista bate no ~60% da animação, com hit-stop e tranco
+      fxAt(c,'chase',t,1.5,36,{mv:'rise'}); await sleep(SPR_WAVE_MS(c)*.6); shake(.5); await hitstop(70); }
+    else{ const p=cur(t), W=waveFx({dir,x:p.x,y:p.y}); for(let n=0;!W.hit&&n<70;n++){ await gate(); await sleep(30); } }   // sem sprite de onda: água em código
     fxAt(c,'hit',t,1.1,-20); sfx.heavy(); }
   sfx.chase(c);
   if(!kickAim){ spark(t,c.d.c,10); if(!air&&!CH.surge)fxAt(c,'chase',t,1.25); fxAt(c,'imp',t,.6,-8); }
