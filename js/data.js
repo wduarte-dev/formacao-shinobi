@@ -54,10 +54,10 @@ const N={
   chase:{name:'Ferrão',on:'V',cause:'D',mult:.7},
   combo:{name:'Chuva Ácida',at:12,star:2,target:'random',n:2,ranged:true,an:'atk2',mult:.5,dot:{mult:.3,rounds:2}}},
  yugami:{name:'Yugami',iniciativa:110,el:'Espaço',c:'#f2c14e',role:'Distorção',hp:860,atk:112,def:18,dodge:12,
-  normal:{name:'Corte Dimensional',mult:1,target:'front'},
+  normal:{name:'Palma Dobra-Espaço',mult:1,target:'front',hits:[.43]},
   jutsu:{name:'Lacre Rompido',cost:30,cd:6,target:'self',unleash:3,uDmg:.35,uDodge:20,an:'atk2',desc:'tira o capuz: +35% de dano e +20% de esquiva por 3 rodadas'},
   strong:{name:'Dupla Fenda',an:'atk3',mult:1.5,target:'front'},
-  chase:{name:'Passo Dimensional',on:'D',cause:'R',mult:.7,hits:[.53]}},
+  chase:{name:'Passo Dimensional',on:'D',cause:'R',mult:.7,hits:[.58]}},
  // size = multiplicador do sprite (barra de vida, alcance do golpe e retratos acompanham). Poko: louva-a-deus de Som, bloqueado até vencer a missão 3.
  poko:{name:'Poko',iniciativa:120,el:'Som',c:'#e8b83a',role:'Velocista',hp:820,atk:115,def:15,dodge:15,size:1.2,
   normal:{name:'Rufo de Foices',mult:1.05,target:'front',hits:[.2,.35,.5,.65,.8]},
@@ -111,7 +111,7 @@ const ACAD_FOE={name:'Teste de Perseguição',lvl:'Academia',bg:'dojo',mult:1,ai
 // ninjas bloqueados: id -> missão (índice em FOES) que, vencida, libera. O Modo dev (configurações) libera todos.
 // CHECKLIST DO REMASTER (dono, 28/11/2026): até a v1.0 só o Kaen fica liberado; ninja refeito/regerado no estilo novo → sai daqui.
 // 9 = nenhuma missão libera (aparece '???' na Formação/Galeria, segue como inimigo nas missões). Modo dev e Campo de Provas liberam todos.
-const LOCK={raiden:9,iwao:9,fuuka:9,mayoi:9,hiyori:9,doku:9,yugami:9,poko:9,kazan:9};
+const LOCK={raiden:9,iwao:9,fuuka:9,mayoi:9,hiyori:9,doku:9,poko:9,kazan:9};
 
 const FOES=[
  {name:'Patrulha da Névoa',lvl:'Fácil',bg:'sakura',mult:.8,ai:.4,team:[['iwao',1,0],['kaen',0,1],['doku',2,1],['mizuha',1,2]]},
