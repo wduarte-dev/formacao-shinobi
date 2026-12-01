@@ -9,7 +9,7 @@ let CSZ=30;   // diâmetro do retrato no painel (30 na Formação, 44 na Academi
 function cPor(id,name,cls){ const w=document.createElement('div'); w.className='cpor '+(cls||'');
   const c=document.createElement('i'); c.className='por'; w.appendChild(c); portrait(c,id,CSZ/40,CSZ,CSZ);   // zoom: cabeça com ~60% do círculo (conferido por tools/qa_retratos_mini.py)
   const n=document.createElement('small'); n.textContent=name; w.appendChild(n); return w; }
-function cBadge(st){ const b=document.createElement('span'); b.className='cbadge'; b.textContent=st; b.style.background=STC[st]; b.title=ST[st]; return b; }
+function cBadge(st){ const b=document.createElement('i'); b.className='cbadge cico'; b.style.backgroundImage=`url(${stIcoUrl(st)})`; b.title=ST[st]; return b; }
 function cArrow(){ const a=document.createElement('span'); a.className='carr'; a.textContent='→'; return a; }
 function drawCombos(el,placements,big){ if(!el)return; el.innerHTML=''; hideTip(); CSZ=big?38:30;
   const ids=comboIds(placements);
@@ -74,7 +74,7 @@ function comboTitle(){ const rows=comboRows(comboIds(placed)), m=rows.length?row
 $('fComboT').onclick=()=>comboMin(!$('fComboW').classList.contains('min'));
 try{comboMin(localStorage.getItem('shinobi-combomin')==='1');}catch(e){}
 // ---- ficha do ninja (mesmo visual na Formação e no "segurar" da Academia; modelo: docs/refs/mock-ficha.png no repo de contexto) ----
-const stB=s=>s?`<span class="cbadge" style="background:${STC[s]}">${s}</span>`:'';
+const stB=stIcoHtml;
 function fichaHtml(id){ const d=N[id], n=d.normal, s=d.strong, j=d.jutsu, c=d.chase;
   const ex=sk=>(sk.burnChance?' + chance de Chamas':sk.dot?' + veneno':'')+(sk.stun?' + paralisa':'')+(sk.split?` · ${Math.round(sk.split*100)}%: acerta todos`:'');
   const row=(cls,lab,txt)=>`<div class="frow"><span class="flab ${cls}">${lab}</span><span>${txt}</span></div>`;

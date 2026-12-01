@@ -210,7 +210,7 @@ function galTip(b,label,ms=1400){ const t=$('gTip'), r=b.getBoundingClientRect()
   t.textContent=label; t.classList.add('on'); t.style.left=((r.left+r.width/2-w.left)/k)+'px'; t.style.top=((r.top-w.top)/k-6)+'px';
   clearTimeout(gTipT); if(ms)gTipT=setTimeout(()=>t.classList.remove('on'),ms); }
 function galChips(box,items,set,cls){ box.innerHTML=''; items.forEach(([k,label])=>{ const b=document.createElement('button'); b.className='gchip'+(set.has(k)?' on':''); b.dataset.k=k; b.setAttribute('aria-label',label);
-  const ic=document.createElement('i'); ic.className='ico'; ic.style.backgroundImage=`url(ui/ico/${icoFile(cls+'-'+k)}.png)`; b.appendChild(ic);
+  const ic=document.createElement('i'); ic.className='ico'; ic.style.backgroundImage=cls==='st'?`url(${stIcoUrl(k)})`:`url(ui/ico/${icoFile(cls+'-'+k)}.png)`; b.appendChild(ic);
   let hold=null, held=false;
   b.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse')galTip(b,label,0); });
   b.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ clearTimeout(gTipT); $('gTip').classList.remove('on'); } });

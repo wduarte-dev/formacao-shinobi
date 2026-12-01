@@ -423,6 +423,7 @@ body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .
 .cpor em{font-style:normal;font-size:10px;color:#fff3d6;background:#7a4a20;border-radius:3px;padding:0 3px;margin-top:1px;white-space:nowrap}
 .cpor.spec .por{border-color:#2a8fd8;box-shadow:0 0 0 2px #9fd6ff}
 .cpor.gray{filter:grayscale(1) opacity(.6);cursor:default;min-width:34px}
+.cico{background-color:transparent!important;background-size:contain;background-repeat:no-repeat;background-position:center;border:0!important;vertical-align:middle}
 .cbadge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;color:#fff;font-weight:700;font-size:13px;text-shadow:1px 1px 0 #0006;border:1px solid #0004}
 .big .cbadge{width:24px;height:24px;font-size:15px}
 .carr{color:#5a3a18;font-weight:700;font-size:13px}

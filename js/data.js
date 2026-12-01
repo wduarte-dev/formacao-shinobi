@@ -7,6 +7,9 @@
 //   star = só libera com essa estrela (sem sistema de estrelas ainda: só no Modo dev); use = executa outra habilidade do ninja (Kazan: volley).
 // L = Lançado baixo (rasteira, anim 'trip' quando o sprite chegar); V = Voo (flutuação alta, o antigo Lançado).
 const ST={D:'Derrubado',L:'Lançado',V:'Voo',R:'Repelido'};
+// FONTE ÚNICA dos ícones de estado de perseguição (D/L/V/R): todos os HUDs leem daqui (troca de arte num lugar só)
+const stIcoUrl=s=>`ui/ico/st-${s}.png`;
+const stIcoHtml=s=>s?`<i class="cbadge cico" title="${ST[s]}" style="background-image:url(${stIcoUrl(s)})"></i>`:'';
 const TG={random:'inimigo aleatório',mark:'alvo marcado (senão aleatório)',front:'frente da fileira',row:'fileira inteira',all:'todos os inimigos',weak:'inimigo mais fraco',allies:'todos os aliados',self:'o próprio ninja'};
 const INICIATIVA_BASE=100;
 const N={
