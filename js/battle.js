@@ -184,7 +184,7 @@ function upd(u){
   u.el.querySelector('.hpb i').style.transform=`scaleX(${v.hp/v.max})`; u.el.querySelector('.shb').style.transform=`scaleX(${v.alive&&v.shield>0?Math.min(1,v.shield/(v.shM||v.shield)):0})`; u.el.querySelector('.hpn').textContent=v.hp+'/'+v.max;
   u.el.classList.toggle('dead',!v.alive); u.el.classList.toggle('armed',!!v.armed&&v.alive);
   u.el.classList.toggle('powered',v.power&&v.alive);
-  u.el.querySelector('.tg').innerHTML=!v.alive?'':(v.stunned?'<span class="s">P</span>':'')+(v.shield>0?'<span class="e">E</span>':'')+(v.dot?'<span class="d">D</span>':'')+(v.seal>0?'<span class="x">S</span>':'')+(v.blind>0?'<span class="x">C</span>':'')+(v.sleep>0?'<span class="x">Z</span>':'');
+  u.el.querySelector('.tg').innerHTML=!v.alive?'':(v.stunned?'<span class="s">P</span>':'')+(v.shield>0?'<span class="e">E</span>':'')+(v.dot?'<span class="d">D</span>':'')+(v.seal>0?'<span class="x">S</span>':'')+(v.blind>0?'<span class="x">C</span>':'')+(v.sleep>0?'<span class="x">Z</span>':'')+(v.immob>0?'<span class="x">I</span>':'')+(v.conf>0?'<span class="x">?</span>':'')+(v.brand>0?'<span class="x">M</span>':'')+(v.burn>0?'<span class="d">F</span>':'');
   for(const s of ['p','e']){ const vs=U[s].map(x=>x.v).filter(Boolean);
     const a=vs.reduce((x,w)=>x+w.hp,0), b=vs.reduce((x,w)=>x+w.max,0); $('thp'+s.toUpperCase()).style.transform=`scaleX(${b?a/b:0})`;
     const sh=vs.reduce((x,w)=>x+(w.alive?w.shield:0),0), shm=vs.reduce((x,w)=>x+(w.alive&&w.shield>0?w.shM||w.shield:0),0); tshEl(s).style.transform=`scaleX(${shm?Math.min(1,sh/shm):0})`; }

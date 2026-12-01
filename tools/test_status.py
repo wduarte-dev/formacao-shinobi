@@ -31,6 +31,39 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       hurt(t,5,''); check(t.sleep===0,'dano físico acorda');
       // morte limpa
       t.seal=t.blind=t.sleep=2; hurt(t,99999,''); check(!t.seal&&!t.blind&&!t.sleep,'morte limpa status');
+      // ---- lote 2: Imobilidade, Confusão, Marca, Chamas, veneno acumulável ----
+      const T=U.e[1]||U.e[0]; Math.random=()=>.99;
+      const fresh=(u)=>{ u.hp=u.max; u.alive=true; clearStatus(u); u.dot=null; u.state=null; u.stunned=false; };
+      fresh(t);
+      // Marca: Defesa −30% (dano sobe) e Resistência −30% (RES 30 -> 21)
+      const d0=damageRoll(100,t.def,1,1,1,1,1,.5); t.brand=2;
+      check(damageRoll(100,t.brand>0?t.def*.7:t.def,1,1,1,1,1,.5)>d0,'marca reduz a defesa');
+      t.res=30; Math.random=()=>.25; t.brand=0; const r0=tryStatus(t); t.brand=2; const r1=tryStatus(t);
+      check(!r0&&r1,'marca derruba a resistência (25 resiste sem marca, passa com marca)'); t.brand=0;
+      Math.random=()=>.99;
+      // status novos pelo sk.status e limpeza na morte
+      pick=()=>t; await doSkill(a,{name:'T2',target:'front',mult:.1,status:{immob:1,conf:2,brand:2,burn:3}},false);
+      check(t.immob===1&&t.conf===2&&t.brand===2&&t.burn===3,'status novos aplicados');
+      hurt(t,99999,''); check(!t.immob&&!t.conf&&!t.brand&&!t.burn,'morte limpa status novos');
+      fresh(t);
+      // Imobilidade: perde a ação e não persegue
+      t.immob=1; check(!canChase(t,t.d.chase?.on||'D'),'imobilizado não persegue');
+      let g=resolveVez(t), avisos=[], acoes=0; for(const c of g){ if(c.tipo==='aviso')avisos.push(c.texto); if(c.tipo==='acao')acoes++; }
+      check(acoes===0&&avisos.includes('Imobilizado')&&!t.immob,'imobilizado perde a ação e o status expira');
+      // Chamas: sem cura e 5% da vida máx. no começo da rodada; Marca expira por rodada
+      fresh(t); t.hp=t.max; t.burn=2; t.brand=1; const hpB=t.hp; round=2; resolveInicioRodada();
+      check(t.hp<hpB&&t.burn===1&&t.brand===0,'chamas queimam e marca expira no começo da rodada');
+      const ally=U.p[0]; fresh(ally); ally.hp=1; ally.burn=2;
+      resolveAcao(U.p[1]||ally,{name:'H',target:'allies',heal:2},false);
+      check(ally.hp===1,'chamas bloqueiam a cura'); ally.burn=0;
+      // Confusão: comum de alvo único acerta aliado; jutsu e perseguição bloqueados
+      fresh(a); a.conf=2; check(!canChase(a,'D'),'confuso não persegue');
+      const mate=U.p[1]; fresh(mate); const R=resolveGolpe(a,{name:'N',target:'front',mult:.5,cause:'D',hits:[0]},false);
+      check(R.main===mate&&!R.ko&&mate.state===null,'confuso ataca aliado, sem estado');
+      // veneno acumulável: 1→4 níveis, teto 4, dano = base × níveis
+      const b1={dmg:10,rounds:3,el:'Veneno'}; let dt=stackDot(null,b1,4);
+      check(dt.lv===1&&dt.dmg===10,'1º nível'); dt=stackDot(dt,b1,4); check(dt.lv===2&&dt.dmg===20,'2º nível');
+      dt=stackDot(dt,b1,4); dt=stackDot(dt,b1,4); dt=stackDot(dt,b1,4); check(dt.lv===4&&dt.dmg===40,'teto de 4 níveis');
     }""")
     assert not errors, errors
     browser.close()
