@@ -59,7 +59,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       // Confusão: comum de alvo único acerta aliado; jutsu e perseguição bloqueados
       fresh(a); a.conf=2; check(!canChase(a,'D'),'confuso não persegue');
       const mate=U.p[1]; fresh(mate); const R=resolveGolpe(a,{name:'N',target:'front',mult:.5,cause:'D',hits:[0]},false);
+      hitsR={p:0,e:0}; curSide=a.side; const R2=resolveGolpe(a,{name:'N',target:'front',mult:.5,hits:[0]},false);
       check(R.main===mate&&!R.ko&&mate.state===null,'confuso ataca aliado, sem estado');
+      check(hitsR[a.side]===0,'golpe em aliado não soma no contador de hits');
       // veneno acumulável: 1→4 níveis, teto 4, dano = base × níveis
       const b1={dmg:10,rounds:3,el:'Veneno'}; let dt=stackDot(null,b1,4);
       check(dt.lv===1&&dt.dmg===10,'1º nível'); dt=stackDot(dt,b1,4); check(dt.lv===2&&dt.dmg===20,'2º nível');

@@ -39,7 +39,7 @@ function elemMul(a,t,el=a.d.el){ const x=ELBASE[el], y=ELBASE[t.d.el]; if(!x||!y
 function damageRoll(atk,def,element,form,aura,mult,field,roll){
   return Math.max(1,Math.round(element*atk*form*aura*mult*field*(.92+roll*.16)*100/(100+def)));
 }
-function landHit(a,t,m,basic,cls,area=false,el,impact){
+function landHit(a,t,m,basic,cls,area=false,el,impact,friendly=false){
   if(t.d.passive==='Substituição'&&t.subRound!==round){
     const clone=livingClones(t)[0];
     if(clone){
@@ -52,10 +52,10 @@ function landHit(a,t,m,basic,cls,area=false,el,impact){
   const damage=damageRoll(a.atk,t.brand>0?t.def*.7:t.def,factor,1+(unl(a)?.uDmg||0),1+(a.power?.dmg||0),m,fieldMul(a,basic),battleRandom());
   const adv=Math.sign(factor-1);
   const evt=adv>0?`${element} vence ${t.d.el}`:adv<0?`${t.d.el} resiste a ${element}`:'';
-  return hurt(t,area&&t.owner?Math.max(damage,t.hp+t.shield):damage,cls,{adv,evt,impact});
+  return hurt(t,area&&t.owner?Math.max(damage,t.hp+t.shield):damage,cls,{adv,evt,impact,friendly});
 }
 // aplica o dano: escudo, vida, sono, contador de hits, morte. Devolve o dano que passou do escudo.
-function hurt(t,d,cls,{pierce=false,adv=0,evt='',impact}={}){
+function hurt(t,d,cls,{pierce=false,adv=0,evt='',impact,friendly=false}={}){   // friendly: dano em aliado (Confusão) não soma no contador de hits do combo
   const cost=cls==='cost', sh0=t.shield, hp0=t.hp;
   let r=d; if(!pierce&&t.shield>0){const ab=Math.min(t.shield,r); t.shield-=ab; r-=ab;}
   const e={t,d:r,esc:sh0-t.shield,shHit:!pierce&&sh0>0,cls:cls||'',hp0,adv,evt,impact,woke:false,died:false,clone:false};
@@ -63,7 +63,7 @@ function hurt(t,d,cls,{pierce=false,adv=0,evt='',impact}={}){
   else{
     if(r>0&&cls!=='dot'&&t.sleep>0&&t.alive){ t.sleep=0; e.woke=true; }
     t.hp=Math.max(0,t.hp-r);
-    if(cls!=='dot')hitsR[curSide]++;
+    if(cls!=='dot'&&!friendly)hitsR[curSide]++;
     if(t.hp<=0&&t.owner){ e.clone=true; vanishClone(t); }
     else if(t.hp<=0&&t.alive){ e.died=true; e.wasMark=t===mark;
       t.alive=false; t.dot=null; clearStatus(t); if(t===mark)mark=null; t.stunned=false; t.state=null; refundJutsu(t); }
@@ -487,7 +487,7 @@ function resolveGolpe(u,sk,isJ){
     for(let k=0;k<nh;k++){   // cada soco do golpe causa a sua parte do dano
       if(k&&!ts.some(t=>t.alive&&!dodgedSet.has(t)))break;
       R.rounds.push(ts.map(t=>{ if(dodgedSet.has(t)||!t.alive)return null;
-        const dealt=landHit(u,t,sk.mult/nh,sk===u.d.normal,isJ?'big':combo?'chase':'',area||split);
+        const dealt=landHit(u,t,sk.mult/nh,sk===u.d.normal,isJ?'big':combo?'chase':'',area||split,undefined,undefined,confused);
         if(dealt!==null){ R.tot+=dealt; connected.add(t); }
         return {t,dealt,n:marca()}; }));
     }
