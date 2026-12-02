@@ -645,15 +645,26 @@ async function run(){
     $('flash').className='long'; sfx.end(); ink('FIM DO COMBATE',true); await sleep(1500);
   }catch(e){ if(e===ABORT)return; limpaComandos(); throw e; }
   sfx[res](); battleOn=false; ACT=[];
-  const story=!acad&&!prova;   // Campo de Provas não libera missão nem ninja
+  const story=!acad&&!prova&&!expB;   // Campo de Provas e Expedição não liberam missão nem ninja da história
+  const expOut=expB?expFinishBattle(res,U.p):null;
   const hasNext=story&&res==='win'&&foeIx<FOES.length-1;
   if(story&&res==='win'&&foeIx>=unlocked&&foeIx<FOES.length-1){unlocked=foeIx+1;save();}
   const newN=story&&res==='win'&&FOES[foeIx].unlock&&!have(FOES[foeIx].unlock)?FOES[foeIx].unlock:null; if(newN){own.push(newN);save(); battleAfter(()=>sfx.ui('desbloqueio'),900);}
   if(acad&&res==='win'&&!acadDone.includes(acad.i)){acadDone.push(acad.i); save();}
   $('ink').className=''; $('clist').innerHTML='';
-  $('ovT').textContent=acad?(res==='win'?'Desafio concluído!':'Desafio falhou'):res==='win'?'Vitória':'Derrota';
-  $('ovP').textContent=`${foe.name} · ${round} rodada${round>1?'s':''}`+(byTime?' · decidido por tempo (mais vida restante)':'');
-  $('ovQ').textContent=acad?`Meta: ${ACAD[acad.i].name} · seu maior combo: x${maxCombo||1}`+(res!=='win'&&!U.e.some(u=>u.alive)?' · o Mestre caiu: o teste é de perseguição, não de dano':''):`Seu maior combo: x${maxCombo||1}`+(res==='win'&&!prova&&foeIx===FOES.length-1?' · Você venceu todas as missões!':'')+(newN?` · ${N[newN].name} desbloqueado! Ele já está na Formação.`:'');
-  $('ovN').classList.toggle('hide',!hasNext); $('ovB').textContent=acad?'Academia':'Mapa';
+  if(expOut){
+    $('ovT').textContent=expOut.outcome==='victory'?'Expedição concluída!':expOut.outcome==='reward'?'Vitória na Expedição':'Derrota na Expedição';
+    $('ovP').textContent=`${foe.name} · ${round} rodada${round>1?'s':''}`+(byTime?' · decidido por tempo':'');
+    $('ovQ').textContent=expOut.outcome==='defeat'
+      ?`Seu esquadrão caiu no andar ${expB.run.floor}/${EXP_FLOORS}. Maior combo: x${maxCombo||1}`
+      :`+${expOut.ryoGain} Ryo · Maior combo: x${maxCombo||1}`+(expOut.unlockedAsc?` · Ascensão ${expOut.unlockedAsc} desbloqueada!`:'');
+    $('ovN').classList.add('hide'); $('ovA').classList.add('hide');
+    $('ovB').textContent=expOut.outcome==='reward'?'Escolher recompensa':'Ver resumo';
+  }else{
+    $('ovT').textContent=acad?(res==='win'?'Desafio concluído!':'Desafio falhou'):res==='win'?'Vitória':'Derrota';
+    $('ovP').textContent=`${foe.name} · ${round} rodada${round>1?'s':''}`+(byTime?' · decidido por tempo (mais vida restante)':'');
+    $('ovQ').textContent=acad?`Meta: ${ACAD[acad.i].name} · seu maior combo: x${maxCombo||1}`+(res!=='win'&&!U.e.some(u=>u.alive)?' · o Mestre caiu: o teste é de perseguição, não de dano':''):`Seu maior combo: x${maxCombo||1}`+(res==='win'&&!prova&&foeIx===FOES.length-1?' · Você venceu todas as missões!':'')+(newN?` · ${N[newN].name} desbloqueado! Ele já está na Formação.`:'');
+    $('ovN').classList.toggle('hide',!hasNext); $('ovA').classList.remove('hide'); $('ovB').textContent=acad?'Academia':'Mapa';
+  }
   $('resWin').classList.remove('hide');
 }

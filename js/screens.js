@@ -1,11 +1,11 @@
 // screens.js — telas: título, hub, formação, mapa, galeria
 "use strict";
 /* ================= TELAS ================= */
-const SCR=['sTitle','sHub','sForm','sMap','sGal','sBattle','sAcad'];
+const SCR=['sTitle','sHub','sForm','sMap','sGal','sBattle','sAcad','sExp'];
 function show(id){ const enteringFormation=id==='sForm'&&$('sForm').classList.contains('hide');
   if(drag){ drag=null; $('drag').classList.add('hide'); holdEnd(); }
   SCR.forEach(s=>$(s).classList.toggle('hide',s!==id)); ACT=[]; battleOn=false;
-  if(id==='sHub')drawHub(); if(id==='sForm')drawForm(enteringFormation); if(id==='sAcad')drawAcad(); if(id==='sMap')drawMap(); if(id==='sGal')drawGal(); }
+  if(id==='sHub')drawHub(); if(id==='sForm')drawForm(enteringFormation); if(id==='sAcad')drawAcad(); if(id==='sMap')drawMap(); if(id==='sGal')drawGal(); if(id==='sExp'&&typeof drawExp==='function')drawExp(); }
 // celular mais largo que 16:9: o palco continua 1152x648 (layout intacto), mas o cenário se estende pras laterais com as pontas da
 // própria imagem ESPELHADAS (emenda invisível, chão na mesma altura). Gera uma vez por imagem (canvas → blob) e guarda.
 const BGX={}, BGE=300;
@@ -36,7 +36,7 @@ document.querySelectorAll('.petals').forEach(p=>{for(let i=0;i<22;i++){const d=d
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{sfx.ui('cancela');show('sHub');});
 $('sTitle').onclick=()=>{if(matchMedia('(pointer:coarse)').matches&&!STANDALONE)goFull(); initAudio(); sfx.ui('titulo'); show('sHub'); musMenu();};
 $('sTitle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('sTitle').click();$('hMap').focus();}};
-$('hMap').onclick=()=>{sfx.ui('clique');show('sMap');}; $('hForm').onclick=()=>{sfx.ui('clique');show('sForm');}; $('hGal').onclick=()=>{sfx.ui('clique');show('sGal');};
+$('hMap').onclick=()=>{sfx.ui('clique');show('sMap');}; $('hExp').onclick=()=>{sfx.ui('clique');show('sExp');}; $('hForm').onclick=()=>{sfx.ui('clique');show('sForm');}; $('hGal').onclick=()=>{sfx.ui('clique');show('sGal');};
 $('hSnd').onclick=()=>{sndOn=!sndOn; $('hSnd').classList.toggle('on',sndOn); $('hSnd').setAttribute('aria-pressed',sndOn); sndApply(); sfx.arm();};
 function liteUi(){document.body.classList.toggle('lite',lite); $('hLite').classList.toggle('on',lite);}
 $('hLite').onclick=()=>{lite=!lite; save(); liteUi();}; liteUi();
@@ -173,7 +173,7 @@ function drawMap(){
   s.innerHTML=`<h4>${foeIx+1}. ${f.name}</h4><div>Dificuldade: <b>${f.lvl}</b></div><div>Inimigos:</div><div id="mFoes"></div><div>${f.team.map(t=>N[t[0]].name+' ('+N[t[0]].el+')').join(', ')}</div>`;
   ACT=[]; f.team.forEach((t,i)=>actor(t[0],1.75,44+i*70,136,$('mFoes'),true));   // cabe no painel (antes o 4º saía pra fora)
   const b=document.createElement('button'); b.className='btn'; b.textContent=placed.length?'Lutar':'Montar o time';
-  b.onclick=()=>{ if(!placed.length)show('sForm'); else{ acad=null; provaOff(); startBattle(); } }; s.appendChild(b);
+  b.onclick=()=>{ if(!placed.length)show('sForm'); else{ acad=null; expB=null; provaOff(); startBattle(); } }; s.appendChild(b);
 }
 
 /* ---- galeria ---- */

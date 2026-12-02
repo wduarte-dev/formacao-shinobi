@@ -1,6 +1,7 @@
 // state.js — estado da batalha e posições
 "use strict";
 let U=null, chakra, round, autoP=false, maxCombo, foe, hitsR={p:0,e:0}, curSide='p', mark=null, fieldA=null;   // fieldA: campo ativo {side,rounds} (Noite de Névoa)
+let expB=null, expChaseCk=false;   // expB: combate de Expedição ativo (null fora da Expedição)
 let battleRandom=()=>Math.random();
 // semente opcional pra repetir lutas (balanceamento, replays): abrir com ?seed=123. Sem o parâmetro, segue sorte normal (Math.random). Toda a lógica sorteia por battleRandom; o Math.random sobra só nos efeitos visuais.
 const SEED_URL=(()=>{ if(typeof location==='undefined'||typeof URLSearchParams==='undefined')return null;   // Node (testes da regra) não tem URL
@@ -22,15 +23,16 @@ function mkUnit(id,side,slot,row,depth,m,d=N[id]){
 function iniciaCombate(missao,formacao){
   foe=missao;
   U={
-    p:formacao.map((u,i)=>mkUnit(u.id,'p',i,u.row,u.depth,1)),
+    p:formacao.map((u,i)=>{ const unit=mkUnit(u.id,'p',i,u.row,u.depth,1); if(Number.isFinite(u.hp))unit.hp=Math.max(1,Math.min(unit.max,Math.round(u.hp))); return unit; }),
     e:foe.team.map(([id,row,depth],i)=>mkUnit(id,'e',i,row,depth,foe.mult)),
     clones:[]
   };
   chakra={p:CHAKRA_START,e:CHAKRA_START};
-  round=0; maxCombo=0; hitsR={p:0,e:0}; curSide='p'; chainOpenJ=false;
+  round=0; maxCombo=0; hitsR={p:0,e:0}; curSide='p'; chainOpenJ=false; expChaseCk=false;
   fieldA=null; mark=null;
   if(acad)acad.done=false;
   if(prova)provaApply();
+  if(expB&&typeof expApplyStart==='function')expApplyStart();
 }
 const team=s=>U[s].concat(U.clones.filter(u=>u.side===s)), foes=u=>team(u.side==='p'?'e':'p').filter(x=>x.alive);
 const livingClones=u=>U.clones.filter(c=>c.owner===u&&c.alive);
@@ -70,14 +72,14 @@ const CAMPOS_COMBATE=[
 function capturaCombate(){
   const unidades=all().map(u=>[u,CAMPOS_COMBATE.map(k=>k==='dot'&&u.dot?{...u.dot}:u[k])]);
   return {unidades,clones:U.clones.slice(),chakra:{...chakra},round,maxCombo,
-    hitsR:{...hitsR},curSide,mark,fieldA:fieldA&&{...fieldA},chainOpenJ,desafio:acad?.done};
+    hitsR:{...hitsR},curSide,mark,fieldA:fieldA&&{...fieldA},chainOpenJ,expChaseCk,desafio:acad?.done};
 }
 function restauraCombate(foto){
   for(const [u,valores] of foto.unidades)CAMPOS_COMBATE.forEach((k,i)=>{
     u[k]=k==='dot'&&valores[i]?{...valores[i]}:valores[i];
   });
   U.clones=foto.clones.slice();
-  ({round,maxCombo,curSide,mark,chainOpenJ}=foto);
+  ({round,maxCombo,curSide,mark,chainOpenJ,expChaseCk}=foto);
   chakra={...foto.chakra};
   hitsR={...foto.hitsR};
   fieldA=foto.fieldA&&{...foto.fieldA};

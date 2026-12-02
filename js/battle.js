@@ -107,9 +107,9 @@ function ldTip(){ const t=$('ldTip'); t.classList.add('out'); setTimeout(()=>{ t
 // enquanto isso: cenário da missão no fundo, dica girando e o time do jogador correndo em fila no canto (atores normais, o tick anima)
 // missão normal ou Teste de Perseguição (acad): de onde vem o inimigo e o time
 // Campo de Provas (prova.js) também: missão-laboratório fora do mapa
-const curFoe=()=>prova?provaFoe():acad?ACAD_FOE:FOES[foeIx], battleTeam=()=>prova?prova.p:acad?labTeam:placed;
+const curFoe=()=>prova?provaFoe():expB?expB.foe:acad?ACAD_FOE:FOES[foeIx], battleTeam=()=>prova?prova.p:expB?expB.team:acad?labTeam:placed;
 function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'), bar=L.querySelector('.lbar i'), f=curFoe();
-  bar.style.transform='scaleX(0)'; $('ldPct').textContent='0%'; bgExt($('ldBg'),`bg/${f.bg}.png`); $('ldT').textContent=acad?f.name+' · '+ACAD[acad.i].name:f.name;
+  bar.style.transform='scaleX(0)'; $('ldPct').textContent='0%'; bgExt($('ldBg'),`bg/${f.bg}.png`); $('ldT').textContent=expB?`${f.name} · ${f.lvl}`:acad?f.name+' · '+ACAD[acad.i].name:f.name;
   const R=$('ldRun'); R.innerHTML=''; ACT=[];   // sem walk/run: a tela de carregamento não mostra mais o time correndo
   $('ldTip').textContent=TIPS[Math.random()*TIPS.length|0]; clearInterval(ldIv); ldIv=setInterval(ldTip,3200); L.classList.remove('hide');
   const ids=[...battleTeam().map(p=>p.id),...f.team.map(t=>t[0])], t0=Date.now();
@@ -147,8 +147,9 @@ function startBattle2(){
   cancelBattleWork();
   setDevFreeze(false);
   iniciaCombate(curFoe(),battleTeam());
-  if(SEED_URL!==null&&!prova)battleRandom=seededRandom(SEED_URL);   // mesma semente + mesmo time = mesma luta
-  initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
+  if(expB&&!prova)battleRandom=seededRandom(expB.seed);
+  else if(SEED_URL!==null&&!prova)battleRandom=seededRandom(SEED_URL);   // mesma semente + mesmo time = mesma luta
+  initAudio(); show('sBattle'); musStart(acad||prova?0:expB?Math.min(4,Math.max(0,(expB.run.floor||1)-1)):foeIx);
   loadSfx([...U.p,...U.e].map(u=>u.id));
   paused=false; syncTimeHold();
   if(prova)speed=prova.speed;

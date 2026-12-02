@@ -33,6 +33,7 @@
   <div class="ribbon" style="left:60px;top:40px">FORMAÇÃO SHINOBI</div>
   <div class="win"><h3>Vila Oculta</h3>
     <button class="btn big" id="hMap"><i class="ic" style="background-image:url(ui/sword.png)"></i>Missões</button>
+    <button class="btn big" id="hExp"><i class="ic" style="background-image:url(ui/scroll.png)"></i>Expedição</button>
     <button class="btn big" id="hForm"><i class="ic" style="background-image:url(ui/shield.png)"></i>Formação</button>
     <button class="btn big" id="hGal"><i class="ic" style="background-image:url(ui/scroll.png)"></i>Ninjas</button>
     <div class="row"><button class="btn sm on" id="hSnd" aria-pressed="true">Som</button><button class="btn sm" id="hFull">Tela cheia</button><button class="btn sm" id="hLite" title="Menos efeitos visuais: roda melhor em notebook fraco">Leve</button><button class="btn sm" id="hDev" title="Modo dev: libera todos os ninjas sem precisar vencer missões">Modo dev</button><button class="btn sm" id="hNews" title="O que mudou em cada versão">Novidades</button></div>
@@ -81,6 +82,13 @@
     <div class="parch" id="mMap"></div>
     <div class="pnl" id="mSide"></div>
   </div>
+</section>
+
+<section id="sExp" class="scr hide">
+  <div class="bgi" style="background-image:url(bg/sakura.png)"></div><div class="shade"></div>
+  <div id="expTop"></div>
+  <div id="expBody"></div>
+  <div id="expRelicPop" class="parch hide"></div>
 </section>
 
 <section id="sGal" class="scr hide">
@@ -156,6 +164,7 @@
 <script src="js/screens.js"></script>
 <script src="js/academia.js"></script>
 <script src="js/state.js"></script>
+<script src="js/expedicao.js"></script>
 <script src="js/regra.js"></script>
 <script src="js/tocador.js"></script>
 <script src="js/fx.js"></script>
@@ -170,6 +179,7 @@
 <script src="js/kit.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/prova.js"></script>
+<script src="js/expedicao-ui.js"></script>
 <script src="js/main.js"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
