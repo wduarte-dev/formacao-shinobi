@@ -243,7 +243,7 @@ function drawGal(center=true){
    <p><u>Normal:</u> ${n.name}. Alvo: ${TG[n.target]}${n.cause?'. Deixa '+ST[n.cause]:''}${n.burnChance?'. Terra, 75% de chance de dividir em duas chamas, 50% de queimar':n.dot?'. Envenena':''}${n.split?`. ${Math.round(n.split*100)}% de chance de se multiplicar e acertar todos`:''}.</p>
    ${d.strong?`<p><u>Forte</u> (30% de chance por ação sem jutsu): ${d.strong.name}. Alvo: ${TG[d.strong.target]}${d.strong.cause?'. Deixa '+ST[d.strong.cause]:''}${d.strong.stun?'. Paralisa':''}${d.strong.dot?'. Envenena':''}.</p>`:''}
    <p><u>Jutsu:</u> ${j.name} (${j.cost} de chakra, recarga ${d.recast?.cd??j.cd}). Alvo: ${TG[j.target]}; ${j.desc}${j.cause?'. Deixa '+ST[j.cause]:''}.</p>
-   ${d.passive?`<p><u>${d.passive}</u> — um clone absorve o primeiro golpe recebido na rodada.</p>`:''}
+   ${(d.passives||[]).length?d.passives.slice(0,2).map(p=>`<p><u>${p.nome||d.passive||'Passiva'}</u> — ${passivaTxt(p)}</p>`).join(''):`<p><u>Passiva</u> — ???</p>`}
    ${d.chase?`<p><u>Perseguição:</u> ${d.chase.name}. Persegue ${ST[d.chase.on]} e deixa ${ST[d.chase.cause]}.</p>`:
    `<p><u>${d.recast.name}</u> (${d.recast.cost} de chakra). ${d.recast.desc}.</p>
    <p>Imune a D/L/V/R.</p>`}

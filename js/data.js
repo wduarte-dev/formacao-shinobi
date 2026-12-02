@@ -8,6 +8,16 @@
 // L = Lançado baixo (rasteira, anim 'trip' quando o sprite chegar); V = Voo (flutuação alta, o antigo Lançado).
 const ST={D:'Derrubado',L:'Lançado',V:'Voo',R:'Repelido'};
 // FONTE ÚNICA dos ícones de estado de perseguição (D/L/V/R): todos os HUDs leem daqui (troca de arte num lugar só)
+// PASSIVAS (Onda 8, motor em regra.js): até 2 por ninja em `d.passives:[{tipo,...}]`. Tipos:
+//  substituicao | vidaBaixa {atk,def}: + Ataque/Defesa proporcional à vida perdida (0,5 = +50% com 0 de vida) | escudoInicio {pct,rounds}: escudo de pct da vida máx. na rodada 1
+//  curaAntes {mult,vezes,limpa}: antes da ação cura o aliado de menor vida (mult×Ataque, vezes/rodada, limpa N status) | esquiva {pct,perseguicao}: esquiva extra (e de perseguição, se true)
+const PASSIVA_TXT={
+  substituicao:()=>'um clone absorve o primeiro golpe recebido na rodada.',
+  vidaBaixa:p=>`quanto menos vida, mais forte: até +${Math.round((p.atk||0)*100)}% de Ataque e +${Math.round((p.def||0)*100)}% de Defesa.`,
+  escudoInicio:p=>`começa a luta com escudo de ${Math.round(p.pct*100)}% da vida máxima.`,
+  curaAntes:p=>`antes de agir, cura o aliado de menor vida (${Math.round(p.mult*100)}% do Ataque, ${p.vezes||2}x por rodada) e dispersa ${p.limpa??1} status.`,
+  esquiva:p=>`+${p.pct}% de esquiva${p.perseguicao?', inclusive de perseguição':''}.`};
+const passivaTxt=p=>(PASSIVA_TXT[p.tipo]||(()=>'???'))(p);
 const stIcoUrl=s=>`ui/ico/st-${s}.png`;
 const stIcoHtml=s=>s?`<i class="cbadge cico" title="${ST[s]}" style="background-image:url(${stIcoUrl(s)})"></i>`:'';
 const TG={random:'inimigo aleatório',mark:'alvo marcado (senão aleatório)',front:'frente da fileira',row:'fileira inteira',all:'todos os inimigos',weak:'inimigo mais fraco',allies:'todos os aliados',self:'o próprio ninja'};
@@ -67,7 +77,7 @@ const N={
   jutsu:{name:'Zumbido Ensurdecedor',cost:40,cd:4,mult:.8,target:'all',stun:'all',an:'atk2',wave:1,desc:'paralisa todos (não perseguem)'},
   strong:{name:'Estridulação',an:'atk3',mult:1.4,target:'front',ranged:true,cause:'R'},
   chase:{name:'Ceifa Relâmpago',on:'R',cause:'V',mult:.7,mv:'rise'}},
- utsushi:{name:'Utsushi',iniciativa:105,el:'Vento',c:'#9fb0bd',role:'Invocador de clones',passive:'Substituição',hp:760,atk:95,def:12,dodge:20,size:1.05,sfxEl:'Vento',
+ utsushi:{name:'Utsushi',iniciativa:105,el:'Vento',c:'#9fb0bd',role:'Invocador de clones',passive:'Substituição',passives:[{tipo:'substituicao'}],hp:760,atk:95,def:12,dodge:20,size:1.05,sfxEl:'Vento',
   normal:{name:'Combo do Vendaval',target:'front',cause:'V',mult:.3,sequence:['atk1','attackB','attackC'],hits:[.54,.54,.54],contactY:[-78,-16,-110]},
   jutsu:{name:'Legião de Ventos',target:'self',clones:3,duration:3,cost:35,cd:3,desc:'invoca até três clones nas casas livres por três rodadas. Relançar restaura os clones e renova a duração'},
   strong:{name:'Rajada Torta',an:'atk3',target:'front',mult:1.4},

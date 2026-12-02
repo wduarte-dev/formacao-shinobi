@@ -36,11 +36,21 @@ function mostraChakra(){ BUS.emit('chakra',{p:chakra.p,e:chakra.e}); }
 // triângulo elemental (docs/referencia-no.md §15): Fogo>Vento>Raio>Terra>Água>Fogo; Névoa e Gelo herdam Água, Som herda Vento; Espaço e Veneno neutros
 const ELBASE={Fogo:'Fogo','Vento':'Vento',Raio:'Raio',Terra:'Terra','Água':'Água','Névoa':'Água',Gelo:'Água',Som:'Vento'}, ELBEAT={Fogo:'Vento',Vento:'Raio',Raio:'Terra',Terra:'Água','Água':'Fogo'}, ELADV=1.25, ELDIS=.8;
 function elemMul(a,t,el=a.d.el){ const x=ELBASE[el], y=ELBASE[t.d.el]; if(!x||!y)return 1; if(ELBEAT[x]===y)return ELADV; if(ELBEAT[y]===x)return ELDIS; return 1; }
+// PASSIVAS (dados em data.js; até 2 por ninja)
+const passivesOf=u=>(u.d.passives||[]).slice(0,2);
+const pas=(u,tipo)=>passivesOf(u).find(p=>p.tipo===tipo);
+const lostFrac=u=>u.max>0?1-u.hp/u.max:0;
+const atkOf=u=>{ const p=pas(u,'vidaBaixa'); return p?.atk?u.atk*(1+p.atk*lostFrac(u)):u.atk; };
+const defOf=u=>{ const p=pas(u,'vidaBaixa'), d=p?.def?u.def*(1+p.def*lostFrac(u)):u.def; return u.brand>0?d*.7:d; };
+// remoção de status pela cura, na ordem do jogo: Imobilidade, Selamento, Paralisia, Cegueira, Confusão, Chamas, Veneno, Marca
+const CLEANSE_ORDER=[['immob',u=>u.immob>0,u=>{u.immob=0;}],['seal',u=>u.seal>0,u=>{u.seal=0;}],['stun',u=>u.stunned,u=>{u.stunned=false;}],['blind',u=>u.blind>0,u=>{u.blind=0;}],
+  ['conf',u=>u.conf>0,u=>{u.conf=0;}],['burn',u=>u.burn>0,u=>{u.burn=0;}],['dot',u=>!!u.dot,u=>{u.dot=null;}],['brand',u=>u.brand>0,u=>{u.brand=0;}]];
+function cleanse(t,n=1){ let k=0; for(const [,has,clr] of CLEANSE_ORDER){ if(k>=n)break; if(has(t)){ clr(t); k++; } } if(k)mostra(t); return k; }
 function damageRoll(atk,def,element,form,aura,mult,field,roll){
   return Math.max(1,Math.round(element*atk*form*aura*mult*field*(.92+roll*.16)*100/(100+def)));
 }
 function landHit(a,t,m,basic,cls,area=false,el,impact,friendly=false){
-  if(t.d.passive==='Substituição'&&t.subRound!==round){
+  if((pas(t,'substituicao')||t.d.passive==='Substituição')&&t.subRound!==round){
     const clone=livingClones(t)[0];
     if(clone){
       t.subRound=round; hitsR[curSide]++;
@@ -49,7 +59,7 @@ function landHit(a,t,m,basic,cls,area=false,el,impact,friendly=false){
     }
   }
   const element=el??a.d.el, factor=elemMul(a,t,element);
-  const damage=damageRoll(a.atk,t.brand>0?t.def*.7:t.def,factor,1+(unl(a)?.uDmg||0),1+(a.power?.dmg||0),m,fieldMul(a,basic),battleRandom());
+  const damage=damageRoll(atkOf(a),defOf(t),factor,1+(unl(a)?.uDmg||0),1+(a.power?.dmg||0),m,fieldMul(a,basic),battleRandom());
   const adv=Math.sign(factor-1);
   const evt=adv>0?`${element} vence ${t.d.el}`:adv<0?`${t.d.el} resiste a ${element}`:'';
   return hurt(t,area&&t.owner?Math.max(damage,t.hp+t.shield):damage,cls,{adv,evt,impact,friendly});
@@ -155,6 +165,8 @@ function resolveInicioRodada(){
   const roteiro={round, inicio:marca(), passos:[]};
   // Plano automático (dados: jutsu.autoRounds, ex. [1,5,9]): o dono vivo lança o próprio Plano sozinho, sem chakra nem recarga
   for(const u of all()){ const j=u.d.jutsu; if(u.alive&&!u.owner&&j?.field&&j.autoRounds?.includes(round)){ setField(u,j.field); roteiro.passos.push({tipo:'eventos',n:marca()}); } }
+  // passiva escudoInicio: na rodada 1, escudo de pct da vida máx. (some como os escudos de jutsu, em `rounds` rodadas)
+  if(round===1){ for(const u of all()){ const p=u.alive&&!u.owner&&pas(u,'escudoInicio'); if(p){ u.shield=Math.max(u.shield,Math.round(u.max*p.pct)); u.shM=u.shield; u.shR=p.rounds||2; mostra(u); roteiro.passos.push({tipo:'eventos',n:marca()}); } } }
   if(round>1){
     for(const u of all())if(u.alive&&u.cd>0){ u.cd--; mostra(u); }
     roteiro.recargas=marca();
@@ -255,6 +267,18 @@ function* resolveInstantaneos(opening){
     opening=false;
   }while(cast&&all().some(u=>u.armedSkill?.instant));
 }
+// passiva curaAntes: antes da ação, cura o aliado de menor vida (sem Chamas), `vezes` por rodada, e dispersa `limpa` status na ordem do jogo
+function* passivaCuraAntes(u){
+  const p=pas(u,'curaAntes'); if(!p||!u.alive)return;
+  if(u.curaR?.round!==round)u.curaR={round,n:0};
+  while(u.curaR.n<(p.vezes||2)){
+    const al=team(u.side).filter(a=>a.alive&&!a.owner&&a.hp<a.max&&!a.burn).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
+    if(!al)break;
+    u.curaR.n++; const h=Math.round(atkOf(u)*p.mult); al.hp=Math.min(al.max,al.hp+h); cleanse(al,p.limpa??1);
+    BUS.emit('nota',{t:al,txt:'+'+h+' PV',cls:'heal'}); mostra(al);
+    yield {tipo:'aviso',u,texto:'Cura',log:'cura '+(al.d?.name||'um aliado')+' antes de agir'};
+  }
+}
 function* resolveVez(u){
   if(u.owner){
     yield {tipo:'acao',u,sk:u.d.normal,isJ:false};
@@ -271,6 +295,7 @@ function* resolveVez(u){
     u.immob--; mostra(u);
     return;
   }
+  yield* passivaCuraAntes(u);
   const wasStun=u.stunned;
   if(wasStun)yield {tipo:'aviso',u,texto:'sem perseguir',log:'está paralisado: age, mas não persegue'};
   let sk=u.d.normal, isJ=false;
@@ -395,7 +420,7 @@ function refundJutsu(u){
 function fieldMul(a,basic){ if(!fieldA)return 1; const fx=fieldA.fx, mine=a.side===fieldA.side;
   if(mine)return fx.allyAll?.[a.d.el]||(basic&&fx.ally?.[a.d.el])||1; if(!mine&&fx.foe&&fx.foe[a.d.el])return fx.foe[a.d.el]; return 1;}
 const unl=u=>u.solto?u.d.jutsu:null;
-function dodgeOf(t){return (t.d.dodge||0)+(unl(t)?unl(t).uDodge||0:0)+(fieldA&&fieldA.owner===t?fieldA.fx.dodge||0:0);}
+function dodgeOf(t){return (t.d.dodge||0)+(unl(t)?unl(t).uDodge||0:0)+(fieldA&&fieldA.owner===t?fieldA.fx.dodge||0:0)+(pas(t,'esquiva')?.pct||0);}
 // Plano do mesmo dono já ativo: RENOVA (volta para N rodadas, sem apagar nem recriar a cena). Quem tem `recast` nunca cai aqui: o botão vira o relançamento, que ENCERRA com golpe.
 function setField(u,rounds){
   if(fieldA?.owner===u){ fieldA.rounds=rounds; mostra(u); return; }
@@ -573,8 +598,11 @@ function resolveChain(side,t,count){
     chaseTsunami(P);
     let d=0, connected=false;
     P.hitsR=[];
+    // passiva esquiva com `perseguicao`: o alvo pode desviar do elo inteiro (conta como erro: solta o estado)
+    const pe=pas(t,'esquiva'), evade=!!(pe?.perseguicao&&battleRandom()*100<pe.pct);
+    if(evade)BUS.emit('nota',{t,txt:'Esquivou',cls:'info2'});
     for(let k=0;k<P.hits.length&&t.alive;k++){
-      const dealt=landHit(P.c,t,P.mult/P.hits.length,false,'chase',P.tsu);
+      const dealt=evade?null:landHit(P.c,t,P.mult/P.hits.length,false,'chase',P.tsu);
       P.hitsR.push({dealt,n:marca()}); if(dealt!==null){connected=true; d+=dealt;}
     }
     P.tsR=P.alvos.map(o=>{ if(o===t||!o.alive)return null; landHit(P.c,o,P.tsMult,false,'chase',true); return {o,n:marca()}; });
