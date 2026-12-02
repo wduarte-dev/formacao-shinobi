@@ -368,7 +368,8 @@ function* resolveBatalha(){
 // Resolução síncrona de ações e perseguições. Os roteiros são reproduzidos pela tela.
 const availableJutsu=u=>u.d.recast&&fieldA?.owner===u?u.d.recast:u.d.jutsu;
 const selectedJutsu=u=>u.armedSkill||availableJutsu(u);
-const canPrepareJutsu=(u,j)=>j&&u.alive&&u.cd===0&&!u.armedSkill&&chakra[u.side]>=j.cost;
+// requiresPlan: ultimate que só vale com um Plano ativo (se o Plano acabar antes do lançamento, o chakra volta: ver clearField)
+const canPrepareJutsu=(u,j)=>j&&u.alive&&u.cd===0&&!u.armedSkill&&chakra[u.side]>=j.cost&&(!j.requiresPlan||!!fieldA);
 function prepareJutsu(u,j,autoRate=null){
   if(!canPrepareJutsu(u,j)||(autoRate!==null&&!wants(u,j,autoRate)))return false;
   chakra[u.side]-=j.cost;
@@ -410,12 +411,19 @@ function clearField(consumed=false,keepForgeScene=false){
   if(!fieldA)return;
   const {owner,fx}=fieldA;
   fieldA=null;
+  for(const u of all())if(u.armedSkill?.requiresPlan){ refundJutsu(u); mostra(u); }   // ultimate armado perde o Plano: estorna e precisa criar de novo
   if(owner.d.recast){
     if(owner.armedSkill===owner.d.recast){ refundJutsu(owner); mostra(owner); }
     if(!consumed)owner.cd=owner.d.recast.cd;
   }
   mostra(owner);
   BUS.emit('campo',{on:false,fx,consumed,keep:keepForgeScene});
+}
+// quebra geral (jutsu com breakAll): encerra o Plano/campo e dispersa escudos e buffs (aura) dos DOIS lados
+function quebraPlano(){
+  const visual=fieldA?.fx.visual||null; clearField();
+  for(const u of all()){ if(!u.alive)continue; u.shield=0; u.shM=0; u.shR=0; u.power=null; mostra(u); }
+  return visual;
 }
 function pick(u,mode,isJ){
   const fs=foes(u); if(!fs.length)return null;
@@ -462,6 +470,8 @@ function resolveContato(R){
     return {dealt,n:marca()}; });
 }
 function resolveGolpe(u,sk,isJ){
+  // relançar o Plano (jutsu `recast` de quem não é estacionário): encerra o Plano do dono e segue como golpe comum (dano/estado do próprio recast)
+  if(sk===u.d.recast&&!u.d.stationary&&fieldA?.owner===u)clearField(true);
   // Confusão: comum de alvo único ataca um aliado ao acaso; só dano (sem estado, DoT, atordoar nem status)
   const friendly=!isJ&&u.conf>0&&!(sk.target==='row'||sk.target==='all');
   const mates=friendly?team(u.side).filter(a=>a.alive&&a!==u&&!a.owner):[];
@@ -498,7 +508,8 @@ function resolveGolpe(u,sk,isJ){
       if(sk.status)for(const [k,n] of Object.entries(sk.status))if(tryStatus(t)){ t[k]=Math.max(t[k]||0,n); BUS.emit('nota',{t,txt:STATUS[k].name,cls:'state'}); }   // seal / blind / sleep (rodadas = ações do alvo)
       mostra(t); });
     R.nEfeito=marca();
-    if(sk.dispel&&fieldA){ R.campo=fieldA.fx.visual||null; clearField(); R.nCampo=marca(); }
+    if(sk.breakAll){ R.campo=quebraPlano(); R.nCampo=marca(); }
+    else if(sk.dispel&&fieldA){ R.campo=fieldA.fx.visual||null; clearField(); R.nCampo=marca(); }
     R.fim=!!result();
   }
   const stateHit=!confused&&connected.has(main)&&sk.cause&&main.alive;
