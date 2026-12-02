@@ -153,6 +153,8 @@ function resolveInicioRodada(){
   }
   mostraChakra();
   const roteiro={round, inicio:marca(), passos:[]};
+  // Plano automático (dados: jutsu.autoRounds, ex. [1,5,9]): o dono vivo lança o próprio Plano sozinho, sem chakra nem recarga
+  for(const u of all()){ const j=u.d.jutsu; if(u.alive&&!u.owner&&j?.field&&j.autoRounds?.includes(round)){ setField(u,j.field); roteiro.passos.push({tipo:'eventos',n:marca()}); } }
   if(round>1){
     for(const u of all())if(u.alive&&u.cd>0){ u.cd--; mostra(u); }
     roteiro.recargas=marca();
@@ -394,7 +396,9 @@ function fieldMul(a,basic){ if(!fieldA)return 1; const fx=fieldA.fx, mine=a.side
   if(mine)return fx.allyAll?.[a.d.el]||(basic&&fx.ally?.[a.d.el])||1; if(!mine&&fx.foe&&fx.foe[a.d.el])return fx.foe[a.d.el]; return 1;}
 const unl=u=>u.solto?u.d.jutsu:null;
 function dodgeOf(t){return (t.d.dodge||0)+(unl(t)?unl(t).uDodge||0:0)+(fieldA&&fieldA.owner===t?fieldA.fx.dodge||0:0);}
+// Plano do mesmo dono já ativo: RENOVA (volta para N rodadas, sem apagar nem recriar a cena). Quem tem `recast` nunca cai aqui: o botão vira o relançamento, que ENCERRA com golpe.
 function setField(u,rounds){
+  if(fieldA?.owner===u){ fieldA.rounds=rounds; mostra(u); return; }
   clearField();
   fieldA={side:u.side,rounds,owner:u,fx:u.d.jutsu.fieldFx||{}};
   mostra(u);   // botão do dono troca pro relançamento (vista.field)

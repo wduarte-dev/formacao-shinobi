@@ -40,6 +40,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       setField(ally,3); foe.shield=40;
       resolveGolpe(m,{name:'Tufão',target:'front',mult:.1,dispel:true},true);
       check(fieldA===null&&foe.shield>0,'dispel simples só quebra o campo');
+      // 6) mesmo dono lança de novo (sem recast): renova a duração, mesma cena
+      clearField(); setField(ally,3); const fRef=fieldA; fieldA.rounds=1; setField(ally,3);
+      check(fieldA===fRef&&fieldA.rounds===3,'relançar sem recast renova o Plano');
+      // 7) Plano automático: autoRounds lança sozinho no começo da rodada, sem chakra nem recarga
+      clearField(); const jm=m.d.jutsu; m.d={...m.d,jutsu:{...jm,autoRounds:[1,5]}};
+      m.alive=true; chakra.p=0; m.cd=0; round=0; resolveInicioRodada(); const c1=chakra.p;
+      check(fieldA?.owner===m&&m.cd===0,'rodada 1: Plano automático do Mayoi');
+      clearField(); round=1; resolveInicioRodada(); check(!fieldA,'rodada 2: não lança'); round=4; resolveInicioRodada(); check(fieldA?.owner===m,'rodada 5: lança de novo');
     }""")
     assert not errors, errors
     browser.close()
