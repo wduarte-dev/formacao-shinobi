@@ -147,6 +147,7 @@ function startBattle2(){
   cancelBattleWork();
   setDevFreeze(false);
   iniciaCombate(curFoe(),battleTeam());
+  if(SEED_URL!==null&&!prova)battleRandom=seededRandom(SEED_URL);   // mesma semente + mesmo time = mesma luta
   initAudio(); show('sBattle'); musStart(acad||prova?0:foeIx);
   loadSfx([...U.p,...U.e].map(u=>u.id));
   paused=false; syncTimeHold();

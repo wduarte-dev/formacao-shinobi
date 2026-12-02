@@ -2,6 +2,8 @@
 "use strict";
 let U=null, chakra, round, autoP=false, maxCombo, foe, hitsR={p:0,e:0}, curSide='p', mark=null, fieldA=null;   // fieldA: campo ativo {side,rounds} (Noite de Névoa)
 let battleRandom=()=>Math.random();
+// semente opcional pra repetir lutas (balanceamento, replays): abrir com ?seed=123. Sem o parâmetro, segue sorte normal (Math.random). Toda a lógica sorteia por battleRandom; o Math.random sobra só nos efeitos visuais.
+const SEED_URL=(()=>{ const v=new URLSearchParams(location.search).get('seed'); return v!==null&&v!==''&&Number.isFinite(Number(v))?Number(v)>>>0:null; })();
 function seededRandom(seed){
   let state=seed>>>0;
   return ()=>{
