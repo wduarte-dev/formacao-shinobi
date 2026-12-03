@@ -16,6 +16,7 @@ Config (JSON):
   alias         nome -> {of, seq?, fps, loop, pp}  (reaproveita a linha de outra anim, escolhendo os quadros por seq: guard=idle[0], hurt=dano, knockback...; não gasta espaço no atlas)
   xstretch      (opcional) estica só a largura em torno do eixo dos pés: 1.06 = +6% (corpo mais encorpado sem mudar a altura)
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
+  same_scale    nome de outra anim JÁ lida acima: usa a mesma escala dela (clipes de vídeo da mesma câmera; não depende da pose do quadro 0)
   ref           {anim, frame}: escala por referência a outra anim já feita (pulo, que não tem pose de luta): escala dela × massa do quadro equivalente / massa do quadro 0 daqui
   keep_seq      (opcional) nome -> lista de quadros (seq) pras anims do keep_old: corta/reordena sem regerar a arte
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
@@ -134,7 +135,8 @@ def main():
         cells = load_cells(c['src'], c['cols'], c['cell'], c.get('fix_magenta', cfg.get('fix_magenta', False)))
         idx = c.get('frames') or list(range(len(cells)))
         st = c.get('stance', 0); st = len(cells) - 1 if st == -1 else st
-        if 'ref' in c:   # sem pose de luta no sheet (ex.: pulo): escala = escala de OUTRA anim × massa da pose equivalente dela / massa da pose daqui
+        if 'same_scale' in c: scale = done[c['same_scale']][0]   # vídeo: mesma câmera = mesma escala em px do clipe de referência (idle), mesmo sem pose de luta no clipe
+        elif 'ref' in c:   # sem pose de luta no sheet (ex.: pulo): escala = escala de OUTRA anim × massa da pose equivalente dela / massa da pose daqui
             ra, rf = c['ref']['anim'], c['ref']['frame']
             scale = done[ra][0] * mass(done[ra][1][rf][1]) / mass(cells[st][1])
         else: scale = target / mass(cells[st][1])
