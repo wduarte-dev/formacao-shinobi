@@ -160,11 +160,13 @@ $('fClear').onclick=()=>{placed.length=0;save();drawForm();};
 $('fDone').onclick=()=>{sfx.ui('confirma');show('sHub');};
 
 /* ---- mapa de fases ---- */
-const NODE=[[76,372],[196,268],[330,350],[430,206],[500,96]];
+const NODE=[[76,372],[196,268],[330,350],[430,206],[500,96],[290,150],[392,58]];   // 5 da fila + lateral (ramal do nó 2) + secreta (ramal da lateral)
+const BRANCH=[[1,5],[5,6]];
 function drawMap(){
-  if(foeIx>unlocked)foeIx=unlocked;
-  const m=$('mMap'); m.innerHTML=`<svg viewBox="0 0 574 470"><polyline points="${NODE.map(n=>n.join(',')).join(' ')}" fill="none" stroke="#7a5230" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/></svg>`;
-  FOES.forEach((f,i)=>{ const b=document.createElement('button'), lock=i>unlocked, done=i<unlocked;
+  if(!foeAvail(foeIx))foeIx=Math.min(unlocked,LIN-1);
+  const m=$('mMap'); m.innerHTML=`<svg viewBox="0 0 574 470"><polyline points="${NODE.slice(0,LIN).map(n=>n.join(',')).join(' ')}" fill="none" stroke="#7a5230" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/>${BRANCH.filter(([a,b])=>foeAvail(b)||foeAvail(a)&&FOES[b].side&&!FOES[b].secret).map(([a,b])=>`<line x1="${NODE[a][0]}" y1="${NODE[a][1]}" x2="${NODE[b][0]}" y2="${NODE[b][1]}" stroke="#7a5230" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>`).join('')}</svg>`;
+  FOES.forEach((f,i)=>{ if(f.side&&!foeAvail(i)&&(f.secret||!foeAvail(BRANCH.find(x=>x[1]===i)[0])))return;   // lateral some até a fila chegar nela; a secreta só aparece depois de revelada
+    const b=document.createElement('button'), lock=!foeAvail(i), done=foeDone(i);
     b.className='node'+(lock?' lock':'')+(done?' done':'')+(i===foeIx?' sel':''); b.style.left=NODE[i][0]+'px'; b.style.top=NODE[i][1]+'px';
     b.innerHTML=lock?'<i style="background-image:url(ui/lock.png)"></i>':done?'<i style="background-image:url(ui/check.png)"></i>':String(i+1);
     b.onclick=()=>{ if(lock)return; foeIx=i; sfx.ui('missao'); drawMap(); }; m.appendChild(b);

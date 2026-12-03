@@ -99,6 +99,10 @@ const N={
    desc:'instantâneo, mantém a ação. Dá +1/+2/+3 golpes e +20% de dano por 3 rodadas. Custa 18% da vida máxima, ignora escudo e deixa pelo menos 1 PV'},
   chase:{name:'Bomba Dinamite',on:'V',cause:'D',mult:.8,phases:['chase1','chase2','chase3'],kick:{frame:1,foot:[122,56],landing:4}},
   combo:{name:'Rasteira Dinamite',at:10,target:'mark',cause:'L',an:'atk3',mult:.7}},
+ // Vulto (06/12/2026): ajudante genérico REUTILIZÁVEL (npc: fora da Formação e da Galeria; só entra em FOES). Sem jutsu/forte/perseguição: só o básico. Atlas de reserva = Mestre (cinza) até o sprite próprio sair.
+ vulto:{name:'Vulto',iniciativa:95,el:'Neutro',c:'#8a8f9c',role:'Ajudante',npc:true,customSfx:false,sfxEl:'Raio',hp:430,atk:72,def:8,dodge:5,
+  normal:{name:'Golpe Seco',target:'front',mult:1},
+  jutsu:{name:'—',cost:999,cd:0,target:'front',mult:1,an:'atk2',desc:'sem jutsu (custo 999 > chakra máximo: nunca é armado; existe só porque o motor espera um jutsu em todo ninja)'}},
  // Mestre da Academia: chefão dos Testes de Perseguição (npc: fora da Formação e da Galeria). Atlas de reserva = Keshin em cinza (spr/mestre_atlas.png) até ele gerar o sprite.
  mestre:{name:'Mestre ???',iniciativa:100,el:'Neutro',c:'#9a9a9a',role:'Mestre da Academia',npc:true,customSfx:false,sfxEl:'Raio',hp:20000,atk:110,def:20,dodge:0,
   normal:{name:'Palma do Mestre',target:'front',mult:1},
@@ -124,15 +128,20 @@ const ACAD_FOE={name:'Teste de Perseguição',lvl:'Academia',bg:'dojo',mult:1,ai
 // ninjas bloqueados: id -> missão (índice em FOES) que, vencida, libera. O Modo dev (configurações) libera todos.
 // CHECKLIST DO REMASTER (dono, 28/11/2026): até a v1.0 só o Kaen fica liberado; ninja refeito/regerado no estilo novo → sai daqui.
 // 9 = nenhuma missão libera (aparece '???' na Formação/Galeria, segue como inimigo nas missões). Modo dev e Campo de Provas liberam todos.
-const LOCK={raiden:9,fuuka:9,mayoi:9,hiyori:9,doku:9,poko:9,kazan:9};
+const LOCK={raiden:9,fuuka:9,mayoi:9,hiyori:9,doku:9,poko:9,kazan:9,yugami:6};   // yugami:6 = só a missão secreta (FOES[6], Sombra do Lacre) libera
 
 const FOES=[
  {name:'Patrulha da Névoa',lvl:'Fácil',bg:'sakura',mult:.8,ai:.4,team:[['iwao',1,0],['kaen',0,1],['doku',2,1],['mizuha',1,2]]},
  {name:'Esquadrão Trovão',lvl:'Médio',bg:'santuario',mult:1,ai:.7,team:[['iwao',1,0],['fuuka',0,1],['raiden',2,0],['hiyori',1,2]]},
  {name:'Irmandade do Gelo',lvl:'Médio',bg:'noite',mult:1.05,ai:.85,team:[['hiyori',1,0],['raiden',0,0],['poko',2,1],['mizuha',1,2]]},   // unlock:'poko' saiu (checklist do remaster: Poko só volta refeito)
  {name:'Guarda Sombria',lvl:'Difícil',bg:'floresta',mult:1.15,ai:1,team:[['iwao',1,0],['fuuka',0,2],['kaen',2,0],['mayoi',1,1]]},
- {name:'Mestres das Cinzas',lvl:'Muito difícil',bg:'cinzas',mult:1.3,ai:1,team:[['iwao',1,0],['kaen',0,0],['mayoi',2,1],['hiyori',1,2]]}
+ {name:'Mestres das Cinzas',lvl:'Muito difícil',bg:'cinzas',mult:1.3,ai:1,team:[['iwao',1,0],['kaen',0,0],['mayoi',2,1],['hiyori',1,2]]},
+ // MISSÕES LATERAIS (fora da fila linear: `side`). after = vencidas da fila pra aparecer; reveal.maxNinjas = vencer com até N ninjas revela a secreta.
+ {name:'Sentinela do Lacre',lvl:'Médio',bg:'santuario',mult:1.05,ai:.7,side:true,after:2,reveal:{maxNinjas:3},team:[['yugami',1,0],['iwao',0,1],['hiyori',2,0],['mizuha',1,2]]},
+ // SECRETA: boss Yugami (4º item do time = bônus de vida/dano só dessa unidade) + 2 Vultos. Vencer libera o Yugami. bg provisório até o 'glitch' (Vale do Glitch) chegar.
+ {name:'Vale do Glitch',lvl:'Secreta',bg:'noite',mult:1,ai:1,side:true,secret:true,unlock:'yugami',team:[['yugami',1,0,{hp:3.5,atk:1.25}],['vulto',0,1],['vulto',2,1]]}
 ];
+const LIN=FOES.filter(f=>!f.side).length;   // missões da fila linear (as laterais ficam depois)
 const $=id=>document.getElementById(id);
 const IDS=Object.keys(N).filter(id=>!N[id].npc);
 
@@ -142,7 +151,11 @@ const RES={iwao:30,kazan:30,kaen:15,raiden:15,fuuka:15,keshin:15,mestre:30,mizuh
 const resOf=u=>u.res??RES[u.id]??20;   // u.res: só o Campo de Provas define
 const VERSION={v:'1.20',d:'27/11/2026'};   // sobe com tools/bump_version.py (junto com version.json)
 let acadDone=[], acad=null;   // estrelas dos Testes de Perseguição (índices) e o teste em andamento (null = missão normal)
+let sideDone=[], secret=false;   // laterais vencidas (índices de FOES) e missão secreta revelada
 let placed=[], unlocked=0, sel='kaen', foeIx=0, lite=false, own=[], dev=false;   // own: ninjas bloqueados já liberados; dev: Modo dev (libera tudo)
+// missão disponível no mapa / já vencida (fila linear: por `unlocked`; laterais: `after` vencidas; secreta: revelada ou Modo dev)
+const foeAvail=i=>{ const f=FOES[i]; return !f.side?i<=unlocked:f.secret?(secret||dev):unlocked>=(f.after||0); };
+const foeDone=i=>FOES[i].side?sideDone.includes(i):i<unlocked;
 const have=id=>!LOCK[id]||dev||own.includes(id);
 function normalizeSave(s, lowMemory){
   const own=Array.isArray(s?.own)?[...new Set(s.own.filter(id=>Object.hasOwn(LOCK,id)))]:[];
@@ -156,9 +169,10 @@ function normalizeSave(s, lowMemory){
     if(occupied.has(house))continue;
     occupied.add(house); ids.add(id); placed.push({id,row,depth});
   }
-  const unlocked=Number.isInteger(s?.unlocked)?Math.max(0,Math.min(FOES.length-1,s.unlocked)):0;
+  const unlocked=Number.isInteger(s?.unlocked)?Math.max(0,Math.min(LIN-1,s.unlocked)):0;
   const acadDone=Array.isArray(s?.acadDone)?[...new Set(s.acadDone.filter(i=>Number.isInteger(i)&&i>=0&&i<ACAD.length))]:[];
-  return {placed,unlocked,lite:typeof s?.lite==='boolean'?s.lite:lowMemory,own,dev,acadDone};
+  const sideDone=Array.isArray(s?.sideDone)?[...new Set(s.sideDone.filter(i=>Number.isInteger(i)&&i>=LIN&&i<FOES.length))]:[], secret=s?.secret===true;
+  return {placed,unlocked,lite:typeof s?.lite==='boolean'?s.lite:lowMemory,own,dev,acadDone,sideDone,secret};
 }
 function readSave(){
   let saved;
@@ -167,11 +181,11 @@ function readSave(){
   return normalizeSave(saved,!!navigator.deviceMemory&&navigator.deviceMemory<=4);
 }
 function save(){
-  try{ localStorage.setItem('shinobi-save',JSON.stringify({schema:1,placed,unlocked,lite,own,dev,acadDone})); }
+  try{ localStorage.setItem('shinobi-save',JSON.stringify({schema:1,placed,unlocked,lite,own,dev,acadDone,sideDone,secret})); }
   catch(error){ console.warn('Falha ao gravar o save local.',error); }
 }
 
 if(typeof document!=='undefined'){
-  ({placed,unlocked,lite,own,dev,acadDone}=readSave());
+  ({placed,unlocked,lite,own,dev,acadDone,sideDone,secret}=readSave());
   document.body.classList.toggle('lite',lite);
 }

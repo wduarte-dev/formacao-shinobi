@@ -325,7 +325,7 @@ function spritePoint(u,point){
 const AIR_TORSO={
   kaen:[115,87],mizuha:[108,91],raiden:[104,84],iwao:[106,85],fuuka:[99,93],
   hiyori:[86,78],mayoi:[110,90],doku:[112,67],poko:[112,97],
-  utsushic:[91,92],utsushi:[90,89],keshin:[85,86],mestre:[85,86],yugami:[96,93],yugamir:[96,93]
+  utsushic:[91,92],utsushi:[90,89],keshin:[85,86],mestre:[85,86],vulto:[85,86],yugami:[96,93],yugamir:[96,93]
 };
 const airTorso=u=>spritePoint(u,AIR_TORSO[sid(u)]||[96,96]);
 // TELA: cada clone arma a palma em paralelo (escalonados em 90 ms); antes era um por vez e a repulsão do alvo esperava a fila toda (~2 s)
@@ -648,8 +648,10 @@ async function run(){
   sfx[res](); battleOn=false; ACT=[];
   const story=!acad&&!prova&&!expB;   // Campo de Provas e Expedição não liberam missão nem ninja da história
   const expOut=expB?expFinishBattle(res,U.p):null;
-  const hasNext=story&&res==='win'&&foeIx<FOES.length-1;
-  if(story&&res==='win'&&foeIx>=unlocked&&foeIx<FOES.length-1){unlocked=foeIx+1;save();}
+  const fo=FOES[foeIx], hasNext=story&&res==='win'&&!fo.side&&foeIx<LIN-1;
+  if(story&&res==='win'&&!fo.side&&foeIx>=unlocked&&foeIx<LIN-1){unlocked=foeIx+1;save();}
+  let revelou=false;   // lateral vencida: marca; com poucos ninjas (reveal.maxNinjas) revela a secreta
+  if(story&&res==='win'&&fo.side){ if(!sideDone.includes(foeIx))sideDone.push(foeIx); if(fo.reveal&&U.p.length<=fo.reveal.maxNinjas&&!secret){ secret=true; revelou=true; battleAfter(()=>sfx.ui('desbloqueio'),900); } save(); }
   const newN=story&&res==='win'&&FOES[foeIx].unlock&&!have(FOES[foeIx].unlock)?FOES[foeIx].unlock:null; if(newN){own.push(newN);save(); battleAfter(()=>sfx.ui('desbloqueio'),900);}
   if(acad&&res==='win'&&!acadDone.includes(acad.i)){acadDone.push(acad.i); save();}
   $('ink').className=''; $('clist').innerHTML='';
@@ -664,7 +666,7 @@ async function run(){
   }else{
     $('ovT').textContent=acad?(res==='win'?'Desafio concluído!':'Desafio falhou'):res==='win'?'Vitória':'Derrota';
     $('ovP').textContent=`${foe.name} · ${round} rodada${round>1?'s':''}`+(byTime?' · decidido por tempo (mais vida restante)':'');
-    $('ovQ').textContent=acad?`Meta: ${ACAD[acad.i].name} · seu maior combo: x${maxCombo||1}`+(res!=='win'&&!U.e.some(u=>u.alive)?' · o Mestre caiu: o teste é de perseguição, não de dano':''):`Seu maior combo: x${maxCombo||1}`+(res==='win'&&!prova&&foeIx===FOES.length-1?' · Você venceu todas as missões!':'')+(newN?` · ${N[newN].name} desbloqueado! Ele já está na Formação.`:'');
+    $('ovQ').textContent=acad?`Meta: ${ACAD[acad.i].name} · seu maior combo: x${maxCombo||1}`+(res!=='win'&&!U.e.some(u=>u.alive)?' · o Mestre caiu: o teste é de perseguição, não de dano':''):`Seu maior combo: x${maxCombo||1}`+(res==='win'&&!prova&&foeIx===LIN-1?' · Você venceu todas as missões!':'')+(revelou?' · Uma missão secreta apareceu no mapa!':'')+(newN?` · ${N[newN].name} desbloqueado! Ele já está na Formação.`:'');
     $('ovN').classList.toggle('hide',!hasNext); $('ovA').classList.remove('hide'); $('ovB').textContent=acad?'Academia':'Mapa';
   }
   $('resWin').classList.remove('hide');
