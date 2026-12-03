@@ -621,3 +621,5 @@ body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .
 .exp-rbadges{display:flex;flex-wrap:wrap;gap:6px}
 .exp-rbadge{border:2px solid #8a6a40;background:#261a10;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:700}
 
+#kdv{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:900;object-fit:cover;background:#000;pointer-events:none;display:none}
+#kdv.mir{transform:scaleX(-1)}

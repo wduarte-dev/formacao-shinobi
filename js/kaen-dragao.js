@@ -125,43 +125,62 @@ function kdCutin(c,tc,name){
 }
 // REGRA do Dragão de Brasa (fatia 3b), laço fixo: parede na fileira (ordem do x no palco = ordem em que o dragão passa) e depois a queda
 // em todos os vivos; queima; abriu Repelido → perseguição. Tudo já, na ordem de sempre; a tela toca cada acerto no instante dele
-// jutsu completo do Kaen (TELA): selos -> liberação -> cut-in -> dragão cruza a fileira -> reentra por cima e cai -> desintegra
+// CENA CINEMATOGRÁFICA (dono, 03/12/2026): o Dragão de Brasa toca o vídeo inteiro por cima do palco e volta pro cenário com fogo nos alvos.
+// 1ª vez de cada lado na batalha = inteiro; as seguintes começam em KD_CINE_SKIP s. Velocidade acompanha a da luta; Kaen inimigo = espelhado;
+// áudio do próprio vídeo (mudo se o jogo estiver mudo). Vídeo quebrado/sem codec: pula direto pro fogo (a regra já resolveu tudo).
+const KD_CINE_SKIP=4, kdCineSeen=new Set(); let kdVid=null, kdVidP=null;
+function kdVideoLoad(){ if(kdVidP)return kdVidP;
+  const v=document.createElement('video'); v.id='kdv'; v.preload='auto'; v.playsInline=true; v.setAttribute('playsinline',''); v.disablePictureInPicture=true;
+  const src='video/kaen_dragao.'+(v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')?'mp4':'webm'); kdVid=v;
+  const pronto=new Promise(res=>{ v.addEventListener('canplaythrough',()=>res(true),{once:true}); v.addEventListener('error',()=>{ kdVid=null; res(false); },{once:true}); setTimeout(()=>res(v.readyState>=3),8000); });
+  // baixa o vídeo inteiro e toca da memória (blob): salto pro segundo 4 funciona em qualquer servidor e nada de buffer no meio da cena;
+  // sem fetch (file://) cai no arquivo direto
+  kdVidP=fetch(src).then(r=>{ if(!r.ok)throw new Error(r.status); return r.blob(); }).then(b=>URL.createObjectURL(b),()=>src)
+    .then(u=>{ v.src=u; v.load(); return pronto; });
+  return kdVidP; }
+function kdPlayCine(side){ return new Promise(resolve=>{ const v=kdVid; if(!v)return resolve(false);
+  if(!v.isConnected)$('stage').appendChild(v);
+  const first=!kdCineSeen.has(side); kdCineSeen.add(side);
+  const tok=token, rate=()=>Math.min(16,Math.max(.25,speed||1)); let done=false, held=false, stall=0, lt=-1, iv=0;
+  const end=ok=>{ if(done)return; done=true; clearInterval(iv); v.onended=null; v.pause(); v.style.display='none'; resolve(ok); };
+  v.classList.toggle('mir',side!=='p'); v.muted=!sndOn; v.playbackRate=rate(); v.dataset.forced='';
+  let started=false; const go=()=>{ if(done||started)return; started=true; v.style.display='block'; v.onended=()=>end(true);
+    v.play().catch(()=>{ v.muted=true; v.dataset.forced='1'; v.play().catch(()=>end(false)); }); };   // celular sem gesto: toca mudo em vez de travar
+  // play() num vídeo que já terminou volta pro 0: salta primeiro e só dá play quando o salto conclui
+  const alvo=first?0:KD_CINE_SKIP; let seekT=0;
+  if(Math.abs(v.currentTime-alvo)<.05&&!v.ended)go(); else { v.addEventListener('seeked',()=>{ clearTimeout(seekT); go(); },{once:true}); seekT=setTimeout(go,1500); v.currentTime=alvo; }
+  iv=setInterval(()=>{ if(tok!==token)return end(false);
+    if(paused){ if(!v.paused)v.pause(); held=true; return; } if(held){ held=false; v.play().catch(()=>{}); }
+    if(v.playbackRate!==rate())v.playbackRate=rate(); if(v.muted===sndOn&&!v.dataset.forced)v.muted=!sndOn;
+    if(v.currentTime===lt){ if(++stall>40)end(false); } else { stall=0; lt=v.currentTime; } },100);   // 4s sem andar = travou: segue a luta
+}); }
+// jutsu do Kaen (TELA): selos -> cena em vídeo -> volta ao cenário: fogo grande em cada alvo, acertos da parede em sequência e a queda por último
 async function kaenDragonJutsu(R){
-  const {u,main,sk,ts}=R, dir=u.side==='p'?1:-1;
+  const {u,main,sk,ts}=R, tok0=token;
   const done=kdLoad(); const ctx=kdCanvas(); ctx.clearRect(0,0,KD.W,KD.H);
-  sceneOn([u]); skTag(u,sk.name); setAnim(u,'cast'); sfx.cast(u); fxAt(u,'aura',u,1.05,18); u._casting=true; upd(u);   // aura do kit em loop até soltar
-  await sleep(520); await done;
+  sceneOn([u]); skTag(u,sk.name); setAnim(u,'cast'); sfx.cast(u); fxAt(u,'aura',u,1.05,18); u._casting=true; upd(u);
+  await sleep(520); await done; await kdVideoLoad();
+  u._casting=false; upd(u);
+  await kdPlayCine(u.side);
+  if(tok0!==token)throw ABORT;
   if(ts.some(t=>t.side!==u.side))markTargets(ts); else ts.forEach(sceneAdd);
-  u.el.style.zIndex=60; setAnim(u,'atk2',0,true);
-  const rel=Math.max(300,animMs(u,'atk2')*.7), M=kdModel(u,ts,R.av);   // R.av: vivos quando a regra resolveu (a regra já está no fim da ação)
-  await sleep(rel);
-  // ---- liberação: congela com as mãos abertas, cut-in, depois o dragão ----
-  setAnim(u,'atk2',28,'frame'); sfx.jutsu(u); sfx.voz(u,'jutsu'); u._casting=false; upd(u);
-  const plan={wall:M.tg.map(o=>R.wallBy.get(o.t)), slam:R.slam};
-  const hitStep=(r,big)=>{ if(!r)return; fxAt(u,'imp',r.t,.55,-8); tocaAte(r.n); if(r.dealt!==null)spark(r.t,u.d.c,big?12:8); };
-  const fired=new Set(), T0=performance.now(); let T=0, last=T0, released=false;
-  const wallHit=M.hitG.map(t=>M.Wof(t)-.08), wallSlam=M.Wof(M.tSlam)-.16;
-  const mvx=0; u.mv.style.transition='none';
-  try{ await new Promise((resolve,reject)=>{
+  const wall=[...R.wallBy.values()].filter(Boolean), slam=(R.slam||[]).filter(Boolean), pts=[...new Set([...wall,...slam].map(r=>r.t))].map(t=>({t,...cur(t)}));
+  const hitStep=(r,big)=>{ fxAt(u,'imp',r.t,.55,-8); tocaAte(r.n); if(r.dealt!==null)spark(r.t,u.d.c,big?12:8); };
+  const tW=j=>.05+.09*j, tS=.12+.09*wall.length, LEN=tS+1.9, fired=new Set();
+  try{ await new Promise((resolve,reject)=>{ let T=0, last=performance.now();
     const tok=token, tick=now=>{
       if(tok!==token){ ctx.clearRect(0,0,KD.W,KD.H); return reject(ABORT); }
       if(paused){ last=now; requestAnimationFrame(tick); return; }
       T+=Math.min(.05,(now-last)/1000)*speed; last=now;
-      if(!released&&T>=M.tR){ released=true; }
-      const t=M.tgOf(T);
       ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,KD.W,KD.H);
-      ctx.save(); ctx.setTransform(dir,0,0,1,M.p.x-dir*KD.KX,M.p.y-KD.GY); kdDraw(ctx,M,T); ctx.restore();
-      ctx.setTransform(1,0,0,1,0,0); kdCutin(ctx,T-M.tR,sk.name);
-      u.mv.style.transform=`translate(${dir*M.kxo(t)}px,0)`;
-      if(T>M.tR+KD.CUT&&!fired.has('h1')&&t>=M.h1){ fired.add('h1'); setAnim(u,'atk2',28,true); }
-      if(T>=M.tR&&!fired.has('c')){ fired.add('c'); sfx.dragonRoar(); flashSoft(); }
-      wallHit.forEach((w,j)=>{ if(T>=w&&!fired.has('t'+j)){ fired.add('t'+j); sfx.hit(); shake(.5); hitStep(plan.wall[j],false); } });
-      if(T>=wallSlam&&!fired.has('s')){ fired.add('s'); sfx.heavy(); shake(1.1); plan.slam.forEach(r=>hitStep(r,true)); sfx.thud(); }
-      if(T>=M.LEN){ ctx.clearRect(0,0,KD.W,KD.H); return resolve(); }
+      pts.forEach((o,j)=>kdFire(ctx,T-.03*j,o.x,o.y+2,1.0,false,1.3,.95));   // fogo acende, queima e apaga no chão de cada alvo
+      if(!fired.has('c')){ fired.add('c'); flashSoft(); shake(.8); }
+      wall.forEach((r,j)=>{ if(T>=tW(j)&&!fired.has('w'+j)){ fired.add('w'+j); sfx.hit(); hitStep(r,false); } });
+      if(T>=tS&&!fired.has('s')){ fired.add('s'); sfx.heavy(); shake(1.1); slam.forEach(r=>hitStep(r,true)); sfx.thud(); }
+      if(T>=LEN){ ctx.clearRect(0,0,KD.W,KD.H); return resolve(); }
       requestAnimationFrame(tick); };
     requestAnimationFrame(now=>{ last=now; tick(now); }); }); }
   finally{ tocaAte(R.nEfeito); }   // acertos e queimadura (o que vem depois, perseguição, toca em seguida)
-  u.mv.style.transition=''; u.mv.style.transform='';
   if(sk.dot)sfx.apply('burn');
   log(`${nm(u)} solta <b>${sk.name}</b>: ${R.tot} de dano`);
   if(R.fim)await finale(main);
