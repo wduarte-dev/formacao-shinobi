@@ -5,9 +5,11 @@ const PLAN_SCENES={
   mist:{image:'bg/noite-nevoa.png',ambient:'noite_nevoa',sound:'noite'}
 };
 function resetFieldScene(){
-  $('planBg').classList.remove('on');
-  $('planBg').dataset.theme='';
-  $('planBg').style.backgroundImage='';
+  const bg=$('planBg');
+  bg.classList.remove('on','ext');
+  bg.dataset.theme='';
+  bg.dataset.bg='';
+  bg.style.backgroundImage='';
   $('field').classList.remove('plan-active');
   $('fog').classList.remove('on');
   $('planCurtain').getAnimations({subtree:true}).forEach(animation=>animation.cancel());
@@ -16,7 +18,8 @@ function showFieldScene(theme){
   const bg=$('planBg'), plan=PLAN_SCENES[theme];
   if(bg.dataset.theme===(theme||''))return;
   bg.dataset.theme=theme||'';
-  bg.style.backgroundImage=plan?`url(${plan.image})`:'';
+  if(plan)bgExt(bg,plan.image);
+  else{ bg.classList.remove('ext'); bg.dataset.bg=''; bg.style.backgroundImage=''; }
   bg.classList.toggle('on',!!plan);
   $('fog').classList.toggle('on',theme==='mist');
   $('field').classList.toggle('plan-active',!!plan);

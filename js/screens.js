@@ -8,26 +8,37 @@ function show(id){ const enteringFormation=id==='sForm'&&$('sForm').classList.co
   if(id==='sHub')drawHub(); if(id==='sForm')drawForm(enteringFormation); if(id==='sAcad')drawAcad(); if(id==='sMap')drawMap(); if(id==='sGal')drawGal(); if(id==='sExp'&&typeof drawExp==='function')drawExp(); }
 // celular mais largo que 16:9: o palco continua 1152x648 (layout intacto), mas o cenário se estende pras laterais com as pontas da
 // própria imagem ESPELHADAS (emenda invisível, chão na mesma altura). Gera uma vez por imagem (canvas → blob) e guarda.
-const BGX={}, BGE=300;
+const BGX={}, BGX_ORDER=[], BGE=360;
 function bgExt(el,src){ el.classList.remove('ext'); el.style.backgroundImage=`url(${src})`; el.dataset.bg=src;
-  return (BGX[src]||(BGX[src]=new Promise(res=>{ const im=new Image(); im.onerror=()=>res(null);
-    im.onload=()=>{ try{ const w=im.width, h=im.height, E=Math.round(BGE*w/1152), c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w+2*E; c.height=h;
-      x.drawImage(im,E,0); x.save(); x.translate(E,0); x.scale(-1,1); x.drawImage(im,0,0,E,h,0,0,E,h); x.restore();
-      x.save(); x.translate(E+w,0); x.scale(-1,1); x.drawImage(im,w-E,0,E,h,-E,0,E,h); x.restore();
-      c.toBlob(b=>res(b?URL.createObjectURL(b):null)); }catch(e){ res(null); } };   // por file:// o canvas fica "sujo": segue sem estender
-    im.src=src; }))).then(u=>{ if(u&&el.dataset.bg===src){ el.style.backgroundImage=`url(${u})`; el.classList.add('ext'); } }); }
+  if(!BGX[src]){
+    BGX_ORDER.push(src);
+    while(BGX_ORDER.length>5){ const old=BGX_ORDER.find(k=>k!=='bg/sakura.png'&&k!==src); if(!old)break; BGX_ORDER.splice(BGX_ORDER.indexOf(old),1);
+      const p=BGX[old]; delete BGX[old]; p?.then(u=>{ if(u&&u.startsWith('blob:'))URL.revokeObjectURL(u); }); }
+    BGX[src]=new Promise(res=>{ const im=new Image(); im.onerror=()=>res(null);
+      im.onload=()=>{ try{ const w=im.width, h=im.height, E=Math.round(BGE*w/1152), c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w+2*E; c.height=h;
+        x.drawImage(im,E,0); x.save(); x.translate(E,0); x.scale(-1,1); x.drawImage(im,0,0,E,h,0,0,E,h); x.restore();
+        x.save(); x.translate(E+w,0); x.scale(-1,1); x.drawImage(im,w-E,0,E,h,-E,0,E,h); x.restore();
+        c.toBlob(b=>{ c.width=c.height=0; res(b?URL.createObjectURL(b):null); }); }catch(e){ res(null); } };   // por file:// o canvas fica "sujo": segue sem estender
+      im.src=src; });
+  }
+  return BGX[src].then(u=>{ if(u&&el.dataset.bg===src){ el.style.backgroundImage=`url(${u})`; el.classList.add('ext'); } }); }
 document.querySelectorAll('.bgi').forEach(el=>{ const m=(el.getAttribute('style')||'').match(/url\(([^)]+)\)/); if(m)bgExt(el,m[1].replace(/["']/g,'')); });
-// escala do palco. Em tela cheia/app instalado usa o tamanho da TELA (não da janela): puxar a cortina de notificações mostra a
-// barra do sistema por cima e encolhia a janela (o jogo diminuía). Redimensionamento com atraso curto: rotação/teclado não piscam.
+// escala do palco + REGRA GLOBAL DE COBERTURA: calcula a sobra exata do viewport além do palco 1152x648
+// para que todo fundo, plano, vídeo cinematográfico, cortina, cut-in e overlay preencha 100% da tela sem vazar bordas.
 function fitStage(){ const full=document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone;
   let w=innerWidth, h=innerHeight;
   if(full&&screen.width&&screen.height){ const land=w>=h; w=land?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height); h=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height); }
   const wrap=$('wrap');
   w-=Math.max(0,innerWidth-wrap.clientWidth); h-=Math.max(0,innerHeight-wrap.clientHeight);
   const s=Math.min(w/1152,h/648), stage=$('stage');
-  const bleed=Math.max(0,Math.ceil((w/s-1152)/2))+22;
-  stage.style.setProperty('--field-bleed',`${Math.max(300,bleed)}px`);
-  stage.style.setProperty('--plan-bleed',`${bleed}px`);
+  const extraX=Math.max(0,Math.ceil((w/s-1152)/2)), extraY=Math.max(0,Math.ceil((h/s-648)/2));
+  const safeX=extraX+36, safeY=extraY+36;   // +36 px cobre o maior shake do motor (shake(2.1) ≈ 26 px) sem revelar borda
+  stage.style.setProperty('--vp-bleed-x',`${extraX+2}px`);
+  stage.style.setProperty('--vp-bleed-y',`${extraY+2}px`);
+  stage.style.setProperty('--bleed-x',`${safeX}px`);
+  stage.style.setProperty('--bleed-y',`${safeY}px`);
+  stage.style.setProperty('--field-bleed',`${Math.max(BGE,safeX)}px`);
+  stage.style.setProperty('--plan-bleed',`${safeX}px`);
   stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
 let fitT=0;
 addEventListener('resize',()=>{ cancelAnimationFrame(fitT); fitT=requestAnimationFrame(fitStage); }); document.addEventListener('fullscreenchange',fitStage); fitStage();
