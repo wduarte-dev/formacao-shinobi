@@ -32,4 +32,4 @@ Evitar MP3 pra loop (silêncio de encoder cria "pulinho"). Gravar a tela é últ
 - **Voz sem palavras:** por personagem (timbre masculino/feminino/criatura), tipos jutsu/golpe/dor/queda, **com chance** por tipo e trava global de ~350 ms pra não virar gritaria.
 - Ambiente por cenário em `<audio loop>`. Tudo atrás de um objeto `sfx.<evento>()` pra o combate só chamar nomes.
 - Testar com Playwright (`--autoplay-policy=no-user-gesture-required`); o `http.server` do Python **não suporta Range**, então não dá pra "pular" no áudio: acelerar com `playbackRate=16` pra testar o fim da faixa.
-- Documentar o fluxo e a tabela evento→arquivo num `docs/audio.md` do projeto.
+- Documentar o fluxo e a tabela evento→arquivo num `formacao-shinobi-ctx/audio/README.md` do projeto.

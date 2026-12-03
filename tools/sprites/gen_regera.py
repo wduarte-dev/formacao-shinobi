@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Prompts de REGERAÇÃO de anims com defeito (revisão de 22/11/2026, docs/revisao-sprites.md no repo de contexto).
-Uso: python3 tools/sprites/gen_regera.py   -> escreve regera_<nome>_prompt.txt em ../formacao-shinobi-ctx/docs/refs (ou docs/refs).
+"""Prompts de REGERAÇÃO de anims com defeito (revisão de 22/11/2026, historico/revisao-sprites.md no repo de contexto).
+Uso: python3 tools/sprites/gen_regera.py   -> escreve regera_<nome>_prompt.txt em ../formacao-shinobi-ctx/arte/refs (ou docs/refs).
 A ref (idle 4x em fundo verde) de cada ninja vai anexada: regera_refs() gera os PNG a partir de spr/."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_prompts_lotes import RULES, PROP, NINJAS
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CTX = os.path.join(R, '..', 'formacao-shinobi-ctx')
-OUT = os.path.join(CTX if os.path.isdir(CTX) else R, 'docs', 'refs')
+OUT = os.path.join(CTX, 'arte', 'refs') if os.path.isdir(CTX) else os.path.join(R, 'docs', 'refs')
 TRUTH = ("Attached image is the ABSOLUTE source of truth for the character ({N}): copy exactly {LOOK}, face, proportions and pixel scale. "
          "Do NOT redesign or recolor. COLOR LOCK: {LOCK} The character is IDENTICAL in every frame, same colors in every frame.\n")
 

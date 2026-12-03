@@ -6,7 +6,7 @@ Jogo de navegador por turnos estilo formação 3x3 (4v4, combos e perseguições
 
 **Jogar localmente:** `python3 -m http.server 8000` na pasta e abrir http://localhost:8000
 
-- Código: `index.html` + `css/` + `js/` (módulos por responsabilidade, ver `CLAUDE.md`)
+- Código: `index.html` + `css/` + `js/` (módulos por responsabilidade)
 - Teste automático: `python3 tools/test_battle.py . /tmp/shots`
 - Conteúdo: `python3 tools/new_ninja.py verify` confere os dados e os atlas sem rede.
 - Offline: a instalação guarda a base do jogo. Visite as missões com internet para carregar seus sprites, cenários e sons.

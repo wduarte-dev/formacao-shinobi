@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gera docs/prompts-<ninja>.md com os lotes A1..D. Uso: python3 tools/sprites/gen_prompts_lotes.py <ninja>
-Ninja novo = nova entrada em NINJAS. Dinâmica dos lotes: docs/prompts-sprites.md."""
+"""Gera ninjas/<ninja>/prompts.md (repo de contexto ao lado; sem ele, docs/prompts/) com os lotes A1..D. Uso: python3 tools/sprites/gen_prompts_lotes.py <ninja>
+Ninja novo = nova entrada em NINJAS. Dinâmica dos lotes: formacao-shinobi-ctx/arte/sprites/prompts-sprites.md."""
 import sys, os
-_ctx = os.path.join(os.path.dirname(__file__), "..", "..", "..", "formacao-shinobi-ctx", "docs")
-DOCS = _ctx if os.path.isdir(_ctx) else "docs"   # docs de contexto ficam no repo privado quando ele existe ao lado
+_ctx = os.path.join(os.path.dirname(__file__), "..", "..", "..", "formacao-shinobi-ctx")
+CTX = _ctx if os.path.isdir(_ctx) else None   # contexto no repo privado ao lado: prompts vão pra ninjas/<id>/prompts.md de lá
 RULES = """STRICT RULES (highest priority, never break):
 1. LAYOUT: the image has EXACTLY {N} rows and EXACTLY 8 columns, a fixed grid of identical cells, LANDSCAPE image. Do NOT add, remove, merge or skip rows. The image has {N} rows, not more.
 2. ONE animation per row. A row contains ONLY its own animation. NEVER put a frame of another animation in a leftover cell of a row.
@@ -472,7 +472,7 @@ KIT_FX={
  13:'STRICT RULES - REUSABLE EFFECT SHEET, NO CHARACTER:\n1. GRID: exactly 3 rows x 2 columns, equal-sized WIDE cells (each cell twice as wide as tall, 2:1), so the whole canvas is 4:3 landscape. The dragon fills the cell.\n2. NO character, NO person, NO ground line, NO shadow, NO text. Only the dragon head described, nothing else.\n3. The 6 cells are ONE animation read in order, row by row, left to right; all 6 cells are filled.\n4. COLOR (important): draw every effect ONLY in white and gray shades (pure white, light gray, mid gray, and a dark gray 1px outline) so the game can recolor it per element. NO other hue at all: no red, blue, yellow or brown.\n5. True pixel art: hard-edged opaque pixel clusters, flat shading. No gradients, no soft fades, no transparency, no glow halo, no blur, no anti-aliased smoke.\n6. The dragon is centered in each cell; frames 1 to 3 keep a 10% safe margin, while in frames 4 to 6 the dragon is allowed to reach the cell edges (cropped by the edge is NOT allowed: keep the whole head visible, only touching the edge).\n7. BACKGROUND: uniform flat pure green #00FF00, including all gaps. No green on the effect. No labels, borders or grid lines.\nROWS:\nRow 1 to 3 (6 frames in total, 2 per row): FRONT VIEW DRAGON ROAR CUT-IN. An oriental serpent dragon head seen exactly from the FRONT, centered, charging straight toward the viewer (same dragon design as the side-view dragon: overlapping scales, two large horns, a spiky crest, two very long whiskers, no legs, no wings). It starts far away and small and rushes toward the camera while roaring. Frame 1: a small distant head with the mouth closed, whiskers trailing back, about 25% of the cell width. Frame 2: closer, about 45% of the cell width, the mouth starting to open, whiskers streaming outward. Frame 3: closer, about 65% of the cell width, the mouth half open with visible fangs, the whiskers sweeping out to both sides. Frame 4: very close, about 85% of the cell width, the mouth wide open in a roar showing fangs, tongue and throat, the whiskers whipping far out to both sides, the horns reaching the top of the cell. Frame 5: the PEAK, the head fills the cell and the roar is at its maximum, the mouth as wide as possible, the whiskers and the horn tips reaching the edges of the cell. Frame 6: the same roar held, the head slightly shifted and turned a few degrees (a shake), the mouth still wide open. Draw the neck coiling behind the head so it reads as a huge serpent body. No fire, no smoke, no speed lines, no dust, no glow: only the dragon in white and gray.\nWORK METHOD (important): take your time, build the sheet calmly cell by cell, then do a final REVIEW pass: every row must read as one smooth animation from its first to its last cell, with the same scale, and nothing may touch a cell border.'
 }
 
-PADRAO_GERACAO = ("\n[PADRÃO 30/11, docs/padrao-remaster.md] NÃO gerar: DERROTA (a retirada é a entrada invertida), PULO e ESQUIVA (são quadros [3,0,3] da entrada), "
+PADRAO_GERACAO = ("\n[PADRÃO 30/11, formacao-shinobi-ctx/arte/sprites/padrao-remaster.md] NÃO gerar: DERROTA (a retirada é a entrada invertida), PULO e ESQUIVA (são quadros [3,0,3] da entrada), "
                   "VITÓRIA (só ninja stationary) nem BUFF (é o efeito do kit). Gerar: entrada, idle, básico/forte, selos, estados (stun/knockback/launched/knockdown) e perseguição.\n")
 if __name__ == "__main__": sys.stderr.write(PADRAO_GERACAO)
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "kit":
@@ -487,8 +487,10 @@ if __name__ == "__main__" and len(sys.argv) in (4, 5):   # <ninja> <lote> <linha
     print(t); sys.exit()
 if __name__ == "__main__":
     k = sys.argv[1]; P = build(k)
-    head = (f"# {k.title()} — lotes completos (gerado por tools/sprites/gen_prompts_lotes.py)\n\nOrdem e anexos: **A1** ← `docs/refs/elenco_ref.png` → **A2** ← A1 → **B1** ← A2 → **B2** ← B1 → **C** ← B2 → **D** ← qualquer sheet (só paleta). Salvar em `tools/sprites/src/{k}/`.\n\n")
-    open(os.path.join(DOCS, f"prompts-{k}.md"), "w").write(head + "".join(f"## LOTE {a}\n```\n{t}```\n\n" for a, t in P.items()))
+    head = (f"# {k.title()} — lotes completos (gerado por tools/sprites/gen_prompts_lotes.py)\n\nOrdem e anexos: **A1** ← `formacao-shinobi-ctx/arte/refs/elenco_ref.png` → **A2** ← A1 → **B1** ← A2 → **B2** ← B1 → **C** ← B2 → **D** ← qualquer sheet (só paleta). Salvar em `tools/sprites/src/{k}/`.\n\n")
+    dest = os.path.join(CTX, "ninjas", k) if CTX else os.path.join("docs", "prompts")
+    os.makedirs(dest, exist_ok=True)
+    open(os.path.join(dest, "prompts.md" if CTX else f"prompts-{k}.md"), "w").write(head + "".join(f"## LOTE {a}\n```\n{t}```\n\n" for a, t in P.items()))
     d = os.environ.get("OUT")
     if d:
         os.makedirs(d, exist_ok=True)

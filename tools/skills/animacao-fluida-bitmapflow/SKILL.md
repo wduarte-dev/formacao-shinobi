@@ -10,7 +10,7 @@ Resumo: a IA gera POUCAS poses com passo pequeno (ela erra menos), o `align_shee
 ## 1. Triagem (regra do repo: AskUserQuestion, recomendada primeiro)
 O que o ninja faz (ações em sequência), quantas poses (ver §6), onde a arma/acessório fica. **Conceito dele vale mais que o template.** Arma longa: embainhada, mão no cabo, inteira em todo quadro.
 
-## 2. Prompt (um por linha, colado no chat; anexo: `docs/refs/elenco_ref.png`)
+## 2. Prompt (um por linha, colado no chat; anexo: `formacao-shinobi-ctx/arte/refs/elenco_ref.png`)
 ```
 GRID=4x5 python3 tools/sprites/gen_prompts_lotes.py <ninja> A1 1      # 20 poses; GRID=2x5 = 10 poses
 ```
@@ -54,7 +54,7 @@ Se distorcer: passos menores no prompt (mais poses), grid step maior, "Show moti
 - Ciclo que já fecha: **pingpong desligado** (senão vai e volta e dobra a volta). `seq` repete quadros (segurar poses extremas).
 - Só recortar/integrar quando o dono avisar que terminou; depois `audit_atlas.py`, `qa_anim.py`, `test_battle.py`, patch notes e versão.
 
-## 8. O que NÃO funcionou (não repetir; detalhes em `docs/licoes-validadas.md` do repo de contexto)
+## 8. O que NÃO funcionou (não repetir; detalhes em `formacao-shinobi-ctx/memoria/licoes-validadas.md` do repo de contexto)
 Smear por prompt (só dá pose esticada); smear por cópia deslocada/rastro/escala/skew; distorção aleatória em vídeo; fluxo óptico Farneback caseiro. Movimento grande (dash, salto) com Bitmapflow: sem teste, esperar ghosting.
 
 ## 9. Pendente (ideias, não feito)

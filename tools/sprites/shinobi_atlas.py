@@ -10,7 +10,7 @@ gera:
   out/<ninja>_atlas.json (tabela de animações: linha, frames, fps, loop, pingpong)
   out/<ninja>_fx.png / _fx.json  (lote D, células próprias, alpha suave)
   out/<ninja>_preview.png / _fx_preview.png  (conferência visual)
-Detalhes e ajustes manuais: docs/pipeline-sprites.md
+Detalhes e ajustes manuais: formacao-shinobi-ctx/arte/sprites/pipeline.md
 """
 import json, os, argparse
 import numpy as np
