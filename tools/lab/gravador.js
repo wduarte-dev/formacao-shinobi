@@ -109,6 +109,8 @@ function desenhaAtor(c,a,e,k0=1){
   c.save(); c.translate(e.x,e.y); if(e.flip)c.scale(-1,1);
   c.drawImage(im,sx,sy,S.cw,S.ch,-S.ax*k+ox,-S.ay*k,S.cw*k,S.ch*k); c.restore();
 }
+// camadas iguais às do jogo: casa = 10+fila*10+(2-prof) (battle.js); quem age = 60 e o alvo em ação = 55 (combat.js/cine.js)
+const camada=(a,e)=>a.id===V.armado?60:!e.base?55:10+a.fila*10+(2-a.prof);
 function desenha(){
   ctx.imageSmoothingEnabled=false;
   const bg=fundo(V.cena.bg); if(pronto(bg))ctx.drawImage(bg,0,0,W,H); else{ ctx.fillStyle='#223'; ctx.fillRect(0,0,W,H); }
@@ -116,7 +118,7 @@ function desenha(){
   const tr=V.cena.trilhas[V.armado];
   if(tr&&tr.length>1){ ctx.save(); ctx.strokeStyle='rgba(255,210,74,.55)'; ctx.setLineDash([4,4]); ctx.beginPath();
     tr.forEach((s,i)=>{ if(i&&!s.salto)ctx.lineTo(s.x,s.y); else ctx.moveTo(s.x,s.y); }); ctx.stroke(); ctx.restore(); }
-  const est=V.cena.atores.map(a=>({a,e:estado(a.id,V.t)})).sort((p,q)=>p.e.y-q.e.y);
+  const est=V.cena.atores.map(a=>{ const e=estado(a.id,V.t); return {a,e,z:camada(a,e)}; }).sort((p,q)=>p.z-q.z);
   for(const {a,e} of est){
     if(a.id===V.armado){ ctx.save(); ctx.strokeStyle=V.rec?'#ff4a62':'#ffd24a'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(e.x,e.y,30,9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
     desenhaAtor(ctx,a,e);
@@ -242,7 +244,7 @@ function tudo(){ desenhaQuadros(); painelFormacao(); painelTrilhas(); painelSalv
 /* ---------- entrada ---------- */
 function noPalco(ev){ const r=palco.getBoundingClientRect(); return {x:(ev.clientX-r.left)*W/r.width, y:(ev.clientY-r.top)*H/r.height}; }
 function quemEsta(p){
-  const est=V.cena.atores.map(a=>({a,e:estado(a.id,V.t)})).sort((u,v)=>v.e.y-u.e.y);
+  const est=V.cena.atores.map(a=>{ const e=estado(a.id,V.t); return {a,e,z:camada(a,e)}; }).sort((u,v)=>v.z-u.z);
   for(const {a,e} of est){ const k=N[a.ninja]?.size||1; if(Math.abs(p.x-e.x)<45*k&&p.y<e.y+12&&p.y>e.y-125*k)return a.id; }
   return null;
 }
