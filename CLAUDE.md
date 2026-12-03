@@ -43,6 +43,7 @@ Ferramentas que escrevem doc (`gen_prompts_lotes.py`, `new_ninja.py`) usam `../f
 | `js/prova.js`, `tools/prova.py` | **Campo de Provas**: missão-laboratório (modo criativo, tudo manipulável) + impressão digital da luta (hash dos eventos da regra, mesma semente = mesma luta em qualquer velocidade). Rede de segurança do combate; substitui as 5 missões no CI. Mudou o combate de propósito: `--grava`. Ver `tools/README.md` |
 | `tools/qa_gemini.py` | 2ª opinião por visão (Gemini): `strip` (tiras do `qa_anim`), `atlas` (uma chamada por animação), `scene`. Devolve só SUSPEITOS; conferir o quadro antes de agir. Gera `/tmp/gem/gemini.txt` |
 | `tools/sprites/` | pipeline de recorte: `shinobi_atlas.py`, `config/<ninja>.json`, `src/<ninja>/` (sheets originais) |
+| `tools/lab/` | **Laboratório (fora do jogo):** `gravador.html` = o dono grava como quer a animação arrastando os quadros (Motion Sketch + camadas); exporta JSON; `resumo.py` resume pro Claude fazer o ajuste fino. Ver `tools/lab/README.md` |
 | `docs/` | ondas, observações, ninjas, pipeline, prompts de sprite |
 
 Scripts **clássicos** (não ES modules), compartilham o escopo global: a ordem das tags importa e código que roda no carregamento só pode usar o que já foi carregado. Funciona abrindo via servidor local; por `file://` também (sem fetch).
