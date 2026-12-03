@@ -1,27 +1,37 @@
 {
  "ninja": "kaen",
- "target_mass": "old",
+ "target_mass": 79.7,
  "anims": {
   "idle": {
    "src": "sprites_novos/KAEN_V_idle.png",
    "cols": 8,
-   "cell": 520,
+   "cell": 760,
    "fps": 12,
    "loop": 1,
    "pp": 0,
    "ground": "g"
   },
-  "dano": {
+  "hurt": {
    "src": "sprites_novos/KAEN_V_dano.png",
    "cols": 8,
    "cell": 560,
-   "fps": 12,
+   "fps": 24,
    "loop": 0,
    "pp": 0,
    "ground": "g",
-   "same_scale": "idle"
+   "same_scale": "idle",
+   "seq": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
   },
-  "voo": {
+  "launched": {
    "src": "sprites_novos/KAEN_V_voo.png",
    "cols": 8,
    "cell": 680,
@@ -31,15 +41,16 @@
    "ground": "f",
    "same_scale": "idle"
   },
-  "derrubado": {
-   "src": "sprites_novos/KAEN_V_derrubado.png",
+  "knockdown": {
+   "src": "sprites_novos/KAEN_V_knockdown.png",
    "cols": 8,
-   "cell": 680,
+   "cell": 920,
    "fps": 12,
    "loop": 0,
    "pp": 0,
    "ground": "m",
-   "same_scale": "idle"
+   "same_scale": "idle",
+   "shift": 12
   },
   "attack": {
    "src": "sprites_novos/KAEN_V_attack.png",
@@ -88,6 +99,78 @@
     27,
     27
    ]
+  },
+  "strong": {
+   "src": "sprites_novos/KAEN_V_forte.png",
+   "cols": 8,
+   "cell": 1160,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "g",
+   "same_scale": "idle",
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    21,
+    22,
+    22,
+    23,
+    23,
+    24,
+    24,
+    25,
+    25,
+    26,
+    26,
+    27,
+    27,
+    28,
+    28,
+    29,
+    29,
+    30,
+    30,
+    31,
+    31,
+    32,
+    32,
+    33,
+    33,
+    34,
+    34,
+    35,
+    35,
+    36,
+    36,
+    37,
+    37,
+    38,
+    38,
+    39,
+    39
+   ],
+   "shift": 30
   },
   "jutsu": {
    "src": "sprites_novos/KAEN_V_jutsu.png",
@@ -169,111 +252,41 @@
     10
    ]
   },
-  "strong": {
-   "src": "sprites_novos/KAEN_V_forte.png",
+  "guard": {
+   "src": "sprites_novos/KAEN_V_guard.png",
    "cols": 8,
-   "cell": 1160,
-   "fps": 24,
+   "cell": 760,
+   "fps": 12,
    "loop": 0,
    "pp": 0,
    "ground": "g",
-   "same_scale": "idle",
-   "seq": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    21,
-    22,
-    22,
-    23,
-    23,
-    24,
-    24,
-    25,
-    25,
-    26,
-    26,
-    27,
-    27,
-    28,
-    28,
-    29,
-    29,
-    30,
-    30,
-    31,
-    31,
-    32,
-    32,
-    33,
-    33,
-    34,
-    34,
-    35,
-    35,
-    36,
-    36,
-    37,
-    37,
-    38,
-    38,
-    39,
-    39
-   ],
-   "shift": 30
+   "same_scale": "idle"
+  },
+  "victory": {
+   "src": "sprites_novos/KAEN_V_victory.png",
+   "cols": 8,
+   "cell": 880,
+   "fps": 12,
+   "loop": 0,
+   "pp": 0,
+   "ground": "g",
+   "same_scale": "idle"
+  },
+  "entrada": {
+   "src": "sprites_novos/KAEN_V_entrada.png",
+   "cols": 8,
+   "cell": 960,
+   "fps": 12,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "same_scale": "idle"
   }
  },
- "keep_old": [
-  "entrada",
-  "hop",
-  "dodge"
- ],
+ "keep_old": [],
  "alias": {
-  "guard": {
-   "of": "idle",
-   "seq": [
-    0,
-    0,
-    0,
-    0
-   ],
-   "fps": 8
-  },
-  "hurt": {
-   "of": "dano",
-   "seq": [
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8
-   ],
-   "fps": 24
-  },
   "knockback": {
-   "of": "dano",
+   "of": "hurt",
    "seq": [
     3,
     4,
@@ -286,18 +299,23 @@
    ],
    "fps": 12
   },
-  "launched": {
-   "of": "voo",
-   "fps": 12
+  "hop": {
+   "of": "entrada",
+   "seq": [
+    3,
+    1,
+    3
+   ],
+   "fps": 16
   },
-  "knockdown": {
-   "of": "derrubado",
-   "fps": 12
-  },
-  "stun": {
-   "of": "idle",
-   "fps": 8,
-   "loop": 1
+  "dodge": {
+   "of": "entrada",
+   "seq": [
+    3,
+    1,
+    3
+   ],
+   "fps": 14
   },
   "seals": {
    "of": "jutsu",
@@ -313,25 +331,14 @@
    ],
    "fps": 12
   },
+  "stun": {
+   "of": "idle",
+   "fps": 8,
+   "loop": 1
+  },
   "buff": {
    "of": "idle",
-   "seq": [
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "fps": 10
-  },
-  "victory": {
-   "of": "idle",
-   "seq": [
-    0
-   ],
-   "fps": 8,
-   "loop": 1,
-   "pp": 1
+   "fps": 12
   }
  }
 }
