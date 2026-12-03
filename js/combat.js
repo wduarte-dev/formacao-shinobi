@@ -167,7 +167,8 @@ async function playContactStrike(R){
   sfx.swing();
   await dashTo(u,t);
   setAnim(u,an,0,true);
-  u.onFrame=frame=>onFrame.get(frame)?.forEach(action=>action());
+  const fired=new Set();   // a sequência pode repetir um quadro (segura a pose): cada contato/efeito dispara uma vez só
+  u.onFrame=frame=>{ if(fired.has(frame))return; fired.add(frame); onFrame.get(frame)?.forEach(action=>action()); };
   try{
     await sleep(animMs(u,an));
     while(u.af<seqN(anim)-1||frozen)await sleep(16);

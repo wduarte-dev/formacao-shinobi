@@ -38,7 +38,7 @@ SETUP = """async ({side, kind, rate, ko, dodge, capture, row}) => {
     return done;
   };
   window.action=doSkill(actor,actor.d[kind],false).then(()=>new Promise(r=>setTimeout(r,500/rate))).then(()=>{   // a volta é um pulo pra trás (~250 ms): espera antes de exigir o idle
-    const expected=kind==='normal'?[10,20]:[22];
+    const expected=KAEN_STRIKES[kind==='normal'?'atk1':'atk3'].map(c=>c.frame);   // quadros de contato vêm da config do remaster
     const frames=dodge?[]:ko?expected.slice(0,1):expected;
     const base=SH.kaen.anim[kind==='normal'?'atk1':'atk3'][0], COLS=SH.kaen.W/192;   // linha e colunas vêm do V2 (layout do atlas pode mudar)
     const loss=target.max-target.hp;

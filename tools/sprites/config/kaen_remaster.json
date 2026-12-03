@@ -340,5 +340,57 @@
    "of": "idle",
    "fps": 12
   }
+ },
+ "golpes": {
+  "_doc": "contatos dos golpes no atlas novo (quadro = célula da anim); kaen_golpes_remaster.py mede a ponta da lâmina e gera js/kaen-golpes.js. Efeitos: só os clarões de fogo na ponta (o arco do corte já vem desenhado no sprite).",
+  "atk1": {
+   "anim": "attack",
+   "contatos": [
+    {
+     "quadro": 6,
+     "hitstop": 70,
+     "flinch": 5,
+     "dano_dx": -16,
+     "dano_dy": 6,
+     "dano_vida": 0.5,
+     "fx_esc": 1.0
+    },
+    {
+     "quadro": 15,
+     "hitstop": 70,
+     "flinch": 7,
+     "dano_dx": 28,
+     "dano_dy": -18,
+     "fx_esc": 1.1
+    }
+   ]
+  },
+  "atk3": {
+   "anim": "strong",
+   "contatos": [
+    {
+     "quadro": 16,
+     "hitstop": 100,
+     "flinch": 16,
+     "squash": true,
+     "dano_dx": 2,
+     "fx_esc": 1.4
+    }
+   ]
+  },
+  "efeitos": [
+   {
+    "row": 1,
+    "inicio": 0,
+    "fps": 20,
+    "esc": 0.5
+   },
+   {
+    "row": 2,
+    "inicio": -0.02,
+    "fps": 22,
+    "esc": 0.34
+   }
+  ]
  }
 }
