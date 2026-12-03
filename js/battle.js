@@ -114,7 +114,8 @@ function startBattle(){ if(loadingB)return; loadingB=true; const L=$('loading'),
   $('ldTip').textContent=TIPS[Math.random()*TIPS.length|0]; clearInterval(ldIv); ldIv=setInterval(ldTip,3200); L.classList.remove('hide');
   const ids=[...battleTeam().map(p=>p.id),...f.team.map(t=>t[0])], t0=Date.now();
   const fin=()=>{ loadingB=false; clearInterval(ldIv); L.classList.add('hide'); R.innerHTML=''; startBattle2(); };
-  if(typeof kitLoad==='function')kitLoad();
+  if(typeof kitLoad==='function')kitLoad(ids,true);
+  if(!ids.includes('kaen')&&typeof kdVideoRelease==='function')kdVideoRelease();
   const vp=ids.includes('kaen')&&typeof kdLoad==='function'?(kdLoad(), kdCineSeen.clear(), kdVideoLoad()):null;   // cena do Dragão de Brasa: decodifica antes da luta; 1ª vez de cada lado volta a tocar inteira
   const wp=ids.some(i=>N[i]?.warp)?warpPrep(`bg/${f.bg}.png`):null;   // fundo da onda de choque (Yugami) já decodificado
   Promise.race([preloadFx(ids,(n,t)=>{const k=t?n/t:1; bar.style.transform=`scaleX(${k})`; $('ldPct').textContent=Math.round(k*100)+'%';}),new Promise(r=>setTimeout(r,20000))])
@@ -163,10 +164,11 @@ function startBattle2(){
 function mountUnit(u){
     if(!u.spr)Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3));
     const p=pos(u), e=document.createElement('div'); e.className='u '+u.side; e.style.setProperty('--c',u.d.c); e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.zIndex=u.z=10+u.row*10+(2-u.depth);
-    e.style.setProperty('--c',u.d.c); e.style.setProperty('--h',Math.round(124*(u.d.size||1))+'px');
+    e.style.setProperty('--h',Math.round(124*(u.d.size||1))+'px');
     e.innerHTML=`<div class="mv"><div class="sh"></div><div class="aura"><i></i><i></i><i></i></div><div class="st"></div><div class="tg"></div><div class="hpb"><i></i><i class="shb"></i></div><div class="hpn"></div><div class="hb"></div></div>`;
     if(u.side==='e'){const hb=e.querySelector('.hb'); hb.onmouseenter=()=>{if(!devFrozen)e.classList.add('hov');}; hb.onmouseleave=()=>{if(!devFrozen)e.classList.remove('hov');}; hb.onclick=()=>markFoe(u);}
     u.el=e; u.mv=e.firstChild; u.st=e.querySelector('.st'); u.st.appendChild(u.spr); setAnim(u,'idle',Math.random()*8|0);
+    u.ui={hp:e.querySelector('.hpb i'),sh:e.querySelector('.shb'),hpn:e.querySelector('.hpn'),tg:e.querySelector('.tg'),tgHtml:'',hpTxt:''};
     if(u.owner)e.classList.add('clone');
     $('units').appendChild(e);
 }
@@ -178,15 +180,21 @@ function upd(u){
   const v=u.v; if(!v)return;
   if(v.alive&&v.stunned&&!u.d.stationary&&typeof kitStars==='function')kitStars(u);
   if(armadoPose(u)&&u.an==='idle')setAnim(u,'idle');   // acabou de armar: assume a pose de selo
-  if(AURA_KIT.has(u.id)&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução   // estrelas tontas do kit sobre quem está paralisado
+  if(AURA_KIT.has(u.id)&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução
   if(v.alive&&u.d.stationary){
     if(u.an==='idle'&&v.stunned)setAnim(u,'stun');
     else if(u.an==='stun'&&!v.stunned)setAnim(u,'idle');
   }
-  u.el.querySelector('.hpb i').style.transform=`scaleX(${v.hp/v.max})`; u.el.querySelector('.shb').style.transform=`scaleX(${v.alive&&v.shield>0?Math.min(1,v.shield/(v.shM||v.shield)):0})`; u.el.querySelector('.hpn').textContent=v.hp+'/'+v.max;
+  const ui=u.ui;
+  if(ui){
+    ui.hp.style.transform=`scaleX(${v.hp/v.max})`;
+    ui.sh.style.transform=`scaleX(${v.alive&&v.shield>0?Math.min(1,v.shield/(v.shM||v.shield)):0})`;
+    const hpTxt=v.hp+'/'+v.max; if(ui.hpTxt!==hpTxt){ ui.hpTxt=hpTxt; ui.hpn.textContent=hpTxt; }
+    const tgHtml=!v.alive?'':(v.stunned?'<span class="s">P</span>':'')+(v.shield>0?'<span class="e">E</span>':'')+(v.dot?'<span class="d">D</span>':'')+(v.seal>0?'<span class="x">S</span>':'')+(v.blind>0?'<span class="x">C</span>':'')+(v.sleep>0?'<span class="x">Z</span>':'')+(v.immob>0?'<span class="x">I</span>':'')+(v.conf>0?'<span class="x">?</span>':'')+(v.brand>0?'<span class="x">M</span>':'')+(v.burn>0?'<span class="d">F</span>':'');
+    if(ui.tgHtml!==tgHtml){ ui.tgHtml=tgHtml; ui.tg.innerHTML=tgHtml; }
+  }
   u.el.classList.toggle('dead',!v.alive); u.el.classList.toggle('armed',!!v.armed&&v.alive);
   u.el.classList.toggle('powered',v.power&&v.alive);
-  u.el.querySelector('.tg').innerHTML=!v.alive?'':(v.stunned?'<span class="s">P</span>':'')+(v.shield>0?'<span class="e">E</span>':'')+(v.dot?'<span class="d">D</span>':'')+(v.seal>0?'<span class="x">S</span>':'')+(v.blind>0?'<span class="x">C</span>':'')+(v.sleep>0?'<span class="x">Z</span>':'')+(v.immob>0?'<span class="x">I</span>':'')+(v.conf>0?'<span class="x">?</span>':'')+(v.brand>0?'<span class="x">M</span>':'')+(v.burn>0?'<span class="d">F</span>':'');
   for(const s of ['p','e']){ const vs=U[s].map(x=>x.v).filter(Boolean);
     const a=vs.reduce((x,w)=>x+w.hp,0), b=vs.reduce((x,w)=>x+w.max,0); $('thp'+s.toUpperCase()).style.transform=`scaleX(${b?a/b:0})`;
     const sh=vs.reduce((x,w)=>x+(w.alive?w.shield:0),0), shm=vs.reduce((x,w)=>x+(w.alive&&w.shield>0?w.shM||w.shield:0),0); tshEl(s).style.transform=`scaleX(${shm?Math.min(1,sh/shm):0})`; }

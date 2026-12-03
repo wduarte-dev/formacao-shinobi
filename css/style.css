@@ -211,7 +211,8 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 .st.L{transform:translate(calc(var(--d)*10px),-18px)}
 .u.e .spr{transform:scaleX(-1)}
 .spr.glw{background-image:none!important}   /* distorção do Yugami: o canvas .glc desenha o sprite */
-.spr .glc{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.spr.glw .spcv{display:none}
+.spr .spcv,.spr .glc{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .spr.hit{animation:hitj .14s linear}
 @keyframes hitj{0%{translate:0 0;opacity:.55}25%{translate:calc(var(--d,1)*6px) -2px}50%{translate:calc(var(--d,1)*-4px) 0;opacity:.8}75%{translate:calc(var(--d,1)*3px) 0}100%{translate:0 0;opacity:1}}
 .u.turn .sh{background:#fff9;box-shadow:0 0 12px #fff}
@@ -341,16 +342,16 @@ body.lite .swave{box-shadow:none}
 .sk .cost{position:absolute;left:10px;bottom:6px;font-weight:700;font-size:22px;color:#bfe6ff;text-shadow:2px 2px 0 #000,-1px -1px 0 #000}
 .sk .cdv:empty{display:none}
 .sk .cdv{position:absolute;inset:7px;background:#000b;display:grid;place-content:center;font-weight:700;font-size:38px;color:#fff}
-.sk.ready{animation:skr .5s ease-in-out infinite alternate}
-@keyframes skr{from{transform:scale(1);filter:drop-shadow(0 0 2px #fff)}to{transform:scale(1.1);filter:drop-shadow(0 0 10px #fff)}}
-.sk.armed{background-image:url(../ui/skill_slot_active.png);filter:drop-shadow(0 0 8px #ffd24a)}
-.sk.off .kp{filter:saturate(.88) brightness(.88)}
+.sk.ready{animation:skr .5s ease-in-out infinite alternate;box-shadow:0 0 8px #fff}
+@keyframes skr{from{transform:scale(1)}to{transform:scale(1.09)}}
+.sk.armed{background-image:url(../ui/skill_slot_active.png);box-shadow:0 0 8px #ffd24a}
+.sk.off .kp{opacity:.78}
 /* ícone do jutsu (frame do efeito, animado quando dá pra usar) + retratinho no canto, como no NO */
 .sk .ki{position:absolute;inset:7px;background-repeat:no-repeat;background-color:#120a1c;display:none}
 .sk.ic .ki{display:block;box-shadow:inset 0 0 14px var(--c)}
 .sk:not(.off).ic .ki{animation:kic 1s infinite}
 @keyframes kic{from{background-position-x:var(--x0)}to{background-position-x:var(--x1)}}
-.sk.off .ki{filter:grayscale(.9) brightness(.45)}
+.sk.off .ki{opacity:.38}
 .sk.ic .kp{inset:auto;right:3px;top:3px;width:36px;height:36px;z-index:1;border-radius:50%;border:2px solid var(--c);background-color:#2a252c;box-shadow:0 0 0 1px #000,0 0 6px var(--c)}
 .sk.ic .cdv{place-content:end start;padding:0 3px 3px;font-size:27px}
 .sk.ic .cost::before{content:'';display:inline-block;width:9px;height:9px;margin-right:3px;border-radius:50%;background:#5ff0ff;box-shadow:0 0 6px #5ff0ff;vertical-align:2px}
@@ -368,10 +369,11 @@ body.lite .swave{box-shadow:none}
 #rot{display:none;position:fixed;left:0;right:0;bottom:6px;text-align:center;color:#bbb;font:13px system-ui,sans-serif;z-index:5}
 @media (orientation:portrait){#rot{display:block}}
 
-/* modo leve: sem filtros nem animação decorativa (pra notes fracos) */
+/* modo leve agressivo: sem filtros, sem mask-image em efeitos, sem box-shadow pesado nem animações decorativas */
 body.lite .spr,body.lite .cut .cp,body.lite .u.hov .st,body.lite .sk.armed{filter:none}
-
-body.lite #fog::before,body.lite .cut .lines,body.lite .petal{animation:none}
+body.lite #fog::before,body.lite .cut .lines,body.lite .petal,body.lite .sk .ki,body.lite .u:is(.armed,.powered) .aura i{animation:none}
+body.lite .fxi{-webkit-mask-image:none;mask-image:none}
+body.lite .bslash,body.lite .crack i,body.lite .proj,body.lite .sk.ic .ki,body.lite .sk.ic .kp{box-shadow:none}
 body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .u.flyD .spr{filter:none}
 
 /* ninja bloqueado (Formação/Galeria): só a silhueta */

@@ -2,9 +2,9 @@
 // com as folhas gfx do kit (kdGfx/kdFire). A montagem antiga do dragão em peças (spr/kaen_dragao/, cut-in, travessia) saiu em 03/12/2026.
 const KD={W:1152,H:648}, KAEN_MAO=[50,-64.8];   // KAEN_MAO: ponta das mãos do Kaen relativa ao pé (de onde a bola sai)
 const kdcl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), kdeo=x=>{x=kdcl(x);return 1-(1-x)*(1-x);};
-let kdPromise=null, kdCv=null, kdCtx=null, kdScale=1, kdBgTok=0;
-// só o kit de efeitos (kdGfx usa kitCell); carrega na tela de carregamento
-function kdLoad(){ return kdPromise||(kdPromise=Promise.resolve(typeof kitLoad==='function'?kitLoad():0)); }
+let kdCv=null, kdCtx=null, kdScale=1, kdBgTok=0;
+// só as folhas que o Kaen usa (antes chamava kitLoad() sem filtro e carregava as 10 folhas = 60 MB)
+function kdLoad(){ return Promise.resolve(typeof kitLoad==='function'?kitLoad(['kaen']):0); }
 function kdCanvas(){
   const sc=lite?.5:1;
   if(kdCv&&kdCv.isConnected){
@@ -12,13 +12,14 @@ function kdCanvas(){
     return kdCtx;
   }
   kdScale=sc;
-  kdCv=document.createElement('canvas'); kdCv.id='kdc'; kdCv.width=Math.round(KD.W*sc); kdCv.height=Math.round(KD.H*sc); $('cam').appendChild(kdCv); kdCtx=kdCv.getContext('2d'); return kdCtx;
+  kdCv=document.createElement('canvas'); kdCv.id='kdc'; kdCv.width=Math.round(KD.W*sc); kdCv.height=Math.round(KD.H*sc); kdCv.style.display='none'; $('cam').appendChild(kdCv); kdCtx=kdCv.getContext('2d'); return kdCtx;
 }
-function kdClear(){ if(kdCtx&&kdCv)kdCtx.clearRect(0,0,kdCv.width,kdCv.height); }
+function kdClear(){ if(kdCtx&&kdCv){ kdCtx.clearRect(0,0,kdCv.width,kdCv.height); kdCv.style.display='none'; } }
 function kdStopBg(){ kdBgTok++; kdClear(); }
 // efeito de fundo não-bloqueante no #kdc (ex.: brilho de brasas após o vídeo): continua apagando enquanto o Repelir e a perseguição já entram
 function kdRunBg(drawFn,dur){
   const ctx=kdCanvas(), myBg=++kdBgTok, tok=token;
+  if(kdCv)kdCv.style.display='';
   let T=0, last=performance.now(), acc=0;
   const step=now=>{
     if(myBg!==kdBgTok||tok!==token){ if(myBg===kdBgTok)kdClear(); return; }
@@ -136,6 +137,7 @@ async function kaenRainCombo(R){
   const hit=(o,j)=>{ const t=o.t, r=plan[j]; if(!r)return; tocaAte(r.n); if(r.dealt!==null)spark(t,u.d.c,10);
     kitAdd({sheet:'im',row:1,fps:12,sc:.6,x:o.x,y:o.y+2,ay:GFXA.impacto[1]}); fires.push([o,performance.now()]); sfx.heavy(); if(!j){ shake(.7); flashSoft(); } };
   try{ await new Promise((resolve,reject)=>{
+    if(kdCv)kdCv.style.display='';
     const tok=token, tick=now=>{
       if(tok!==token){ kdClear(); return reject(ABORT); }
       if(paused||devFrozen){ last=now; requestAnimationFrame(tick); return; }

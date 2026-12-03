@@ -199,10 +199,14 @@ function hopEcho(u,from,to,duration,life){
       const x=from.x+(to.x-from.x)*f, y=from.y+(to.y-from.y)*f;
       w.className='u '+u.side+' echo'; w.style.zIndex=u.z-1; w.style.pointerEvents='none'; w.style.opacity='0';
       mv.style.transition='none'; mv.style.transform=hopTranslate(x,y-hopState(f).lift);
-      st.className='st'; const sc=u.spr.cloneNode(true); sc.classList.remove('glw'); sc.querySelector('.glc')?.remove(); st.appendChild(sc);
+      st.className='st'; const sc=u.spr.cloneNode(true); sc.classList.remove('glw'); sc.querySelector('.glc')?.remove();
+      const dst=sc.querySelector('.spcv');
+      if(dst&&u.spcv&&u.spcv.width){ dst.width=u.spcv.width; dst.height=u.spcv.height; dst.getContext('2d').drawImage(u.spcv,0,0); }
+      st.appendChild(sc);
       mv.appendChild(st); w.appendChild(mv); $('units').appendChild(w);
       hopAnimation(w,[{opacity:.42},{opacity:0}],life);
-      battleAfter(()=>w.remove(),life,()=>w.remove());
+      const bye=()=>{ if(dst)dst.width=dst.height=0; w.remove(); };
+      battleAfter(bye,life,bye);
     },duration*f);
   }
 }

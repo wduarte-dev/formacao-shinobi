@@ -42,9 +42,9 @@ const ATLAS_SCALE={
 const V2MAP={move:'dash',atk1:'attack',atk2:'jutsu',atk3:'strong',cast:'seals',die:'defeat',down:'knockdown',hurt:'guard'};
 const V2BACK=['hop','attack','attackB','attackC','chase3','strong','jutsu','guard','hurt','buff','dodge','landing','unhood','sit','fireball'];
 for(const [id,v] of Object.entries(V2)){
-  const T={}; for(const [n,[r,f,fps,l,pp,sq0,ox]] of Object.entries(v.a)){ let sq=sq0; const bd=(typeof BADF!=='undefined'&&BADF[id]&&BADF[id][n])||[];   // quadros com defeito (js/badframes.js, gerado pelo audit_atlas.py) ficam de fora
+  const T={}; for(const [n,[r,f,fps,l,pp,sq0,ox,col0]] of Object.entries(v.a)){ let sq=sq0; const bd=(typeof BADF!=='undefined'&&BADF[id]&&BADF[id][n])||[];   // quadros com defeito (js/badframes.js, gerado pelo audit_atlas.py) ficam de fora
     if(bd.length&&!sq&&!pp){ const ok=[...Array(f).keys()].filter(i=>!bd.includes(i)); if(ok.length>=2)sq=ok; }
-    T[n]=[r,0,f,l,fps,V2BACK.includes(n)?'idle':undefined,pp,sq,ATLAS_SCALE[id]?.[n],ox||0]; }   // [9] = ox: o corpo foi deslocado ox px (do atlas) pra esquerda na célula (golpe com arma esticada pra frente); drawFrame devolve com translate
+    T[n]=[r,col0||0,f,l,fps,V2BACK.includes(n)?'idle':undefined,pp,sq,ATLAS_SCALE[id]?.[n],ox||0]; }   // [1] = col0 (início no meio da fileira, compactação de atlas); [9] = ox
   for(const [g,p] of Object.entries(V2MAP)) if(!T[g]&&T[p])T[g]=T[p];
   if(id==='utsushic'){
     T.birth=[...T.vanish]; T.birth[7]=[7,6,5,4,3,2,1,0]; T.birth[5]='idle';
@@ -55,25 +55,50 @@ for(const [id,v] of Object.entries(V2)){
 // forma solta (Yugami sem capuz): outro atlas (<id>r) com os mesmos nomes de anim; u.vsolto (tela) liga a troca, u.solto é da regra
 const sid=u=>u.vsolto&&SH[u.id+'r']?u.id+'r':u.id;
 const an_of=u=>SH[sid(u)].anim;
-function setForm(u,on){ u.vsolto=!!on; const id=sid(u), S=SH[id], e=u.sc*S.k; u.spr.style.backgroundImage=SPR[id]; u.spr.style.backgroundSize=`${S.W*e}px ${S.H*e}px`; glitchSet(u,u.solto); if(S.anim[u.an])drawFrame(u);else setAnim(u,'idle'); }
-// distorção por código: o corpo vira 3 faixas horizontais que escorregam de lado (clones recortados do mesmo quadro)
+// fontes decodificadas dos atlas (SPR_BM: ImageBitmap em 0.5x no modo leve ou 1x; SPR_FB: fallback fora de batalha).
+// Sem cache eterno tipo GLIMG: clearSpriteCaches() libera tudo que saiu da luta e chama bm.close() pra devolver VRAM na hora.
+const SPR_BM={}, SPR_FB={}, GLTINT=new Map();
+function sprReady(im){ return !!(im&&(typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap||(im.complete&&im.naturalWidth))); }
+function sprSource(id){
+  if(SPR_BM[id])return SPR_BM[id];
+  const f=`spr/${id}_atlas.png`;
+  if(typeof KEEP!=='undefined'&&KEEP[f])return {img:KEEP[f],sc:1};
+  let im=SPR_FB[id];
+  if(!im){ im=SPR_FB[id]=new Image(); im.src=f;
+    im.onload=()=>{ for(const a of ACT)if(sid(a)===id)drawFrame(a,true); }; }
+  return {img:im,sc:1};
+}
+function clearSpriteCaches(keepIds){
+  const keep=keepIds instanceof Set?keepIds:new Set(keepIds||[]);
+  for(const id of Object.keys(SPR_BM)){
+    if(keep.has(id))continue;
+    try{ SPR_BM[id].img?.close?.(); }catch(e){}
+    delete SPR_BM[id];
+  }
+  for(const id of Object.keys(SPR_FB)){
+    if(keep.has(id))continue;
+    try{ SPR_FB[id].src=''; }catch(e){}
+    delete SPR_FB[id];
+  }
+  for(const cv of GLTINT.values())if(cv&&cv.width){ cv.width=cv.height=0; }
+  GLTINT.clear();
+}
+function setForm(u,on){ u.vsolto=!!on; const id=sid(u), S=SH[id]; glitchSet(u,u.solto); if(S.anim[u.an])drawFrame(u,true);else setAnim(u,'idle'); }
 // DISTORÇÃO DO YUGAMI (canvas, 30/11/2026, pedido do dono: "REALMENTE dar distorção", não cortar o sprite em 3 e mexer o eixo x).
 // O quadro atual é redesenhado em faixas de 2 px empurradas por ondas (o corpo dobra), depois em colunas de 3 px com onda vertical, com separação
 // de cor (violeta e dourado) e, de vez em quando, um ESTOURO: faixas rasgadas e um bloco do corpo deslocado. Vive num <canvas> DENTRO do u.spr
-// (herda escala, tranco e câmera) e o fundo do sprite some (classe .glw). Solto = contínuo; com capuz = só picos (N[id].glitch.burst).
+// (herda escala, tranco e câmera) e o canvas base some (classe .glw). Solto = contínuo; com capuz = só picos (N[id].glitch.burst).
 // Padrão pixel art: tudo em px inteiros, ~16 quadros/s (passo duro). Modo leve: 1 camada só e faixas de 4 px.
-const GLIMG={}, GLTINT=new Map();
-const glImg=id=>{ let i=GLIMG[id]; if(!i){ const f=`spr/${id}_atlas.png`; i=GLIMG[id]=(typeof KEEP!=='undefined'&&KEEP[f])||new Image();   // reaproveita o Image que a tela de carregamento (preloadFx) já decodificou: outro Image decodifica de novo (~50 ms) no meio do 1º golpe
-    if(!i.src){ const m=/url\(["']?([^"')]+)/.exec(SPR[id]||''); i.src=m?m[1]:f; } } return i; };
-function glTint(id,im,sx,sy,w,h,color){ const k=id+'|'+sx+'|'+sy+'|'+color; let c=GLTINT.get(k); if(c)return c;
-  if(GLTINT.size>160)GLTINT.clear(); c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
-  x.drawImage(im,sx,sy,w,h,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle=color; x.fillRect(0,0,w,h); GLTINT.set(k,c); return c; }
+function glTint(id,im,sx,sy,sw,sh,w,h,color){ const k=id+'|'+sx+'|'+sy+'|'+color; let c=GLTINT.get(k); if(c)return c;
+  if(GLTINT.size>64){ const ok=GLTINT.keys().next().value, oc=GLTINT.get(ok); GLTINT.delete(ok); if(oc)oc.width=oc.height=0; }
+  c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+  x.drawImage(im,sx,sy,sw,sh,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle=color; x.fillRect(0,0,w,h); GLTINT.set(k,c); return c; }
 function glitchSet(u,on){ u.glSolto=!!on; u.glNext=0; (u.gl||[]).forEach(c=>c.remove()); u.gl=[]; glSync(u); }
 function glSync(u){ if(u.glc&&!u.spr.contains(u.glc))u.glc=u.glx=u.glt=u.gltx=null;   // unidade remontada (nova luta): o canvas velho ficou no sprite antigo
   const want=u.glSolto||(u.glB&&performance.now()<u.glB.t1);
   if(want&&!u.glc){ const S=SH[sid(u)], c=document.createElement('canvas'); c.width=S.cw; c.height=S.ch; c.className='glc'; u.spr.appendChild(c);
     u.glc=c; u.glx=c.getContext('2d'); u.glt=document.createElement('canvas'); u.glt.width=S.cw; u.glt.height=S.ch; u.gltx=u.glt.getContext('2d'); u.spr.classList.add('glw'); u.glLast=0; }
-  else if(!want&&u.glc){ u.glc.remove(); u.glc=u.glx=u.glt=u.gltx=null; u.spr.classList.remove('glw'); } }
+  else if(!want&&u.glc){ u.glc.width=u.glc.height=0; u.glc.remove(); if(u.glt)u.glt.width=u.glt.height=0; u.glc=u.glx=u.glt=u.gltx=null; u.spr.classList.remove('glw'); } }
 function glBurst(u,power,ms){ const now=performance.now(); u.glB={t0:now,t1:now+ms,p:power,seed:Math.random()*997}; glSync(u); }
 const glRnd=(seed,k)=>{ const x=Math.sin(seed*12.9898+k*78.233)*43758.5453; return x-Math.floor(x); };
 function glRender(u,now){
@@ -81,9 +106,9 @@ function glRender(u,now){
   if(now-u.glLast<62)return; u.glLast=now;
   const b=u.glB, live=!!b&&now<b.t1;
   if(!u.glSolto&&!live){ u.glB=null; glSync(u); return; }
-  const id=sid(u), S=SH[id], im=glImg(id), a=an_of(u)[u.an];
-  if(!a||!im.complete||!im.naturalWidth)return;
-  const W=S.cw, H=S.ch, columns=S.W/S.cw, cell=a[1]+(u.frame||0), sx=(cell%columns)*W, sy=(a[0]+Math.floor(cell/columns))*H;
+  const id=sid(u), S=SH[id], src=sprSource(id), im=src.img, sc=src.sc, a=an_of(u)[u.an];
+  if(!a||!sprReady(im))return;
+  const W=S.cw, H=S.ch, columns=S.W/S.cw, cell=a[1]+(u.frame||0), sx=(cell%columns)*W*sc, sy=(a[0]+Math.floor(cell/columns))*H*sc;
   const t=now/1000, ctx=u.glx, tx=u.gltx;
   let P=u.glSolto?1.7:0, seed=0;
   if(live){ const k=1-(now-b.t0)/(b.t1-b.t0); P+=b.p*(.45+.55*k); seed=b.seed; }
@@ -94,20 +119,20 @@ function glRender(u,now){
   }
   const step=lite?4:2, rip=P>2.4?Math.min(6,2+Math.floor(P)):0, bands=[];
   for(let i=0;i<rip;i++)bands.push([glRnd(seed,i*3)*H*.88, 5+glRnd(seed,i*3+1)*15, Math.round((glRnd(seed,i*3+2)-.5)*2*(6+4*P))]);
-  const gold=glTint(id,im,sx,sy,W,H,'#f2c14e'), violet=glTint(id,im,sx,sy,W,H,'#7a5cff');
-  const layers=lite?[[im,sx,sy,0,1]]:[[violet,0,0,-Math.round(1+P*1.3),.62],[gold,0,0,Math.round(1+P*1.3),.62],[im,sx,sy,0,1]];
-  ctx.clearRect(0,0,W,H);
-  for(const [src,ox,oy,off,alpha] of layers){
+  const gold=lite?null:glTint(id,im,sx,sy,W*sc,H*sc,W,H,'#f2c14e'), violet=lite?null:glTint(id,im,sx,sy,W*sc,H*sc,W,H,'#7a5cff');
+  const layers=lite?[[im,sx,sy,sc,0,1]]:[[violet,0,0,1,-Math.round(1+P*1.3),.62],[gold,0,0,1,Math.round(1+P*1.3),.62],[im,sx,sy,sc,0,1]];
+  ctx.clearRect(0,0,W,H); ctx.imageSmoothingEnabled=false; tx.imageSmoothingEnabled=false;
+  for(const [srcIm,ox,oy,lsc,off,alpha] of layers){
     tx.clearRect(0,0,W,H);
     for(let y=0;y<H;y+=step){
       let dx=1.15*P*(Math.sin(y*.21+t*7)+.6*Math.sin(y*.057-t*4.1)+.4*Math.sin(y*.43+t*13));
       for(const [by,bh,bd] of bands)if(y>=by&&y<by+bh)dx+=bd;
-      tx.drawImage(src,ox,oy+y,W,step,Math.round(dx)+off,y,W,step);
+      tx.drawImage(srcIm,ox,oy+y*lsc,W*lsc,step*lsc,Math.round(dx)+off,y,W,step);
     }
     ctx.globalAlpha=alpha; const B=.9*Math.min(P,2.5);
     for(let x=0;x<W;x+=3)ctx.drawImage(u.glt,x,0,3,H,x,Math.round(B*Math.sin(x*.19+t*6.2)+.5*B*Math.sin(x*.07-t*3.3)),3,H);
   }
-  if(rip&&!lite){   // bloco do corpo "saltando" de lugar, em dourado
+  if(rip&&!lite&&gold){   // bloco do corpo "saltando" de lugar, em dourado
     const bw=34+glRnd(seed,20)*46, bh=14+glRnd(seed,21)*26, bx=glRnd(seed,22)*(W-bw), by=glRnd(seed,23)*(H-bh);
     ctx.globalAlpha=.85; ctx.drawImage(gold,bx,by,bw,bh,bx+(glRnd(seed,24)-.5)*60,by+(glRnd(seed,25)-.5)*24,bw,bh);
   }
@@ -118,7 +143,7 @@ function glRender(u,now){
 // entre o cenário e o fog (então o escurecer da cena e a névoa passam por cima). Com capuz é mais fraco; solto, bem mais forte (N[id].warp).
 const WARPS=[]; let warpC=null, warpX=null, warpSrc='', warpImg=null;
 function warpEnsure(){ let c=document.getElementById('warp');
-  if(!c){ c=document.createElement('canvas'); c.id='warp'; c.width=384; c.height=216; $('cam').insertBefore(c,$('fog')); }
+  if(!c){ c=document.createElement('canvas'); c.id='warp'; c.width=384; c.height=216; c.style.display='none'; $('cam').insertBefore(c,$('fog')); }
   if(c!==warpC){ warpC=c; warpX=c.getContext('2d'); }
   const src=$('bbg').dataset.bg||''; if(src!==warpSrc){ warpSrc=src; warpImg=new Image(); warpImg.src=src; } }
 // pré-carrega e decodifica o fundo da luta (chamado na tela de carregamento: o 1º golpe não decodifica imagem no meio da animação)
@@ -129,10 +154,10 @@ function warpHit(u,t){ const w=N[u.id]?.warp; if(!w||typeof battleOn==='undefine
   if(t.spr)glBurst(t,1.7*p,520); }
 let warpLast=0;
 function warpStep(now){
-  if(!WARPS.length){ if(warpC&&warpC.dataset.on){ warpX.clearRect(0,0,384,216); warpC.dataset.on=''; } return; }
+  if(!WARPS.length){ if(warpC&&warpC.dataset.on){ warpX.clearRect(0,0,384,216); warpC.dataset.on=''; warpC.style.display='none'; } return; }
   if(now-warpLast<33)return; warpLast=now;   // 30 quadros/s bastam (passo duro de pixel art) e metade do custo
   const img=warpImg; if(!img||!img.complete||!img.naturalWidth)return;
-  const ctx=warpX, nw=img.naturalWidth, sc=nw/384, kh=img.naturalHeight/648; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
+  const ctx=warpX, nw=img.naturalWidth, sc=nw/384, kh=img.naturalHeight/648; if(warpC.style.display==='none')warpC.style.display=''; ctx.clearRect(0,0,384,216); warpC.dataset.on='1';
   for(let i=WARPS.length-1;i>=0;i--){ const w=WARPS[i], k=(now-w.t0)/w.ms; if(k>=1){ WARPS.splice(i,1); continue; }
     const e=1-(1-k)*(1-k), rx=(18+86*Math.sqrt(w.p)*e)*(.55+.45*Math.min(1,w.p)), ry=rx/2.5, A=6*w.p*Math.pow(1-k,1.2);
     // bolha de ar deformado: sobe do chão pela altura do corpo e pega o cenário com detalhe (o chão é liso e não mostraria a dobra).
@@ -151,9 +176,9 @@ function glWarm(){ if(!all().some(u=>N[u.id]?.warp))return; warpEnsure(); const 
   c.globalAlpha=.01; if(warpImg&&warpImg.complete&&warpImg.naturalWidth)c.drawImage(warpImg,0,0,384,216); else c.fillRect(0,0,2,2);   // 1º envio do fundo inteiro pra GPU, quase invisível
   c.clearRect(0,0,384,216); c.globalAlpha=1;
   WARPS.push({x:-500,y:-500,t0,ms:30,p:.01}); warpLast=0; warpStep(t0+5); WARPS.length=0; warpStep(t0+40);
-  // 1º desenho de cada atlas num canvas custa ~35 ms (envio da imagem inteira): o alvo atingido leva glitch, então todo lutador é aquecido agora, não no meio do golpe
   const sc=document.createElement('canvas'); sc.width=sc.height=2; const x=sc.getContext('2d',{willReadFrequently:true});
-  for(const u of all())for(const id of [u.id,u.id+'r'])if(SH[id]){ const im=glImg(id); if(im.complete&&im.naturalWidth){ x.drawImage(im,0,0,1,1,0,0,1,1); x.getImageData(0,0,1,1); } } }
+  for(const u of all())for(const id of [u.id,u.id+'r'])if(SH[id]){ const src=sprSource(id); if(sprReady(src.img)){ x.drawImage(src.img,0,0,1,1,0,0,1,1); x.getImageData(0,0,1,1); } }
+  sc.width=sc.height=0; }
 // quantos passos tem a anim (pingpong vai e volta sem repetir as pontas)
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
@@ -205,13 +230,17 @@ const HITF={kaen:{atk2:.7},mizuha:{atk1:.55}};   // mizuha atk1: o lançamento s
 const hitAt=(u,n)=>HITF[u.id]?.[n]?animMs(u,n)*HITF[u.id][n]:Math.max(150,Math.min(600,animMs(u,n)*.5));
 let ACT=[];                                   // tudo que está sendo animado na tela
 function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, spr=document.createElement('div'); spr.className='spr';
-  spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;background-image:${SPR[id]};background-size:${S.W*e}px ${S.H*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
-  return {id,spr,sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null}; }
+  spr.style.cssText=`left:${-S.ax*e}px;top:${-S.ay*e}px;width:${S.cw*e}px;height:${S.ch*e}px;transform-origin:${S.ax*e}px ${S.ay*e}px`;
+  const spcv=document.createElement('canvas'); spcv.className='spcv'; spcv.width=S.cw; spcv.height=S.ch;
+  spr.appendChild(spcv);
+  return {id,spr,spcv,spctx:spcv.getContext('2d'),sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null,spLastKey:''}; }
 function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';const gb=N[u.id]?.glitch?.burst?.[n]; if(gb)glBurst(u,gb[0],gb[1]); drawFrame(u);}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
 const GHOST={};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu); ninguém usa hoje (o Gigante do Iwao virou efeito próprio)
-function ghostFade(u,bp,scale){ if(typeof battleOn!=='undefined'&&!battleOn)return; const g=u.spr.cloneNode(false); g.classList.remove('glw'); g.style.backgroundPosition=bp; g.style.scale=scale; g.style.pointerEvents='none'; u.spr.parentNode.insertBefore(g,u.spr);
-  const an=g.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(10px) scale(.96)'}],{duration:520,easing:'ease-in',fill:'forwards'}); an.onfinish=()=>g.remove(); battleAfter(()=>g.remove(),900);
+function ghostFade(u,scale){ if(typeof battleOn!=='undefined'&&!battleOn||!u.spcv)return; const g=u.spr.cloneNode(false); g.classList.remove('glw'); g.style.scale=scale; g.style.pointerEvents='none';
+  const c=document.createElement('canvas'); c.className='spcv'; c.width=u.spcv.width; c.height=u.spcv.height; c.getContext('2d').drawImage(u.spcv,0,0); g.appendChild(c);
+  u.spr.parentNode.insertBefore(g,u.spr);
+  const an=g.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(10px) scale(.96)'}],{duration:520,easing:'ease-in',fill:'forwards'}); an.onfinish=()=>{c.width=c.height=0;g.remove();}; battleAfter(()=>{c.width=c.height=0;g.remove();},900);
   if(typeof stoneCrumble==='function')stoneCrumble(u); }
 function frameScale(u,name=u.an,frame=u.frame){
   const scale=an_of(u)[name]?.[8];
@@ -221,22 +250,41 @@ function spriteOffset(u,[x,y],name=u.an,frame=u.frame){
   const S=SH[sid(u)], e=u.sc*S.k*frameScale(u,name,frame);
   return {x:(x-S.ax)*e*(u.side==='e'?-1:1),y:(y-S.ay)*e};
 }
-function drawFrame(u){
-  const S=SH[sid(u)], a=an_of(u)[u.an], e=u.sc*S.k;
+function paintFrame(u,force){
+  u._spDirty=false;
+  if(!u.spcv||!u.spctx||!u.frameCell)return;
+  const id=sid(u), S=SH[id], [cx,ry]=u.frameCell;
+  const src=sprSource(id), im=src.img, sc=src.sc;
+  if(sprReady(im)){
+    const dw=Math.round(S.cw*sc), dh=Math.round(S.ch*sc);
+    if(u.spcv.width!==dw||u.spcv.height!==dh){ u.spcv.width=dw; u.spcv.height=dh; force=true; }
+    const key=id+'|'+cx+'|'+ry+'|'+dw;
+    if(force||u.spLastKey!==key){
+      u.spLastKey=key;
+      u.spctx.clearRect(0,0,dw,dh);
+      u.spctx.imageSmoothingEnabled=false;
+      u.spctx.drawImage(im,cx*dw,ry*dh,dw,dh,0,0,dw,dh);
+    }
+  }else if(im&&!u._spWait){
+    u._spWait=1;
+    im.addEventListener('load',()=>{ u._spWait=0; paintFrame(u,true); },{once:true});
+  }
+}
+function drawFrame(u,force,deferPaint){
+  const id=sid(u), S=SH[id], a=an_of(u)[u.an], e=u.sc*S.k;
   const f=a[7]?a[7][u.af]:u.af<a[2]?u.af:2*a[2]-2-u.af;
-  const prev=u.spr.style.backgroundPosition, prevScale=u.spr.style.scale;
+  const prevScale=u.spr.style.scale;
   const changed=u.frame!==f||u.frameAnim!==u.an;
+  if(a[7]&&u.af===a[7].length-1&&u.af>0&&GHOST[u.id]&&GHOST[u.id][u.an]&&changed)ghostFade(u,prevScale);
   u.frame=f; u.frameAnim=u.an;
   const scale=frameScale(u), cssScale=scale===1?'':String(scale);
   const columns=S.W/S.cw, cell=a[1]+f;
-  u.spr.style.backgroundPosition=`${-(cell%columns)*S.cw*e}px ${-(a[0]+Math.floor(cell/columns))*S.ch*e}px`;
+  const cx=cell%columns, ry=a[0]+Math.floor(cell/columns);
+  u.frameCell=[cx,ry];
   if(prevScale!==cssScale)u.spr.style.scale=cssScale;
   { const tx=a[9]?`${a[9]*e}px 0px`:''; if(u.spr.style.translate!==tx)u.spr.style.translate=tx; }
-  if(u.gl)for(const c of u.gl){
-    c.style.backgroundPosition=u.spr.style.backgroundPosition;
-    if(c.style.scale!==cssScale)c.style.scale=cssScale;
-  }
-  if(a[7]&&u.af===a[7].length-1&&u.af>0&&GHOST[u.id]&&GHOST[u.id][u.an])ghostFade(u,prev,prevScale);
+  u._spDirty=true;
+  if(!deferPaint)paintFrame(u,force);
   if(changed&&u.d?.stationary)kazanPoseChanged(u);
 }
 function actor(id,scale,x,y,parent,flip){ const a=mkSpr(id,scale), el=document.createElement('div'); el.className='sp'+(flip?' flip':''); el.style.left=x+'px'; el.style.top=y+'px';
@@ -253,39 +301,58 @@ const FACEZ={kaen:.84};   // zoom por ninja: a cabeça do Kaen é grande (igual 
 function portrait(el,id,scale,w,h,an,dy){
   if(el.clientWidth&&el.clientHeight){ w=el.clientWidth; h=el.clientHeight; }
   else if(!el._porLater){ el._porLater=1; requestAnimationFrame(()=>{ el._porLater=0; if(el.isConnected&&el.clientWidth)portrait(el,id,scale,w,h,an,dy); }); }
-  const S=SH[id], e=Math.min(scale*0.62,5)*(FACEZ[id]||1)/(N[id]?.size||1), a=an==='icon'?'idle':an||'idle', row=S.anim[a][0];
+  const S=SH[id], e=Math.min(scale*0.62,5)*(FACEZ[id]||1)/(N[id]?.size||1), a=an==='icon'?'idle':an||'idle';
+  const anData=S.anim[a], cols=S.W/S.cw, col0=anData[1]||0, row=anData[0]+Math.floor(col0/cols), col=col0%cols;
   const F=(an==='icon'&&ICON_FACE[id])||FACE[id]?.[a]||[S.hd[0],S.hd[1]-14];
   const offset=an==='icon'?0:dy??(a==='idle'?FACE[id]?.idleOffset||0:0);
   el.style.backgroundImage=SPR[id]; el.style.backgroundSize=`${S.W*e}px ${S.H*e}px`;
-  el.style.backgroundPosition=`${-(F[0]*e-w/2)}px ${-((row*S.ch+F[1]+offset)*e-h/2)}px`; }
+  el.style.backgroundPosition=`${-((col*S.cw+F[0])*e-w/2)}px ${-((row*S.ch+F[1]+offset)*e-h/2)}px`; }
 
 /* ================= LAÇO DE ANIMAÇÃO ================= */
-// modo leve automático: se a batalha roda abaixo de ~30fps por ~3s seguidos (aparelho fraco), liga o modo leve sozinho (dá pra desligar no menu)
-let slowAcc=0, slowN=0, slowW=0;
-function autoLite(raw){ if(!battleOn||paused||devFrozen||lite||document.hidden||raw<=0){slowAcc=slowN=0; if(!battleOn)slowW=0; return;} if(slowW<100){slowW++;return;}   // 100 quadros de aquecimento (carga de imagens)
-  slowAcc+=raw; slowN++;
-  if(slowN>=120){ if(slowAcc/slowN>34){ lite=true; save(); document.body.classList.add('lite'); if(typeof liteUi==='function')liteUi(); } slowAcc=slowN=0; } }
+// modo leve automático por tempo real: após 0,8s de aquecimento, mede ~2,5s; média >31 ms/quadro (<32 fps) liga `lite` na hora e salva (antes exigia 220 quadros = 25s a 9fps)
+let slowAcc=0, slowN=0, slowWarm=0;
+function autoLite(raw){
+  if(!battleOn||paused||devFrozen||lite||document.hidden||raw<=0){ slowAcc=slowN=0; if(!battleOn)slowWarm=0; return; }
+  const dt=Math.min(250,raw);
+  if(slowWarm<800){ slowWarm+=dt; return; }
+  slowAcc+=dt; slowN++;
+  if(slowAcc>=2500&&slowN>=12){
+    if(slowAcc/slowN>31){
+      lite=true; save(); document.body.classList.add('lite');
+      if(typeof liteUi==='function')liteUi();
+    }
+    slowAcc=slowN=0;
+  }
+}
 let speed=1, paused=false, frozen=false, battleOn=false, lastT=0;
 function tick(ts){
-  const elapsed=ts-lastT, raw=Math.min(50,elapsed); lastT=ts; const dt=raw*(battleOn?speed:1);
+  requestAnimationFrame(tick);
+  if(document.hidden){ lastT=ts; return; }
+  const elapsed=lastT?ts-lastT:16.7, raw=Math.min(50,elapsed); lastT=ts;
+  if(!battleOn&&!ACT.length)return;
+  const dt=raw*(battleOn?speed:1);
   if(!(battleOn&&(frozen||paused||devFrozen))){
-    for(const u of ACT){
+    for(let i=0;i<ACT.length;i++){
+      const u=ACT[i];
       if(u.retiradaMs!=null){ animaRetirada(u,dt); continue; }
       if(u.pin)continue; const a=an_of(u)[u.an], per=1000/a[4]; u.at+=dt*(u.ts??1);   // u.ts: câmera lenta por unidade (ex.: capuz do Yugami)
       while(u.at>=per){ u.at-=per;
         if(u.af<seqN(a)-1)u.af++; else if(a[3])u.af=0; else if(a[5]&&!u.hold){setAnim(u,a[5]);break;} else{u.at=0;break;}
-        drawFrame(u);
+        drawFrame(u,false,true);
         u.onFrame?.(u.frame);
         if(frozen){u.at=0;break;}
       }
+      if(u._spDirty)paintFrame(u);
       if(frozen)break;
     }
   }
-  if(!(battleOn&&(paused||devFrozen)))for(const u of ACT)if(u.glc||u.glB||u.glSolto)glRender(u,ts);
-  if(!(battleOn&&(paused||devFrozen)))warpStep(ts);
-  if(battleOn&&!paused&&!devFrozen)fxStep(dt/16.7,Math.min(250,elapsed)*speed);
+  if(battleOn&&!paused&&!devFrozen){
+    for(let i=0;i<ACT.length;i++){ const u=ACT[i]; if(u.glc||u.glB||u.glSolto)glRender(u,ts); }
+    warpStep(ts);
+    fxStep(dt/16.7,Math.min(250,elapsed)*speed);
+    if(typeof ambTick==='function')ambTick(ts);
+  }
   autoLite(elapsed);
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 

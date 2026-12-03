@@ -1,13 +1,15 @@
 // fx.js — partículas e efeitos de elemento (canvas)
 "use strict";
-let fxDirty=false; const FX=[], BOLT=[], SLN=[], WAVES=[]; const fxc=$('fxc').getContext('2d'), K=2.5;
+let fxDirty=false; const FX=[], BOLT=[], SLN=[], WAVES=[]; const fxcEl=$('fxc'), fxc=fxcEl.getContext('2d'), K=2.5;
+if(fxcEl?.style)fxcEl.style.display='none';
 const R=(a,b)=>a+Math.random()*(b-a), pk=a=>a[Math.random()*a.length|0];
 // teto de partículas: no modo leve nasce menos e o limite é menor
-function em(n,f){ const cap=lite?90:260; if(lite)n=Math.ceil(n*.4); for(let i=0;i<n&&FX.length<cap;i++)FX.push(f(i));}
+function em(n,f){ const cap=lite?60:260; if(lite)n=Math.ceil(n*.35); for(let i=0;i<n&&FX.length<cap;i++)FX.push(f(i));}
 // valores em "unidades de efeito": o K converte para o tamanho do palco
 function prt(x,y,dx,dy,vx,vy,g,life,w,h,col,round){return{x:x+dx*K,y:y+dy*K,vx:vx*K,vy:vy*K,g:g*K,life,max:life,w:w*K,h:(h||w)*K,col,round};}
 function fxStep(k,elapsed){
-  const c=fxc; if(!FX.length&&!BOLT.length&&!SLN.length&&!WAVES.length&&!kazanFxActive()){ if(fxDirty){c.clearRect(0,0,384,216);fxDirty=false;} return; } fxDirty=true; c.clearRect(0,0,384,216);
+  const c=fxc; if(!FX.length&&!BOLT.length&&!SLN.length&&!WAVES.length&&!kazanFxActive()){ if(fxDirty){c.clearRect(0,0,384,216);if(fxcEl?.style)fxcEl.style.display='none';fxDirty=false;} return; }
+  if(!fxDirty){ if(fxcEl?.style)fxcEl.style.display=''; fxDirty=true; } c.clearRect(0,0,384,216);
   kazanDraw(c,elapsed);
   for(let i=WAVES.length-1;i>=0;i--){ const w=WAVES[i]; w.t+=k; if(!w.hit&&w.t>=w.crashT){w.hit=true; w.onCrash&&w.onCrash();} if(w.t>=w.end){WAVES.splice(i,1);continue;} drawWave(c,w); }
   for(let i=FX.length-1;i>=0;i--){const p=FX[i]; p.vy+=p.g*k; p.x+=p.vx*k; p.y+=p.vy*k; p.life-=k; if(p.life<=0){FX.splice(i,1);continue;}
@@ -239,22 +241,58 @@ const FXMOVE={pour:'fall',bigfire:'spin',proj:'slide',hit:'slide',jutsu:'rise',c
 // Devolve uma Promise; onp(feito,total) alimenta a barra da tela de carregamento.
 const KEEP={};
 const KAEN_STRIKE_ATLAS='spr/kaen_golpes.png';
-function preloadFx(ids,onp){ const fs=[]; for(const id of new Set(ids)){ fs.push(`spr/${id}_atlas.png`,`spr/${id}_fx.png`); if(N[id]?.jutsu.clones)fs.push('spr/utsushic_atlas.png'); if(id==='kazan')fs.push(...Object.keys(KAZAN_ART).map(kazanArtPath));
+function preloadFx(ids,onp){
+  const fs=[], keepIds=new Set();
+  for(const id of new Set(ids)){
+    keepIds.add(id);
+    fs.push(`spr/${id}_atlas.png`,`spr/${id}_fx.png`);
+    if(N[id]?.jutsu.clones){ keepIds.add('utsushic'); fs.push('spr/utsushic_atlas.png'); }
+    if(id==='kazan')fs.push(...Object.keys(KAZAN_ART).map(kazanArtPath));
     if(id==='kaen')fs.push(KAEN_STRIKE_ATLAS);
     const plan=PLAN_SCENES[N[id]?.jutsu.fieldFx?.visual];
-    if(plan)fs.push(plan.image); if(SH[id+'r'])fs.push(`spr/${id}r_atlas.png`); }
-  for(const k of Object.keys(KEEP))if(!fs.includes(k))delete KEEP[k];   // solta o que não é desta luta (cada atlas decodificado pesa ~16MB; sem isso o cache só crescia ao trocar de time)
+    if(plan)fs.push(plan.image);
+    if(SH[id+'r']){ keepIds.add(id+'r'); fs.push(`spr/${id}r_atlas.png`); }
+  }
+  const fsSet=new Set(fs);
+  for(const k of Object.keys(KEEP))if(!fsSet.has(k)){ try{ KEEP[k].src=''; }catch(e){} delete KEEP[k]; }
+  if(typeof clearSpriteCaches==='function')clearSpriteCaches(keepIds);
+  const wantHalf=!!(typeof lite!=='undefined'&&lite&&typeof createImageBitmap==='function');
   let n=0; if(onp)onp(0,fs.length);
-  return Promise.all(fs.map(f=>{ if(!KEEP[f]){ const im=KEEP[f]=new Image(); im.src=f; KEEP[f]=im; }
+  return Promise.all(fs.map(f=>{
+    const m=/^spr\/([a-z0-9_]+)_atlas\.png$/.exec(f), aid=m&&m[1];
+    // se já temos o ImageBitmap pronto na escala desejada, pula recarregar
+    if(aid&&SPR_BM[aid]){
+      if(SPR_BM[aid].sc===(wantHalf?.5:1)){
+        if(typeof SPR_FB!=='undefined'&&SPR_FB[aid]){ try{ SPR_FB[aid].src=''; }catch(e){} delete SPR_FB[aid]; }
+        n++; if(onp)onp(n,fs.length); return Promise.resolve();
+      }
+      if(!wantHalf){ try{ SPR_BM[aid].img?.close?.(); }catch(e){} delete SPR_BM[aid]; }
+    }
+    if(!KEEP[f]){ const im=KEEP[f]=new Image(); im.src=f; }
     const im=KEEP[f], done=()=>{ n++; if(onp)onp(n,fs.length); };
-    return (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(done); })); }
+    return (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(aid&&typeof SPR_FB!=='undefined'&&SPR_FB[aid]){ try{ SPR_FB[aid].src=''; }catch(e){} delete SPR_FB[aid]; }
+      if(aid&&wantHalf&&im.complete&&im.naturalWidth){
+        try{
+          const bm=await createImageBitmap(im,{resizeWidth:im.naturalWidth>>1,resizeHeight:im.naturalHeight>>1,resizeQuality:'pixelated'});
+          if(SPR_BM[aid]?.img?.close)SPR_BM[aid].img.close();
+          SPR_BM[aid]={img:bm,sc:.5};
+          // solta o bitmap full-res do KEEP no modo leve: corta ~75% da RAM dos atlas no celular
+          im.src=''; delete KEEP[f];
+        }catch(e){}
+      }
+    }).then(done);
+  }));
+}
 let fxLive=0;   // quantos efeitos desenhados existem agora; passou do teto, os de baixa prioridade (o.lo) nem nascem
 function clearBattleFx(){
   FX.length=BOLT.length=SLN.length=WAVES.length=0;
   fxLive=0;
   $('fx').replaceChildren();
   if(fxDirty){ fxc.clearRect(0,0,384,216); fxDirty=false; }
+  if(fxcEl?.style)fxcEl.style.display='none';
   if(typeof kdStopBg==='function')kdStopBg();
+  if(typeof kitReset==='function')kitReset();
 }
 function contactFx(u,fx){
   const p=pos(u), shift=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform), dir=u.side==='p'?1:-1;

@@ -1,6 +1,6 @@
 // main.js — ligação dos botões e inicialização
 "use strict";
-function leave(to){cancelBattleWork(); setDevFreeze(false); setPaused(false); battleOn=false; musStop(); ambSndStop(); show(to); musMenu();}
+function leave(to){cancelBattleWork(); setDevFreeze(false); setPaused(false); battleOn=false; if(typeof ambStop==='function')ambStop(); if(typeof kdVideoRelease==='function')kdVideoRelease(); musStop(); ambSndStop(); show(to); musMenu();}
 function toggleDevFreeze(){ if(dev&&battleOn)setDevFreeze(!devFrozen); }
 document.addEventListener('keydown',e=>{
   if(e.repeat||!dev||!battleOn)return;

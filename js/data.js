@@ -164,7 +164,8 @@ function readSave(){
   let saved;
   try{ saved=JSON.parse(localStorage.getItem('shinobi-save')); }
   catch(error){ console.warn('Falha ao ler o save local.',error); }
-  return normalizeSave(saved,!!navigator.deviceMemory&&navigator.deviceMemory<=4);
+  const lowDev=(!!navigator.deviceMemory&&navigator.deviceMemory<=4)||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches&&(!navigator.hardwareConcurrency||navigator.hardwareConcurrency<=6));
+  return normalizeSave(saved,lowDev);
 }
 function save(){
   try{ localStorage.setItem('shinobi-save',JSON.stringify({schema:1,placed,unlocked,lite,own,dev,acadDone})); }
