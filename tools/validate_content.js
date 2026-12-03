@@ -22,6 +22,7 @@ function png(name){
   }catch(error){errors.push(name+' — '+error.message);return [0,0];}
 }
 for(const [id,unit] of Object.entries(N)){
+  if(unit.danoElemental!==undefined)check(Number.isFinite(unit.danoElemental)&&unit.danoElemental>=0,id+'.danoElemental','dano elemental inválido');
   for(const key of ['hp','atk','def'])check(Number.isFinite(unit[key])&&unit[key]>=(key==='def'?0:1),'N.'+id+'.'+key,'atributo inválido');
   check(SH[id]?.anim.idle&&SH[id].anim.cast,'N.'+id,'idle/cast ausente');
   for(const key of ['normal','jutsu','strong','chase','recast','volley']){

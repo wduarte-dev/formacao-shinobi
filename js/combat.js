@@ -290,8 +290,11 @@ async function tocaAcao(A){
         setAnim(u,'atk2',0,true);
         await sleep(Math.round(animMs(u,'atk2')*.6));
       }
-      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(gg)iwaoLaje(a); if(sk.heal){ if(!rainPlane(u,a))fxAt(u,'jutsu',a,1.1); } else if(!gg)fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
-        if(sk.heal){sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));}
+      A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(gg)iwaoLaje(a);
+        if(h!==undefined){
+          if(!rainPlane(u,a))fxAt(u,'jutsu',a,1.1);
+          sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));
+        }else if(!gg&&!sk.heal)fxAt(u,'jutsu',a,1.1);
         if(sk.shield){sfx.shield(); stoneWall(a); kitBuff(a); fl(a,'escudo','shieldf'); em(18,i=>{const g=i/18*6.28;return prt(p.x,p.y,Math.cos(g)*8,-28+Math.sin(g)*8,Math.cos(g)*1.6,Math.sin(g)*1.6,0,R(14,20),4,0,pk(['#8fd0ff','#ffffff']));});}
         tocaAte(n); });
       if(gg)gigante(A.recs.map(r=>r.a));
@@ -564,6 +567,11 @@ async function intro(){
   await Promise.all(all().filter(u=>u.d.stationary).map(kazanSit));
   $('rd').textContent='Rodada 1'; ink('Rodada 1'); await sleep(700);
 }
+function tocaDanoPeriodico(p){
+  sfx.dot(p.el);
+  tocaAte(p.n);
+  spark(p.u,'#ef9a5b',5);
+}
 async function tocaInicioRodada(R){
   $('rd').textContent='Rodada '+R.round; log('Rodada '+R.round,'r'); tocaAte(R.inicio);
   if(R.round>1){
@@ -573,9 +581,8 @@ async function tocaInicioRodada(R){
         if(p.visual)await transitionField(p.visual,false,()=>tocaAte(p.n)); else tocaAte(p.n);
       }else if(p.tipo==='capuz'){
         tocaAte(p.n); log(`${nm(p.u)} recoloca o capuz`); await rehoodCine(p.u);
-      }else if(p.tipo==='dot'){
-        sfx.dot(p.el); tocaAte(p.n); spark(p.u,'#ef9a5b',5);
-      }else tocaAte(p.n);
+      }else if(p.tipo==='dot')tocaDanoPeriodico(p);
+      else tocaAte(p.n);
     }
   }
   tocaAte(R.fim); drawJ();
@@ -598,6 +605,7 @@ async function tocaCombate(simulacao,comAuto=false){
         break;
       case 'pausa': await gate(); break;
       case 'rodada': await tocaTrecho(()=>tocaInicioRodada(cmd.roteiro)); break;
+      case 'fimRodada': cmd.passos.forEach(tocaDanoPeriodico); break;
       case 'abertura':
         await intro();
         ink('LUTAR!'); sfx.start(); await sleep(1000);

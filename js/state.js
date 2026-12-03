@@ -55,7 +55,7 @@ function summonClones(owner,sk){
 // clone some (regra): morto, sem estado, sai da marca; a tela anima o sumiço (telaOn 'some'). Sai de U.clones só em recolheClones
 function vanishClone(c){
   const wasMark=mark===c;
-  c.alive=false; c.hp=0; c.dot=null; c.state=null;
+  c.alive=false; c.hp=0; c.dot=null; c.state=null; limpaChamas(c);
   if(wasMark)mark=null;
   BUS.emit('some',{c,wasMark}); mostra(c);
 }
@@ -67,7 +67,7 @@ function pos(u){const c=cell(u.row,u.depth); return{x:u.side==='p'?c.x-BATTLE_GA
 // mantém seus próprios campos (pose, nós DOM, posição interpolada e cópia da HUD).
 const CAMPOS_COMBATE=[
   'hp','cd','armedSkill','chaseUsed','comboUsed','stunned','shield','shM','shR',
-  'nc','subRound','dot','alive','state','seal','blind','sleep','chg','power','solto','sR','expires'
+  'nc','subRound','dot','alive','state','seal','blind','sleep','burn','burnDmg','chg','power','solto','sR','expires'
 ];
 function capturaCombate(){
   const unidades=all().map(u=>[u,CAMPOS_COMBATE.map(k=>k==='dot'&&u.dot?{...u.dot}:u[k])]);

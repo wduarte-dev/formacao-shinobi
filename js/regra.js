@@ -23,10 +23,20 @@ const BUS={ L:{}, gravando:null,
   off(k,fn){ if(this.L[k])this.L[k]=this.L[k].filter(f=>f!==fn); },
   emit(k,o={}){ if(this.gravando){ this.gravando(k,o); return o; } const L=this.L[k]; if(L)for(const f of L.slice())f(o); return o; } };
 
+// A ficha pode especializar o Dano Elemental. Os multiplicadores da unidade mantêm a escala da missão.
+function danoElementalOf(u){
+  const base=u.d.danoElemental;
+  return base===undefined?u.atk:base*(u.d.atk?u.atk/u.d.atk:1);
+}
+function criaDot(u,dot,el,rounds){
+  const atributo=el==='Fogo'?danoElementalOf(u):u.atk;
+  return {dmg:Math.round(atributo*dot.mult),rounds,el};
+}
+function duracaoChamas(u){ return Math.max(u.burn||0,u.dot?.el==='Fogo'?u.dot.rounds:0); }
 // foto da HUD: valores (cópia), nunca a referência do objeto da regra (o jutsu armado é dado fixo de N, pode ir por referência)
 function vista(u){
-  return {hp:u.hp,max:u.max,shield:u.shield,shM:u.shM,alive:u.alive,stunned:!!u.stunned,dot:!!u.dot,
-    seal:u.seal|0,blind:u.blind|0,sleep:u.sleep|0,immob:u.immob|0,conf:u.conf|0,brand:u.brand|0,burn:u.burn|0,cd:u.cd|0,armed:u.armedSkill||null,power:!!u.power,field:fieldA?.owner===u};
+  return {hp:u.hp,max:u.max,shield:u.shield,shM:u.shM,alive:u.alive,stunned:!!u.stunned,dot:!!u.dot&&u.dot.el!=='Fogo',
+    seal:u.seal|0,blind:u.blind|0,sleep:u.sleep|0,immob:u.immob|0,conf:u.conf|0,brand:u.brand|0,burn:duracaoChamas(u),cd:u.cd|0,armed:u.armedSkill||null,power:!!u.power,field:fieldA?.owner===u};
 }
 // curva de chakra (regra do jogo, dos dois times; dono 28/11): a luta começa em CHAKRA_START e cada rodada dá 20, 20, 40, 40, 60, 60, 80… (sobe 20 a cada 2 rodadas); teto do chakra 100
 const CHAKRA_START=0, CHAKRA_MAX=100, chakraGain=r=>20*Math.ceil(r/2);
@@ -45,7 +55,7 @@ const atkOf=u=>{ const p=pas(u,'vidaBaixa'), b=p?.atk?u.atk*(1+p.atk*lostFrac(u)
 const defOf=u=>{ const p=pas(u,'vidaBaixa'), b=p?.def?u.def*(1+p.def*lostFrac(u)):u.def, fx=u.side==='p'?expFx():null, d=fx?.defMul?Math.max(0,b*(1+fx.defMul)):b; return u.brand>0?d*.7:d; };
 // remoção de status pela cura, na ordem do jogo: Imobilidade, Selamento, Paralisia, Cegueira, Confusão, Chamas, Veneno, Marca
 const CLEANSE_ORDER=[['immob',u=>u.immob>0,u=>{u.immob=0;}],['seal',u=>u.seal>0,u=>{u.seal=0;}],['stun',u=>u.stunned,u=>{u.stunned=false;}],['blind',u=>u.blind>0,u=>{u.blind=0;}],
-  ['conf',u=>u.conf>0,u=>{u.conf=0;}],['burn',u=>u.burn>0,u=>{u.burn=0;}],['dot',u=>!!u.dot,u=>{u.dot=null;}],['brand',u=>u.brand>0,u=>{u.brand=0;}]];
+  ['conf',u=>u.conf>0,u=>{u.conf=0;}],['burn',u=>u.burn>0,limpaChamas],['dot',u=>!!u.dot,u=>{u.dot=null;}],['brand',u=>u.brand>0,u=>{u.brand=0;}]];
 function cleanse(t,n=1){ let k=0; for(const [,has,clr] of CLEANSE_ORDER){ if(k>=n)break; if(has(t)){ clr(t); k++; } } if(k)mostra(t); return k; }
 function damageRoll(atk,def,element,form,aura,mult,field,roll){
   return Math.max(1,Math.round(element*atk*form*aura*mult*field*(.92+roll*.16)*100/(100+def)));
@@ -180,6 +190,32 @@ function resolveChoque(a,b){
   }
   return {kind:'choque',u:a,par:b,n:marca()};
 }
+// A marca só é tocada depois que o dano e a duração já chegaram à fila.
+function resolveTickDot(u){
+  const dot=u.dot;
+  curSide=u.side==='p'?'e':'p';
+  hurt(u,dot.dmg,'dot');
+  if(u.alive&&--dot.rounds<=0)u.dot=null;
+  mostra(u);
+  return {tipo:'dot',u,el:dot.el,n:marca()};
+}
+function resolveFimRodada(){
+  const passos=[], ladoAnterior=curSide;
+  for(const u of all()){
+    if(!u.alive)continue;
+    if(u.burn>0){
+      curSide=u.side==='p'?'e':'p';
+      hurt(u,u.burnDmg,'dot');
+      if(u.alive&&--u.burn===0)limpaChamas(u);
+      mostra(u);
+      passos.push({tipo:'dot',u,el:'Fogo',n:marca()});
+    }
+    if(u.alive&&u.dot?.el==='Fogo')passos.push(resolveTickDot(u));
+  }
+  curSide=ladoAnterior;
+  return passos;
+}
+
 // Resolve o início da rodada sem esperar a apresentação. Cada marca preserva a ordem visual dos eventos.
 function resolveInicioRodada(){
   round++; hitsR={p:0,e:0}; if(typeof expChaseCk!=='undefined')expChaseCk=false; recolheClones(); BUS.emit('rodada');
@@ -206,15 +242,7 @@ function resolveInicioRodada(){
         u.solto=false; roteiro.passos.push({tipo:'capuz',u,n:marca()});
       }
       if(u.brand>0){ u.brand--; mostra(u); }
-      if(u.burn>0){
-        curSide=u.side==='p'?'e':'p'; hurt(u,Math.max(1,Math.round(u.max*BURN_PCT)),'dot'); u.burn--; mostra(u);
-        roteiro.passos.push({tipo:'dot',u,el:'Fogo',n:marca()});
-      }
-      if(u.dot){
-        const el=u.dot.el; curSide=u.side==='p'?'e':'p'; hurt(u,u.dot.dmg,'dot');
-        if(u.alive&&--u.dot.rounds<=0)u.dot=null; mostra(u);
-        roteiro.passos.push({tipo:'dot',u,el,n:marca()});
-      }
+      if(u.dot&&u.dot.el!=='Fogo')roteiro.passos.push(resolveTickDot(u));
     }
   }
   all().forEach(u=>{u.chaseUsed=false; u.comboUsed=false;});
@@ -298,7 +326,7 @@ function* passivaCuraAntes(u){
   const p=pas(u,'curaAntes'); if(!p||!u.alive||(u.side==='p'&&expFx()?.noHeal))return;
   if(u.curaR?.round!==round)u.curaR={round,n:0};
   while(u.curaR.n<(p.vezes||2)){
-    const al=team(u.side).filter(a=>a.alive&&!a.owner&&a.hp<a.max&&!a.burn).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
+    const al=team(u.side).filter(a=>a.alive&&!a.owner&&a.hp<a.max&&!duracaoChamas(a)).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
     if(!al)break;
     u.curaR.n++; const h=Math.round(atkOf(u)*p.mult); al.hp=Math.min(al.max,al.hp+h); cleanse(al,p.limpa??1);
     BUS.emit('nota',{t:al,txt:'+'+h+' PV',cls:'heal'}); mostra(al);
@@ -416,6 +444,9 @@ function* resolveBatalha(){
     }
     yield* resolveInstantaneos(false);
     if((res=result()))break;
+    const passos=adianta(resolveFimRodada);
+    if(passos.length)yield {tipo:'fimRodada',passos};
+    if((res=result()))break;
     if(round>=(prova?.rounds||20)){
       const vida=side=>U[side].reduce((a,u)=>a+u.hp/u.max,0);
       res=acad?'lose':vida('p')>vida('e')?'win':'lose';
@@ -469,13 +500,19 @@ function setField(u,rounds){
   mostra(u);   // botão do dono troca pro relançamento (vista.field)
   BUS.emit('campo',{on:true,fx:fieldA.fx});
 }
-// rodadas: seal/blind/sleep/immob/conf contam as AÇÕES do alvo; brand (Marca: Defesa e Resistência −30%, 2 rodadas) e burn (Chamas: sem cura + 5% da vida máx. no começo da rodada) contam RODADAS
+// rodadas: seal/blind/sleep/immob/conf contam as AÇÕES do alvo; brand (Marca: Defesa e Resistência −30%, 2 rodadas) e burn (Chamas: sem cura + dano elemental aplicado no fim da rodada) contam RODADAS
 const STATUS={seal:{name:'Selado',tag:'S'},blind:{name:'Cego',tag:'C'},sleep:{name:'Sono',tag:'Z'},immob:{name:'Imobilizado',tag:'I'},conf:{name:'Confuso',tag:'?'},brand:{name:'Marcado',tag:'M'},burn:{name:'Chamas',tag:'F'}};
-const BURN_PCT=.05;
+const BURN_PCT=.35;
+function aplicaChamas(u,t,rounds){
+  t.burn=Math.max(t.burn||0,rounds);
+  t.burnDmg=Math.max(1,Math.round(danoElementalOf(u)*BURN_PCT));
+  BUS.emit('nota',{t,txt:STATUS.burn.name,cls:'state'});
+}
+function limpaChamas(u){ u.burn=u.burnDmg=0; }
 // Veneno acumulável (opt-in: dot.stack = máx. de níveis, ex. 4): cada nova aplicação soma 1 nível e renova a duração; o dano por rodada é o do golpe × níveis
 function stackDot(atual,novo,max){ const lv=Math.min(max,(atual?atual.lv||1:0)+1); return {...novo,dmg:novo.dmg*lv,base:novo.dmg,lv}; }
 function tryStatus(t){ if(battleRandom()*100<resOf(t)*(t.brand>0?.7:1)){ BUS.emit('nota',{t,txt:'Resistiu',cls:'info2'}); return false; } return true; }
-const clearStatus=u=>{ u.seal=u.blind=u.sleep=u.immob=u.conf=u.brand=u.burn=0; };
+const clearStatus=u=>{ u.seal=u.blind=u.sleep=u.immob=u.conf=u.brand=0; limpaChamas(u); };
 function clearField(consumed=false,keepForgeScene=false){
   if(!fieldA)return;
   const {owner,fx}=fieldA;
@@ -574,10 +611,13 @@ function resolveGolpe(u,sk,isJ){
     const fx=u.side==='p'?expFx():null, dotBonus=fx?.dotRounds||0;
     connected.forEach(t=>{ if(!t.alive)return;
       if(confused){ mostra(t); return; }
-      if(sk.dot&&tryStatus(t)){ const novo={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds+dotBonus+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0),el:u.d.el}; t.dot=sk.dot.stack?stackDot(t.dot,novo,sk.dot.stack):novo; } if(sk.stun&&(t===main||sk.stun==='all')&&tryStatus(t))t.stunned=true;
+      if(sk.dot&&tryStatus(t)){ const novo=criaDot(u,sk.dot,u.d.el,sk.dot.rounds+dotBonus+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0)); t.dot=sk.dot.stack?stackDot(t.dot,novo,sk.dot.stack):novo; } if(sk.stun&&(t===main||sk.stun==='all')&&tryStatus(t))t.stunned=true;
       if(sk.instakill&&t.alive){ BUS.emit('nota',{t,txt:sk.name+'!',cls:'state'}); hurt(t,t.hp,'big',{pierce:true}); }   // Selo Final: derruba o alvo, ignora escudo
-      if(sk.status)for(const [k,n] of Object.entries(sk.status))if(tryStatus(t)){ const dur=k==='burn'?n+dotBonus:n; t[k]=Math.max(t[k]||0,dur); BUS.emit('nota',{t,txt:STATUS[k].name,cls:'state'}); }   // seal / blind / sleep (rodadas = ações do alvo)
-      if(isJ&&fx?.jutsuBurn&&battleRandom()<fx.jutsuBurn&&tryStatus(t)){ t.burn=Math.max(t.burn||0,2+dotBonus); BUS.emit('nota',{t,txt:STATUS.burn.name,cls:'state'}); }
+      if(sk.status)for(const [k,n] of Object.entries(sk.status))if(t.alive&&tryStatus(t)){
+        if(k==='burn')aplicaChamas(u,t,n+dotBonus);
+        else{ t[k]=Math.max(t[k]||0,n); BUS.emit('nota',{t,txt:STATUS[k].name,cls:'state'}); }
+      }
+      if(isJ&&fx?.jutsuBurn&&battleRandom()<fx.jutsuBurn&&tryStatus(t))aplicaChamas(u,t,2+dotBonus);
       mostra(t); });
     R.nEfeito=marca();
     if(sk.breakAll){ R.campo=quebraPlano(); R.nCampo=marca(); }
@@ -604,7 +644,7 @@ function resolveAcao(u,sk,isJ){
   if(sk.target==='allies'){
     const al=team(u.side).filter(a=>a.alive), R={kind:'allies',u,sk,isJ,al,recs:[]}, noHeal=u.side==='p'&&!!expFx()?.noHeal;
     for(const a of al){ const r={a};
-      if(sk.heal&&!a.burn&&!noHeal){ r.h=Math.round(u.atk*sk.heal); a.hp=Math.min(a.max,a.hp+r.h); }
+      if(sk.heal&&!duracaoChamas(a)&&!noHeal){ r.h=Math.round(u.atk*sk.heal); a.hp=Math.min(a.max,a.hp+r.h); }
       if(sk.shield){ a.shield=Math.max(a.shield,Math.round(u.atk*sk.shield)); a.shM=a.shield; a.shR=2; }
       mostra(a); r.n=marca(); R.recs.push(r); }
     return R;
@@ -681,8 +721,8 @@ function resolveDragao(R){
   R.slam=R.av.map(t=>step(t,.6));
   const fx=u.side==='p'?expFx():null, dotBonus=fx?.dotRounds||0;
   connected.forEach(t=>{ if(!t.alive)return;
-    if(sk.dot)t.dot={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds+dotBonus+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0),el:u.d.el};
-    if(fx?.jutsuBurn&&battleRandom()<fx.jutsuBurn&&tryStatus(t)){ t.burn=Math.max(t.burn||0,2+dotBonus); BUS.emit('nota',{t,txt:STATUS.burn.name,cls:'state'}); }
+    if(sk.dot)t.dot=criaDot(u,sk.dot,u.d.el,sk.dot.rounds+dotBonus+(fieldA&&u.side===fieldA.side&&fieldA.fx.dot?fieldA.fx.dot[u.d.el]||0:0));
+    if(fx?.jutsuBurn&&battleRandom()<fx.jutsuBurn&&tryStatus(t))aplicaChamas(u,t,2+dotBonus);
     mostra(t); });
   R.nEfeito=marca(); R.tot=tot; R.fim=!!result();
   const stateHit=connected.has(main)&&sk.cause&&main.alive;
@@ -694,7 +734,7 @@ function resolveChuva(R){
   R.vs=ts.filter(t=>t.alive);
   R.plan=R.vs.map(t=>{ if(!t.alive)return null; const dealt=landHit(u,t,sk.mult,false,'chase',true); if(dealt!==null){ tot+=dealt; connected.add(t); } return {dealt,n:marca()}; });
   const dotBonus=u.side==='p'?(expFx()?.dotRounds||0):0;
-  connected.forEach(t=>{ if(!t.alive)return; if(sk.dot)t.dot={dmg:Math.round(u.atk*sk.dot.mult),rounds:sk.dot.rounds+dotBonus,el:u.d.el}; mostra(t); });
+  connected.forEach(t=>{ if(!t.alive)return; if(sk.dot)t.dot=criaDot(u,sk.dot,u.d.el,sk.dot.rounds+dotBonus); mostra(t); });
   R.tot=tot; R.fim=!!result();
 }
 
@@ -702,7 +742,7 @@ const kazanPick=ts=>ts[Math.floor(battleRandom()*ts.length)];
 function kazanBurn(u,t,dot){
   if(!t.alive)return false;
   const dotBonus=u.side==='p'?(expFx()?.dotRounds||0):0;
-  t.dot={dmg:Math.round(u.atk*dot.mult),rounds:dot.rounds+dotBonus,el:'Fogo'};
+  t.dot=criaDot(u,dot,'Fogo',dot.rounds+dotBonus);
   mostra(t); return true;
 }
 const kazanLand=(u,t,sk,mult,cls)=>landHit(u,t,mult,sk===u.d.normal,cls,sk.target==='all',sk.el);
