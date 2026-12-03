@@ -161,9 +161,10 @@ function startBattle2(){
   glWarm();
   ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
+const PASSO_CAMADA_CASA=3;
 function mountUnit(u){
     if(!u.spr)Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3));
-    const p=pos(u), e=document.createElement('div'); e.className='u '+u.side; e.style.setProperty('--c',u.d.c); e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.zIndex=u.z=10+u.row*10+(2-u.depth);
+    const p=pos(u), e=document.createElement('div'); e.className='u '+u.side; e.style.setProperty('--c',u.d.c); e.style.left=p.x+'px'; e.style.top=p.y+'px'; e.style.zIndex=u.z=(4+u.row*4+2-u.depth)*PASSO_CAMADA_CASA;   // reserva camadas entre as casas para efeitos no chão
     e.style.setProperty('--h',Math.round(124*(u.d.size||1))+'px');
     e.innerHTML=`<div class="mv"><div class="sh"></div><div class="aura"><i></i><i></i><i></i></div><div class="st"></div><div class="tg"></div><div class="hpb"><i></i><i class="shb"></i></div><div class="hpn"></div><div class="hb"></div></div>`;
     if(u.side==='e'){const hb=e.querySelector('.hb'); hb.onmouseenter=()=>{if(!devFrozen)e.classList.add('hov');}; hb.onmouseleave=()=>{if(!devFrozen)e.classList.remove('hov');}; hb.onclick=()=>markFoe(u);}

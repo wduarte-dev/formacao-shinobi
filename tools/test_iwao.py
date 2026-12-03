@@ -1,5 +1,5 @@
 """Regressão do Iwao remasterizado: Forte sincronizado com o contato do soco, derrubado só com poses deitadas,
-e o Gigante único / laje / pedras da Muralha limpos ao sair da luta no meio do jutsu."""
+profundidade da Muralha e limpeza ao sair da luta no meio do jutsu."""
 from functools import partial
 from pathlib import Path
 from threading import Thread
@@ -51,19 +51,37 @@ with Server(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as server, sy
       check(quando()===1,'a Muralha deve mostrar UM Gigante, achei '+quando());
       check(poses.join(',')==='cast,atk2','a Muralha deve sair do selo direto para o jutsu: '+poses);
       const camada=Number(getComputedStyle(document.querySelector('.gg')).zIndex);
-      check(all().every(u=>Number(getComputedStyle(u.el).zIndex)<camada),'o Gigante fica na frente das unidades');
+      const [iwao,kaen,mizuha]=U.p;
+      check(kaen.z<camada&&iwao.z<camada&&camada<mizuha.z,
+        'o Gigante cobre as casas de trás e fica atrás da Mizuha');
+      const lajes=[...document.querySelectorAll('.iwao-laje')];
+      check(lajes.length===U.p.length,'uma laje por aliado vivo, achei '+lajes.length);
+      const camadasLaje=lajes.map(el=>Number(getComputedStyle(el).zIndex));
+      check(camadasLaje.every((z,i)=>z===U.p[i].z-1),'cada laje fica logo atrás de seu ninja');
+      const camadas=[camada,...camadasLaje,...U.p.map(u=>u.z)];
+      check(new Set(camadas).size===camadas.length,'Gigante, lajes e ninjas têm camadas próprias');
       setAnim=oa;
       check(U.p.every(u=>u.v.shield>0),'a Muralha aplica escudo ao time no contato');
-      const lajes=kitList.filter(e=>e.sheet==='la'&&e.row===0).length; check(lajes===3,'uma laje por aliado vivo, achei '+lajes);
-      setPaused(true); leave('sMap'); startBattle2();
+      setPaused(true); leave('sMap');
+      check(!document.querySelector('.gg,.iwao-laje'),'a saída remove os sprites da Muralha');
+      startBattle2();
       check(await abort,'o jutsu não foi cancelado');
       await new Promise(r=>setTimeout(r,80));
-      check(!document.querySelector('.gg'),'o Gigante da luta anterior ficou na tela');
-      check(!kitList.some(e=>e.sheet==='la'),'laje ou pedras da luta anterior sobraram');
+      check(!document.querySelector('.gg,.iwao-laje'),'sprites da Muralha sobraram na próxima luta');
+
+      FOES[foeIx].team=[['kaen',1,2],['iwao',1,1],['mizuha',1,0]];
+      startBattle2();
+      const [fundo,meio,frente]=U.e;
+      gigante(U.e);
+      const espelhado=document.querySelector('.gg');
+      const camadaEspelhada=Number(getComputedStyle(espelhado).zIndex);
+      check(fundo.z<meio.z&&meio.z<camadaEspelhada&&camadaEspelhada<frente.z,
+        'no lado inimigo, a profundidade desempata ninjas na mesma altura');
+      check(espelhado.style.transform==='scaleX(-1)','o Gigante do inimigo mantém o espelhamento');
       return {medido:Math.round(medido), contato:Math.round(contato)};
     }""")
     assert not errors, errors
     browser.close()
     server.shutdown()
 
-print(f"Iwao: Forte no contato ({r['medido']} ms de {r['contato']} ms), derrubado deitado, Gigante único e laje limpos ao abortar.")
+print(f"Iwao: Forte no contato ({r['medido']} ms de {r['contato']} ms), derrubado deitado, profundidade da Muralha nos dois lados e limpeza ao abortar.")

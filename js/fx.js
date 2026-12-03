@@ -138,22 +138,50 @@ function stoneWall(a){ const p=cur(a), d=a.side==='p'?1:-1, n=lite?5:12;
   em(n,()=>prt(p.x+d*R(26,46),p.y+4,0,0,R(-.3,.3),R(-4.2,-2.4),.16,R(30,40),R(5,9),R(5,9),pk(PAL.Terra))); dust(a,8); }
 // o Gigante de Pedra se desfaz: pedras caem da altura dele e poeira no chão (acompanha o fade do fantasma em ghostFade)
 function stoneCrumble(a){ const p=cur(a), n=lite?6:16; em(n,()=>prt(p.x+R(-55,55),p.y-R(40,150),0,0,R(-.6,.6),R(-1,.8),.2,R(26,38),R(5,10),R(5,10),pk(PAL.Terra))); dust(a,lite?5:10); }
-// Gigante de Pedra: um por time, à frente dos sprites. Atlas de 16 quadros (tools/sprites/gigante_build.py).
-// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Usa o centro dos pés dos aliados vivos.
-const GIG={cw:245,ch:239,ax:122,ay:235,cols:4,W:980,H:956,T:[[0,4,11],[5,9,8],[10,15,10]]};   // T: [de,até,fps] de cada fase
-function gigante(list){ const al=list.filter(a=>a&&a.el&&a.v?.alive!==false); if(!al.length)return 0; const d=al[0].side==='p'?1:-1, tk=token;
-  const ps=al.map(a=>cur(a)), cx=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;
-  const el=document.createElement('div'); el.className='gg';
-  el.style.cssText=`position:absolute;left:${cx-GIG.ax}px;top:${cy-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;z-index:61;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px${d<0?';transform:scaleX(-1)':''}`;
-  $('units').appendChild(el); dust(al[0],lite?4:9); shake(.45);
-  const seq=[]; for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
-  let i=0; const step=()=>{ if(i>=seq.length||tk!==token||!battleOn){ el.remove(); return; }
-    if(paused){ battleAfter(step,60); return; }
-    const [f,ms]=seq[i++], r=Math.floor(f/GIG.cols), c=f%GIG.cols; el.style.backgroundPosition=`${-c*GIG.cw}px ${-r*GIG.ch}px`;
-    if(f===10)al.forEach(a=>stoneCrumble(a)); battleAfter(step,ms/speed); };
-  step(); return seq.reduce((n,x)=>n+x[1],0); }
-// LAJE da Muralha (folha gfx 'la', linha 0): sobe na frente do aliado (no lado do inimigo), fica parada e some junto com o Gigante. Âncora = base da laje (x 135, y 229 da célula 256)
-function iwaoLaje(a){ const f=sockOf(a,'feet'), d=a.side==='p'?1:-1; kitAdd({sheet:'la',row:0,fps:9,sc:.62,x:f.x+d*40,y:f.y+4,ax:135,ay:229,dur:2.1}); }
+// Sprites apoiados no chão compartilham a pilha das unidades e o relógio da batalha.
+function spriteNoChao(classe,atlas,{x,y,z,sc=1,flip=false},quadros,onFrame){
+  const {src,cw,ch,ax,ay,cols,rows}=atlas;
+  const w=cw*sc, h=ch*sc, ox=ax*sc, oy=ay*sc, tk=token;
+  const el=document.createElement('div');
+  el.className=classe;
+  el.style.cssText=`position:absolute;left:${x-ox}px;top:${y-oy}px;width:${w}px;height:${h}px;z-index:${z};background:url(${src}) 0 0/${w*cols}px ${h*rows}px no-repeat;pointer-events:none;image-rendering:pixelated;transform-origin:${ox}px ${oy}px${flip?';transform:scaleX(-1)':''}`;
+  $('units').appendChild(el);
+  const remove=()=>el.remove();
+  let i=0;
+  const step=()=>{
+    if(i>=quadros.length||tk!==token||!battleOn){ remove(); return; }
+    const [frame,ms]=quadros[i++];
+    el.style.backgroundPosition=`${-(frame%cols)*w}px ${-Math.floor(frame/cols)*h}px`;
+    onFrame?.(frame);
+    battleAfter(step,ms/speed,remove);
+  };
+  step();
+  return el;
+}
+// O Gigante fica na profundidade do centro da formação, em uma camada entre as unidades.
+const GIG={src:'spr/iwao_gigante.webp',cw:245,ch:239,ax:122,ay:235,cols:4,rows:4,T:[[0,4,11],[5,9,8],[10,15,10]]};
+function gigante(list){
+  const al=list.filter(a=>a?.el&&a.v?.alive!==false);
+  if(!al.length)return;
+  const d=al[0].side==='p'?1:-1, ps=al.map(cur);
+  const x=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, y=ps.reduce((n,p)=>n+p.y,0)/ps.length;
+  const centro=al.reduce((n,a)=>n+a.z,0)/al.length;
+  const z=Math.floor(centro/PASSO_CAMADA_CASA)*PASSO_CAMADA_CASA+1;
+  const seq=[];
+  for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
+  spriteNoChao('gg',GIG,{x,y,z,flip:d<0},seq,f=>{ if(f===10)al.forEach(stoneCrumble); });
+  dust(al[0],lite?4:9); shake(.45);
+}
+// Cada laje tem sua própria camada, logo atrás do ninja que ela protege.
+function iwaoLaje(a){
+  const f=sockOf(a,'feet'), d=a.side==='p'?1:-1;
+  const atlas={src:KIT_FILES.la,cw:256,ch:256,ax:135,ay:229,cols:6,rows:4};
+  const tempo=2100, frameMs=1000/9;
+  const quadros=Array.from({length:6},(_,i)=>[i,i===5?tempo-i*frameMs:frameMs]);
+  const el=spriteNoChao('iwao-laje',atlas,{x:f.x+d*40,y:f.y+4,z:a.z-1,sc:.62},quadros);
+  const fade=el.animate([{opacity:1,offset:0},{opacity:1,offset:.75},{opacity:0,offset:1}],{duration:tempo/speed,fill:'forwards'});
+  if(timeHeld){ fade.pause(); freezeAnimations.add(fade); }
+}
 // CARGA do Forte (folha 'la', linha 1, loop): pedrinhas sobem pela luva enquanto ele arma o soco. Âncora = centro do caminho diagonal (121,135) no socket 'hand'
 function iwaoCarga(u){ const ms=animMs(u,'atk3'); kitAdd({sheet:'la',row:1,fps:11,loop:true,sc:1,follow:u,sock:'hand',ax:121,ay:135,flip:u.side==='e',delay:ms*.12/1000,dur:ms*.34/1000}); }
 // efeitos de terra do Iwao (folha gfx 'te' = IWAO_EFEITOS_TERRA: 0 explosão de pedras, 1 poeira+rachadura, 2 rachaduras radiais, 3 anel de choque; as linhas 1-3 já vêm deitadas no plano)
