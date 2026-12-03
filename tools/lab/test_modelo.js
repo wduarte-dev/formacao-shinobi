@@ -41,6 +41,14 @@ t('posição interpola entre amostras e segura depois da última', ()=>{
   assert.strictEqual(meio.x,200); assert.strictEqual(meio.y,300);
   assert.strictEqual(M.estadoEm(c,'p11',5000,base).x,300);
 });
+t('altura (pulo) interpola separada do chão; sem h = no chão', ()=>{
+  const c=M.novaCena({atores});
+  M.gravaTrecho(c,'p11',[am(0,100,400),am(500,200,400,{h:120}),am(1000,300,400,{h:0})],0,1000,1);
+  const e=M.estadoEm(c,'p11',250,base);
+  assert.strictEqual(e.y,400); assert.strictEqual(e.h,60); assert.strictEqual(e.x,150);
+  assert.strictEqual(M.estadoEm(c,'p11',1000,base).h,0);
+  c.trilhas.p11[1].h=-5; assert.ok(M.valida(c).length);
+});
 t('salto (gravação pausada) não interpola: é corte', ()=>{
   const c=M.novaCena({atores});
   M.gravaTrecho(c,'p11',[am(0,100,400),am(500,100,400),am(500,600,400,{salto:true}),am(1000,600,400)],0,1000,1);

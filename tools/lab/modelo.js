@@ -5,7 +5,8 @@
 // Formato da cena (JSON exportado, lido por tools/lab/resumo.py):
 //   atores:  [{id, ninja, lado:'p'|'e', fila, prof, x, y, flip}]   x,y = pé na posição de luta (pos() do jogo)
 //   trilhas: {atorId: [amostra...]} ordenadas por t (ms da linha do tempo)
-//     amostra = {t, x, y, anim, af, f, modo:'anim'|'quadro', animT0, flip, arrasto, salto?}
+//     amostra = {t, x, y, h, anim, af, f, modo:'anim'|'quadro', animT0, flip, arrasto, salto?}
+//       x,y = pé NO CHÃO (sombra); h = altura no ar em px (0 = no chão; Shift no gravador). Na tela o corpo fica em y-h
 //       anim/af/f: nome da anim do jogo, passo na sequência (u.af) e quadro do atlas (u.frame); são a mesma regra do drawFrame
 //       modo 'anim' = a anim toca sozinha desde animT0; 'quadro' = quadro segurado
 //       arrasto = o mouse estava segurando o ator; salto = reposicionado com a gravação pausada (corte, não movimento)
@@ -48,9 +49,9 @@ function estadoEm(cena, atorId, t, base){
   const i=tr?ultimaAte(tr,t):-1;
   if(i<0)return {...base(ator,t), base:true};
   const s=tr[i], p=tr[i+1];
-  let x=s.x, y=s.y;
-  if(p&&!p.salto&&p.t>s.t){ const k=(t-s.t)/(p.t-s.t); x=s.x+(p.x-s.x)*k; y=s.y+(p.y-s.y)*k; }
-  return {x, y, anim:s.anim, af:s.af, f:s.f, flip:s.flip, modo:s.modo, animT0:s.animT0, base:false};
+  let x=s.x, y=s.y, h=s.h||0;
+  if(p&&!p.salto&&p.t>s.t){ const k=(t-s.t)/(p.t-s.t); x=s.x+(p.x-s.x)*k; y=s.y+(p.y-s.y)*k; h+=((p.h||0)-h)*k; }
+  return {x, y, h, anim:s.anim, af:s.af, f:s.f, flip:s.flip, modo:s.modo, animT0:s.animT0, base:false};
 }
 
 // punch-in: troca o trecho [t0,t1] da trilha pelas amostras novas (o resto da trilha fica)
@@ -89,7 +90,7 @@ function valida(cena){
     if(!ids.has(id)){ e.push('trilha de ator inexistente: '+id); continue; }
     for(let i=0;i<tr.length;i++){
       const s=tr[i];
-      if(![s.t,s.x,s.y,s.af,s.f].every(Number.isFinite)){ e.push(id+': amostra '+i+' com número inválido'); break; }
+      if(![s.t,s.x,s.y,s.af,s.f,s.h??0].every(Number.isFinite)||(s.h??0)<0){ e.push(id+': amostra '+i+' com número inválido'); break; }
       if(i&&s.t<tr[i-1].t){ e.push(id+': amostras fora de ordem em '+i); break; }
       if(typeof s.anim!=='string'){ e.push(id+': amostra '+i+' sem anim'); break; }
     }

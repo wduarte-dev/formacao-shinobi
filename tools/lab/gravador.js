@@ -28,7 +28,7 @@ function mkAtor(lado,fila,prof,ninja){
   const p=pos({side:lado,row:fila,depth:prof});   // posição de luta do jogo
   return {id:`${lado}${fila}${prof}`, ninja, lado, fila, prof, x:p.x, y:p.y, flip:lado==='e'};
 }
-const baseDe=(a,t)=>({x:a.x, y:a.y, anim:'idle', ...M.passoAnim(animDe(a.ninja,'idle'),t,seqN), flip:a.flip, modo:'anim', animT0:0});
+const baseDe=(a,t)=>({x:a.x, y:a.y, h:0, anim:'idle', ...M.passoAnim(animDe(a.ninja,'idle'),t,seqN), flip:a.flip, modo:'anim', animT0:0});
 function estado(id,t){
   if(V.rec&&id===V.armado)return {...V.rec.pose, base:false};
   return M.estadoEm(V.cena,id,t,baseDe);
@@ -54,7 +54,7 @@ function comecaGravar(){
   guarda();
   const e=M.estadoEm(V.cena,V.armado,V.t,baseDe);
   V.rec={t0:V.t, novas:[], velRec:num('velRec',1), pausado:false, mudou:false,
-    pose:{x:e.x, y:e.y, anim:e.anim, af:e.af, f:e.f, modo:e.modo||'anim', animT0:e.animT0??0, flip:e.flip}};
+    pose:{x:e.x, y:e.y, h:e.h||0, anim:e.anim, af:e.af, f:e.f, modo:e.modo||'anim', animT0:e.animT0??0, flip:e.flip}};
   V.aba=e.anim; V.modo='gravando'; registra(); tudo();
   dica('Gravando: arraste o ator (em qualquer lugar do palco). Espaço pausa sem sair; R termina.');
 }
@@ -72,7 +72,7 @@ function atualizaPose(){
 }
 function registra(extra){
   const p=V.rec.pose, r1=v=>Math.round(v*10)/10;
-  V.rec.novas.push({t:r1(V.t), x:r1(p.x), y:r1(p.y), anim:p.anim, af:p.af, f:p.f, modo:p.modo, animT0:r1(p.animT0), flip:p.flip, arrasto:!!V.arrasto, ...extra});
+  V.rec.novas.push({t:r1(V.t), x:r1(p.x), y:r1(p.y), h:r1(p.h), anim:p.anim, af:p.af, f:p.f, modo:p.modo, animT0:r1(p.animT0), flip:p.flip, arrasto:!!V.arrasto, ...extra});
 }
 // mudança feita pelo dono (quadro, anim, virar, posição): rodando grava na hora; pausado vira salto ao continuar
 function mudouPose(){ if(!V.rec)return; if(V.rec.pausado)V.rec.mudou=true; else registra(); }
@@ -106,7 +106,7 @@ function desenhaAtor(c,a,e,k0=1){
   const S=SH[a.ninja], an=animDe(a.ninja,e.anim), im=img(a.ninja); if(!pronto(im))return;
   const cols=S.W/S.cw, cel=an[1]+e.f, sx=(cel%cols)*S.cw, sy=(an[0]+Math.floor(cel/cols))*S.ch;
   const tam=(N[a.ninja]?.size||1)*k0, k=tam*escalaQuadro(an,e.f), ox=(an[9]||0)*tam;
-  c.save(); c.translate(e.x,e.y); if(e.flip)c.scale(-1,1);
+  c.save(); c.translate(e.x,e.y-(e.h||0)); if(e.flip)c.scale(-1,1);
   c.drawImage(im,sx,sy,S.cw,S.ch,-S.ax*k+ox,-S.ay*k,S.cw*k,S.ch*k); c.restore();
 }
 // camadas iguais às do jogo: casa = 10+fila*10+(2-prof) (battle.js); quem age = 60 e o alvo em ação = 55 (combat.js/cine.js)
@@ -117,19 +117,20 @@ function desenha(){
   // trajeto do ator escolhido (o que já está gravado)
   const tr=V.cena.trilhas[V.armado];
   if(tr&&tr.length>1){ ctx.save(); ctx.strokeStyle='rgba(255,210,74,.55)'; ctx.setLineDash([4,4]); ctx.beginPath();
-    tr.forEach((s,i)=>{ if(i&&!s.salto)ctx.lineTo(s.x,s.y); else ctx.moveTo(s.x,s.y); }); ctx.stroke(); ctx.restore(); }
+    tr.forEach((s,i)=>{ const y=s.y-(s.h||0); if(i&&!s.salto)ctx.lineTo(s.x,y); else ctx.moveTo(s.x,y); }); ctx.stroke(); ctx.restore(); }
   const est=V.cena.atores.map(a=>{ const e=estado(a.id,V.t); return {a,e,z:camada(a,e)}; }).sort((p,q)=>p.z-q.z);
   for(const {a,e} of est){
+    if(e.h>0){ ctx.save(); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(e.x,e.y,26,7,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }   // sombra: o pé no chão quando ele está no ar
     if(a.id===V.armado){ ctx.save(); ctx.strokeStyle=V.rec?'#ff4a62':'#ffd24a'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(e.x,e.y,30,9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
     desenhaAtor(ctx,a,e);
   }
   // marcas perto do instante atual
   for(const m of V.cena.marcas){ if(Math.abs(m.t-V.t)>120)continue; const e=estado(m.ator,m.t);
     ctx.save(); ctx.strokeStyle=m.tipo==='contato'?'#ff3355':'#5ad1ff'; ctx.lineWidth=3; ctx.beginPath();
-    ctx.moveTo(e.x-10,e.y-70); ctx.lineTo(e.x+10,e.y-50); ctx.moveTo(e.x+10,e.y-70); ctx.lineTo(e.x-10,e.y-50); ctx.stroke(); ctx.restore(); }
+    const y=e.y-(e.h||0); ctx.moveTo(e.x-10,y-70); ctx.lineTo(e.x+10,y-50); ctx.moveTo(e.x+10,y-70); ctx.lineTo(e.x-10,y-50); ctx.stroke(); ctx.restore(); }
   const a=ator(V.armado);
-  if(a){ const e=estado(a.id,V.t); ctx.save(); ctx.font='bold 14px system-ui'; ctx.fillStyle='#000a'; ctx.fillRect(8,8,330,24);
-    ctx.fillStyle='#fff'; ctx.fillText(`${a.ninja} [${a.id}]  ${e.anim} · quadro ${e.f}${e.modo==='quadro'?' (segurado)':''}`,14,25); ctx.restore(); }
+  if(a){ const e=estado(a.id,V.t); ctx.save(); ctx.font='bold 14px system-ui'; ctx.fillStyle='#000a'; ctx.fillRect(8,8,440,24);
+    ctx.fillStyle='#fff'; ctx.fillText(`${a.ninja} [${a.id}]  ${e.anim} · quadro ${e.f}${e.modo==='quadro'?' (segurado)':''}${e.h>0?` · no ar ${Math.round(e.h)} px`:''}`,14,25); ctx.restore(); }
 }
 function desenhaQuadros(){
   const a=ator(V.armado), box=$('abas'), q=$('quadros'); box.innerHTML=''; q.innerHTML='';
@@ -245,18 +246,21 @@ function tudo(){ desenhaQuadros(); painelFormacao(); painelTrilhas(); painelSalv
 function noPalco(ev){ const r=palco.getBoundingClientRect(); return {x:(ev.clientX-r.left)*W/r.width, y:(ev.clientY-r.top)*H/r.height}; }
 function quemEsta(p){
   const est=V.cena.atores.map(a=>{ const e=estado(a.id,V.t); return {a,e,z:camada(a,e)}; }).sort((u,v)=>v.z-u.z);
-  for(const {a,e} of est){ const k=N[a.ninja]?.size||1; if(Math.abs(p.x-e.x)<45*k&&p.y<e.y+12&&p.y>e.y-125*k)return a.id; }
+  for(const {a,e} of est){ const k=N[a.ninja]?.size||1; const y=e.y-(e.h||0); if(Math.abs(p.x-e.x)<45*k&&p.y<y+12&&p.y>y-125*k)return a.id; }
   return null;
 }
 palco.addEventListener('pointerdown',ev=>{
   const p=noPalco(ev);
-  if(V.rec){ const q=V.rec.pose; V.arrasto={dx:q.x-p.x, dy:q.y-p.y}; palco.setPointerCapture(ev.pointerId); palco.style.cursor='grabbing'; return; }
+  if(V.rec){ const q=V.rec.pose; V.arrasto={px:p.x, py:p.y}; palco.setPointerCapture(ev.pointerId); palco.style.cursor='grabbing'; return; }
   const id=quemEsta(p);
   if(id){ V.armado=id; V.aba=estado(id,V.t).anim; tudo(); dica(`${ator(id).ninja} [${id}] escolhido. R começa a gravar a partir de ${(V.t/1000).toFixed(2)} s.`); }
 });
 palco.addEventListener('pointermove',ev=>{
   if(!V.arrasto||!V.rec)return; const p=noPalco(ev), q=V.rec.pose;
-  q.x=Math.max(0,Math.min(W,p.x+V.arrasto.dx)); q.y=Math.max(0,Math.min(H,p.y+V.arrasto.dy));
+  const dx=p.x-V.arrasto.px, dy=p.y-V.arrasto.py; V.arrasto.px=p.x; V.arrasto.py=p.y;
+  q.x=Math.max(0,Math.min(W,q.x+dx));
+  if(ev.shiftKey)q.h=Math.max(0,Math.min(H,q.h-dy));   // Shift = pulo: só a altura muda, a sombra fica (decisão do dono, 03/12/2026)
+  else q.y=Math.max(0,Math.min(H,q.y+dy));
   if(V.rec.pausado)V.rec.mudou=true;
 });
 const solta=()=>{ V.arrasto=null; palco.style.cursor=''; };

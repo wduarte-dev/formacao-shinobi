@@ -54,10 +54,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Silencioso, directory=root)) 
     ex, ey = page.evaluate("(()=>{const e=LAB.estado('e10',0);return [e.x,e.y]})()")
     page.mouse.move(*para_tela(page, rx, ry - 50))
     page.mouse.down()
+    page.keyboard.down("Shift")              # Shift = pulo: o arco vira altura, o chão (sombra) não muda
     for i in range(1, 21):
         k = i / 20
         page.mouse.move(*para_tela(page, rx + (ex - 70 - rx) * k, ry - 50 - 120 * (1 - (2 * k - 1) ** 2)))
         page.wait_for_timeout(25)
+    page.keyboard.up("Shift")
     page.mouse.up()
     page.keyboard.press("2")                 # 2ª anim da lista (golpe)
     page.wait_for_timeout(250)
@@ -83,6 +85,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Silencioso, directory=root)) 
     confere(any(m["tipo"] == "contato" and m["ator"] == "p11" for m in c["marcas"]), "marca de contato faltando")
     confere(len(c["tomadas"]) == 1, "tomada não registrada")
     confere(all(tr[i]["t"] <= tr[i + 1]["t"] for i in range(len(tr) - 1)), "amostras fora de ordem")
+    pulo = [x for x in tr if x.get("h", 0) > 0]
+    confere(max((x["h"] for x in pulo), default=0) > 80, "Shift+arrastar não virou altura")
+    confere(all(abs(x["y"] - ry) < 0.5 for x in pulo), "no pulo o chão (y) mudou; devia mudar só a altura")
     confere(tr[-1]["x"] > rx + 200, f"o Raiden não andou até o inimigo (x final {tr[-1]['x']:.0f})")
     confere(page.evaluate("LAB.M.valida(LAB.V.cena).length") == 0, "cena gravada não passa no valida")
 

@@ -11,7 +11,7 @@ FORMATO = "formacao-shinobi/lab-gravador"
 
 
 def rdp(pts, tol):
-    """Ramer-Douglas-Peucker: mantém os pontos que se afastam mais que `tol` px da reta entre as pontas."""
+    """Ramer-Douglas-Peucker na posição VISTA (x, y-h): mantém os pontos que se afastam mais que `tol` px da reta entre as pontas."""
     if len(pts) < 3:
         return pts
     (x0, y0), (x1, y1) = pts[0][1:3], pts[-1][1:3]
@@ -57,26 +57,26 @@ def resume(cena, tol=6.0):
         linhas.append("Animação:")
         for t0, t1, anim, desc, flip in trechos_de_anim(tr):
             linhas.append(f"  {t0:7.0f}–{t1:7.0f} ms  {anim}: {desc}{' (virado)' if flip != (a['lado'] == 'e') else ''}")
-        linhas.append(f"Trajeto (pontos-chave, tolerância {tol:g} px; pé no palco 1152x648):")
+        linhas.append(f"Trajeto (pontos-chave, tolerância {tol:g} px; chão = pé/sombra no palco 1152x648, ar = altura do pulo):")
         pedacos, atual = [], []
         for s in tr:
             if s.get("salto") and atual:
                 pedacos.append(atual)
                 atual = []
-            atual.append((s["t"], s["x"], s["y"]))
+            atual.append((s["t"], s["x"], s["y"] - s.get("h", 0), s["y"], s.get("h", 0)))
         if atual:
             pedacos.append(atual)
         for n, p in enumerate(pedacos):
             if n:
                 linhas.append(f"  -- corte (reposicionado com a gravação pausada) em {p[0][0]:.0f} ms")
             chave = rdp(p, tol)
-            for k, (t, x, y) in enumerate(chave):
+            for k, (t, x, yv, y, h) in enumerate(chave):
                 vel = ""
                 if k:
-                    t0, x0, y0 = chave[k - 1]
+                    t0, x0, yv0, y0, h0 = chave[k - 1]
                     dt = (t - t0) / 1000 or 1e-9
-                    vel = f"  ({math.hypot(x - x0, y - y0) / dt:.0f} px/s, Δx {x - x0:+.0f} Δy {y - y0:+.0f})"
-                linhas.append(f"  {t:7.0f} ms  ({x:6.1f}, {y:6.1f}){vel}")
+                    vel = f"  ({math.hypot(x - x0, yv - yv0) / dt:.0f} px/s, Δx {x - x0:+.0f} Δchão {y - y0:+.0f} Δar {h - h0:+.0f})"
+                linhas.append(f"  {t:7.0f} ms  chão ({x:6.1f}, {y:6.1f})  ar {h:5.1f}{vel}")
     if cena.get("marcas"):
         linhas.append("\nMarcas:")
         for m in cena["marcas"]:
