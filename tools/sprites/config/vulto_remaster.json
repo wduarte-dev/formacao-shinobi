@@ -1,0 +1,125 @@
+{
+ "ninja": "vulto",
+ "target_mass": 67.0,
+ "keep_old": [],
+ "register": {
+  "hop_sprite": true,
+  "aura_kit": false,
+  "entry_step": 3,
+  "unlock": false
+ },
+ "anims": {
+  "idle": {
+   "src": "tools/sprites/src/vulto/VULTO_idle_aligned.png",
+   "cols": 8,
+   "cell": 760,
+   "fps": 8,
+   "loop": 1,
+   "pp": 0,
+   "ground": "g"
+  },
+  "entrada": {
+   "src": "tools/sprites/src/vulto/VULTO_entrada_aligned.png",
+   "cols": 8,
+   "cell": 800,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "same_scale": "idle"
+  },
+  "attack": {
+   "src": "tools/sprites/src/vulto/VULTO_basico_aligned.png",
+   "cols": 8,
+   "cell": 760,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "g",
+   "same_scale": "idle"
+  },
+  "hurt": {
+   "src": "tools/sprites/src/vulto/VULTO_hit_aligned.png",
+   "cols": 8,
+   "cell": 760,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "g",
+   "same_scale": "idle"
+  },
+  "launched": {
+   "src": "tools/sprites/src/vulto/VULTO_launch_aligned.png",
+   "cols": 8,
+   "cell": 720,
+   "fps": 12,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "same_scale": "idle"
+  },
+  "knockdown": {
+   "src": "tools/sprites/src/vulto/VULTO_fall_aligned.png",
+   "cols": 7,
+   "cell": 800,
+   "fps": 8,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "same_scale": "idle"
+  }
+ },
+ "alias": {
+  "knockback": {
+   "of": "hurt",
+   "fps": 14
+  },
+  "hop": {
+   "of": "entrada",
+   "seq": [
+    8,
+    1,
+    8
+   ],
+   "fps": 16
+  },
+  "dodge": {
+   "of": "entrada",
+   "seq": [
+    8,
+    1,
+    8
+   ],
+   "fps": 14
+  },
+  "guard": {
+   "of": "idle",
+   "seq": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fps": 8
+  },
+  "stun": {
+   "of": "idle",
+   "fps": 8,
+   "loop": 1
+  },
+  "seals": {
+   "of": "idle",
+   "seq": [
+    0
+   ],
+   "fps": 8
+  },
+  "jutsu": {
+   "of": "idle",
+   "seq": [
+    0
+   ],
+   "fps": 8
+  }
+ }
+}

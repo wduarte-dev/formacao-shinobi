@@ -21,7 +21,7 @@ const V2={
  utsushi:{hd:[96,55],W:3072,H:3200,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase1:[17,6,12,0,0],chase2:[18,6,14,0,0],chase3:[19,6,12,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]]}},
  keshin:{hd:[102,72],W:3072,H:3200,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,11,28,0,0],attackB:[3,11,28,0,0],attackC:[4,11,28,0,0],strong:[5,13,24,0,0],seals:[6,11,24,0,0],jutsu:[7,15,24,0,0],hurt:[8,5,20,0,0],guard:[9,4,8,0,0],buff:[10,6,10,0,0],stun:[11,4,8,1,0],victory:[12,6,8,1,0],defeat:[13,8,8,0,0],knockback:[14,8,10,0,0],launched:[15,8,10,0,0],knockdown:[16,8,8,0,0],chase1:[17,6,12,0,0],chase2:[18,6,14,0,0],chase3:[19,6,12,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]]}},
  mestre:{hd:[102,72],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
- vulto:{hd:[102,72],H:3520,a:{idle:[0,6,6,1,1],attack:[3,6,14,0,0],attackB:[4,6,14,0,0],attackC:[5,6,14,0,0],strong:[6,7,12,0,0],guard:[7,4,8,0,0],hurt:[8,3,10,0,0],dodge:[9,6,12,0,0],seals:[10,6,12,0,0],jutsu:[11,8,12,0,0],buff:[12,6,10,0,0],stun:[13,4,8,1,0],victory:[14,6,8,1,0],defeat:[15,8,8,0,0],knockback:[16,8,10,0,0],launched:[17,8,10,0,0],knockdown:[18,8,8,0,0],chase1:[19,6,12,0,0],chase2:[20,6,14,0,0],chase3:[21,6,12,0,0]}},
+ vulto:{hd:[97,39],W:3072,H:1760,a:{idle:[0,54,8,1,0],entrada:[4,27,24,0,0],attack:[6,27,24,0,0],hurt:[8,14,24,0,0],launched:[9,16,12,0,0],knockdown:[10,7,8,0,0],knockback:[8,14,14,0,0],hop:[4,27,16,0,0,[8,1,8]],dodge:[4,27,14,0,0,[8,1,8]],guard:[0,54,8,0,0,[0,0,0,0]],stun:[0,54,8,1,0],seals:[0,54,8,0,0,[0]],jutsu:[0,54,8,0,0,[0]]}},
  yugami:{hd:[102,44],W:3072,H:2080,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,23,24,0,0],strong:[4,13,24,0,0],seals:[5,11,24,0,0],chase:[6,31,24,0,0],stun:[8,4,8,1,0],knockback:[9,8,10,0,0],launched:[10,8,10,0,0],knockdown:[11,8,8,0,0,[0,1,2,3,6,7]],guard:[12,4,8,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]],jutsu:[5,11,24,0,0,[0,1,2,3,4,5,6,7,8,9,10]]}},
  yugamir:{hd:[105,44],W:3072,H:2400,a:{idle:[0,11,12,1,1],entrada:[1,6,10,0,0],attack:[2,23,24,0,0],strong:[4,13,24,0,0],seals:[5,11,24,0,0],chase:[6,31,24,0,0],guard:[8,4,8,0,0],stun:[9,4,8,1,0],knockback:[10,8,10,0,0],launched:[11,8,10,0,0],knockdown:[12,8,8,0,0,[0,1,2,3,6,7]],unhood:[13,7,10,0,0],rehood:[14,6,10,0,0],hop:[1,6,16,0,0,[3,0,3]],dodge:[1,6,14,0,0,[3,0,3]],jutsu:[5,11,24,0,0,[0,1,2,3,4,5,6,7,8,9,10]]}},
 };
@@ -37,7 +37,6 @@ const ATLAS_SCALE={
  utsushi:{dash:1.06},
  keshin:{guard:.96,dodge:.95,stun:.95,defeat:.93},   // hurt e jutsu refeitos (massa igualada no remaster): sem correção
  mestre:{guard:.96,hurt:.94,dodge:.95,jutsu:.93,stun:.95,defeat:.93},
- vulto:{guard:.96,hurt:.94,dodge:.95,jutsu:.93,stun:.95,defeat:.93},
  // yugami/yugamir: atlas refeito no remaster (massa igualada): sem correção
 };
 // nomes do jogo -> nomes do pipeline; golpes voltam pro idle; sem 'hurt' usa 'guard'
@@ -160,7 +159,7 @@ function glWarm(){ if(!all().some(u=>N[u.id]?.warp))return; warpEnsure(); const 
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
 // Quem salta COM sprite (linha 'hop' do atlas: agacha → ar → pouso). Os demais (Kaen) seguem com a pose de idle + arco/squash em código.
-const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami','kaen']);   // remaster_integra.py registra aqui sozinho
+const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami','kaen','vulto']);   // remaster_integra.py registra aqui sozinho
 // Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
 const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
 // JUTSU ARMADO = ninja parado na pose de selo (anim 'cast') até executar (dono: "ele não faz a pose com as mãos quando clico no jutsu"). Vale pra quem está em AURA_KIT
@@ -168,7 +167,7 @@ const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao','yugami']);   
 const armadoPose=u=>AURA_KIT.has(u.id)&&!!(u.v&&u.v.armed&&u.v.alive)&&!u.vs&&!u.d.stationary;
 // Onda desenhada como sprite (lote D): a Onda/Tsunami tocam o sprite, sem a água em código
 const SPR_WAVE=u=>!!(FXA[u.id]&&FXA[u.id].a.wave), SPR_WAVE_MS=u=>{const w=FXA[u.id].a.wave; return w[1]*1000/(w[2]||12);};
-const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3,iwao:3,yugami:3};
+const ENTRY_GROUND_STEP={kaen:3,mizuha:3,keshin:3,utsushi:3,iwao:3,yugami:3,vulto:3};
 const usaRetirada=u=>ENTRY_GROUND_STEP[u.id]!==undefined&&!!an_of(u).entrada;
 const RETIRADA_HURT_MS=350;
 function iniciaRetirada(u){
@@ -245,10 +244,10 @@ function actor(id,scale,x,y,parent,flip){ const a=mkSpr(id,scale), el=document.c
   el.appendChild(a.spr); parent.appendChild(el); a.el=el; setAnim(a,'idle',Math.random()*8|0); ACT.push(a); return a; }
 // retrato: centraliza o rosto (hd) do 1º quadro de uma anim ('idle' ou 'cast') numa caixa w x h
 // FACE[id][anim] = centro do rosto (x,y no quadro 0 da linha), medido do topo da cabeça (tools: ver docs/pipeline-sprites.md "Retratos"); refazer se o atlas mudar
-const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[98,54],cast:[85,41]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[99,52]},yugamir:{idle:[105,47],cast:[100,49]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]},vulto:{idle:[102,57],cast:[98,54]}};
+const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[98,54],cast:[85,41]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[99,52]},yugamir:{idle:[105,47],cast:[100,49]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]},vulto:{idle:[97,39],cast:[97,39]}};
 // Ponto central da cabeça no quadro de idle dos ícones de 32 px.
 const ICON_FACE={kaen:[105,53],mizuha:[92,46],raiden:[104,55],iwao:[94,49],fuuka:[105,51],mayoi:[102,52],
-  hiyori:[104,49],doku:[101,54],yugami:[104,46],poko:[106,48],utsushi:[108,55],keshin:[105,54],mestre:[105,54],vulto:[105,54],kazan:[85,59]};
+  hiyori:[104,49],doku:[101,54],yugami:[104,46],poko:[106,48],utsushi:[108,55],keshin:[105,54],mestre:[105,54],vulto:[97,39],kazan:[85,59]};
 // w,h = caixa de referência; se o elemento já está na tela, vale o TAMANHO REAL dele (o CSS pode esticar: inset, height do slot).
 // Fora da tela ainda (criado antes do appendChild): enquadra com w,h e refaz no próximo quadro com o tamanho real. Conferência: tools/qa_retratos_mini.py
 const FACEZ={kaen:.84};   // zoom por ninja: a cabeça do Kaen é grande (igual à dos golpes), então os enquadramentos padrão cortavam; menor = mais afastado

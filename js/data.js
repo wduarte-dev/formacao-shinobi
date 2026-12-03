@@ -101,7 +101,7 @@ const N={
   combo:{name:'Rasteira Dinamite',at:10,target:'mark',cause:'L',an:'atk3',mult:.7}},
  // Vulto (06/12/2026): ajudante genérico REUTILIZÁVEL (npc: fora da Formação e da Galeria; só entra em FOES). Sem jutsu/forte/perseguição: só o básico. Atlas de reserva = Mestre (cinza) até o sprite próprio sair.
  vulto:{name:'Vulto',iniciativa:95,el:'Neutro',c:'#8a8f9c',role:'Ajudante',npc:true,customSfx:false,sfxEl:'Raio',hp:430,atk:72,def:8,dodge:5,
-  normal:{name:'Golpe Seco',target:'front',mult:1},
+  normal:{name:'Golpe Seco',target:'front',mult:1,hits:[.385]},
   jutsu:{name:'—',cost:999,cd:0,target:'front',mult:1,an:'atk2',desc:'sem jutsu (custo 999 > chakra máximo: nunca é armado; existe só porque o motor espera um jutsu em todo ninja)'}},
  // Mestre da Academia: chefão dos Testes de Perseguição (npc: fora da Formação e da Galeria). Atlas de reserva = Keshin em cinza (spr/mestre_atlas.png) até ele gerar o sprite.
  mestre:{name:'Mestre ???',iniciativa:100,el:'Neutro',c:'#9a9a9a',role:'Mestre da Academia',npc:true,customSfx:false,sfxEl:'Raio',hp:20000,atk:110,def:20,dodge:0,
@@ -138,8 +138,8 @@ const FOES=[
  {name:'Mestres das Cinzas',lvl:'Muito difícil',bg:'cinzas',mult:1.3,ai:1,team:[['iwao',1,0],['kaen',0,0],['mayoi',2,1],['hiyori',1,2]]},
  // MISSÕES LATERAIS (fora da fila linear: `side`). after = vencidas da fila pra aparecer; reveal.maxNinjas = vencer com até N ninjas revela a secreta.
  {name:'Sentinela do Lacre',lvl:'Médio',bg:'santuario',mult:1.05,ai:.7,side:true,after:2,reveal:{maxNinjas:3},team:[['yugami',1,0],['iwao',0,1],['hiyori',2,0],['mizuha',1,2]]},
- // SECRETA: boss Yugami (4º item do time = bônus de vida/dano só dessa unidade) + 2 Vultos. Vencer libera o Yugami. bg provisório até o 'glitch' (Vale do Glitch) chegar.
- {name:'Vale do Glitch',lvl:'Secreta',bg:'noite',mult:1,ai:1,side:true,secret:true,unlock:'yugami',team:[['yugami',1,0,{hp:3.5,atk:1.25}],['vulto',0,1],['vulto',2,1]]}
+ // SECRETA: boss Yugami (4º item do time = bônus de vida/dano só dessa unidade) + 2 Vultos. Vencer libera o Yugami.
+ {name:'Vale do Glitch',lvl:'Secreta',bg:'glitch',mult:1,ai:1,side:true,secret:true,unlock:'yugami',team:[['yugami',1,0,{hp:3.5,atk:1.25}],['vulto',0,1],['vulto',2,1]]}
 ];
 const LIN=FOES.filter(f=>!f.side).length;   // missões da fila linear (as laterais ficam depois)
 const $=id=>document.getElementById(id);
