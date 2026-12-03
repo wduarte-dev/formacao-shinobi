@@ -38,7 +38,7 @@ const team=s=>U[s].concat(U.clones.filter(u=>u.side===s)), foes=u=>team(u.side==
 const livingClones=u=>U.clones.filter(c=>c.owner===u&&c.alive);
 function summonClones(owner,sk){
   const group=livingClones(owner), side=team(owner.side);
-  for(const c of group){ c.expires=round+sk.duration; c.hp=c.max; mostra(c); }
+  for(const c of group){ c.hp=c.max; mostra(c); }
   const rows=[owner.row,...[0,1,2].filter(r=>r!==owner.row)];
   for(const depth of [0,1,2])for(const row of rows){
     if(group.length===sk.clones)return group;
@@ -47,7 +47,7 @@ function summonClones(owner,sk){
       normal:{name:'Palma de Vento',target:'front',mult:1},
       hp:Math.round(owner.max*.35),atk:owner.atk*.35,def:owner.def,dodge:owner.d.dodge};
     const c=mkUnit('utsushic',owner.side,owner.slot,row,depth,1,d);
-    c.owner=owner; c.summonedRound=round; c.expires=round+sk.duration; U.clones.push(c); group.push(c); side.push(c);
+    c.owner=owner; c.summonedRound=round; U.clones.push(c); group.push(c); side.push(c);
     BUS.emit('nasce',{c}); mostra(c);   // a tela monta o clone quando tocar (telaOn 'nasce')
   }
   return group;
@@ -67,7 +67,7 @@ function pos(u){const c=cell(u.row,u.depth); return{x:u.side==='p'?c.x-BATTLE_GA
 // mantém seus próprios campos (pose, nós DOM, posição interpolada e cópia da HUD).
 const CAMPOS_COMBATE=[
   'hp','cd','armedSkill','chaseUsed','comboUsed','stunned','shield','shM',
-  'nc','subRound','dot','alive','state','seal','blind','sleep','burn','burnDmg','chg','power','solto','sR','expires'
+  'nc','subRound','dot','alive','state','seal','blind','sleep','burn','burnDmg','chg','power','solto','sR'
 ];
 function capturaCombate(){
   const unidades=all().map(u=>[u,CAMPOS_COMBATE.map(k=>k==='dot'&&u.dot?{...u.dot}:u[k])]);

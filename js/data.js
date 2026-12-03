@@ -80,7 +80,7 @@ const N={
   chase:{name:'Ceifa Relâmpago',on:'R',cause:'V',mult:.7,mv:'rise'}},
  utsushi:{name:'Utsushi',iniciativa:105,el:'Vento',c:'#9fb0bd',role:'Invocador de clones',passive:'Substituição',passives:[{tipo:'substituicao'}],hp:760,atk:95,danoElemental:78,def:12,dodge:20,size:1.05,sfxEl:'Vento',
   normal:{name:'Combo do Vendaval',target:'front',cause:'V',mult:.3,sequence:['atk1','attackB','attackC'],hits:[.54,.54,.54],contactY:[-78,-16,-110]},
-  jutsu:{name:'Legião de Ventos',target:'self',clones:3,duration:3,cost:35,cd:3,desc:'invoca até três clones nas casas livres por três rodadas. Relançar restaura os clones e renova a duração'},
+  jutsu:{name:'Legião de Ventos',target:'self',clones:3,cost:35,cd:3,desc:'invoca até três clones nas casas livres. Eles duram até serem derrotados ou usados na Substituição. Relançar restaura os clones vivos e repõe os que faltam'},
   strong:{name:'Rajada Torta',an:'atk3',target:'front',mult:1.4},
   chase:{name:'Rajada Fantasma',cloneHit:.55,on:'V',cause:'R',mult:.8,phases:['chase1','chase2','chase3'],kick:{frame:2,foot:[137,96]}}},
  kazan:{name:'Kazan',iniciativa:85,el:'Fogo',c:'#e0701c',role:'Ferreiro de campo',hp:850,atk:100,danoElemental:100,def:14,dodge:0,

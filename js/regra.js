@@ -239,7 +239,6 @@ function resolveInicioRodada(){
     if(fieldA&&--fieldA.rounds<=0){ const visual=fieldA.fx.visual; clearField(); roteiro.passos.push({tipo:'campo',visual,n:marca()}); }
     for(const u of all()){
       if(!u.alive)continue;
-      if(u.owner&&round>=u.expires){ vanishClone(u); roteiro.passos.push({tipo:'eventos',n:marca()}); continue; }
       if(u.power&&round>=u.power.end){u.power=null; mostra(u);}
       if(u.sR>0&&--u.sR===0&&u.solto){
         u.solto=false; roteiro.passos.push({tipo:'capuz',u,n:marca()});

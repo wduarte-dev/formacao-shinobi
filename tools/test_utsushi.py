@@ -24,8 +24,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const target=pick(U.e[0],'front',false);
       check(target.owner===owner,'clone na frente recebe o golpe');
       hurt(target,40,''); check(target.hp===226 && owner.hp===760,'PV independente');
-      round++; summonClones(owner,sk);
-      check(clones.every(c=>c.hp===266 && c.expires===5) && U.clones.length===3,'renovação e teto');
+      for(let i=0;i<4;i++)resolveInicioRodada();
+      check(round===5 && target.hp===226 && clones.every(c=>c.alive && c.v.alive),
+        'os clones sobrevivem à rodada 5 com seus PV atuais');
+      check(clones.every(c=>ordemPorPares().flat().includes(c)),'clones antigos ainda entram nos pares');
+      const recast=resolveAcao(owner,sk,true);
+      check(recast.group.every(c=>clones.includes(c)&&c.hp===266)&&U.clones.length===3,
+        'relançar restaura os clones existentes sem ultrapassar o teto');
       hurt(target,300,''); check(!target.alive && target.an==='vanish','dissolução');
       check(pick(U.e[0],'front',false)!==target,'clone derrotado deixa de ser alvo');
       const enemy=U.e[0];
