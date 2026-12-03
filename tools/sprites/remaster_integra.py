@@ -16,6 +16,7 @@ Config (JSON):
   alias         nome -> {of, seq?, fps, loop, pp}  (reaproveita a linha de outra anim, escolhendo os quadros por seq: guard=idle[0], hurt=dano, knockback...; não gasta espaço no atlas)
   xstretch      (opcional) estica só a largura em torno do eixo dos pés: 1.06 = +6% (corpo mais encorpado sem mudar a altura)
   fix_magenta   true (no config ou na anim): remove mancha magenta/roxa do corpo (resíduo de efeito da IA)
+  same_scale    nome de outra anim JÁ lida acima: usa a mesma escala dela (clipes de vídeo da mesma câmera; não depende da pose do quadro 0)
   ref           {anim, frame}: escala por referência a outra anim já feita (pulo, que não tem pose de luta): escala dela × massa do quadro equivalente / massa do quadro 0 daqui
   keep_seq      (opcional) nome -> lista de quadros (seq) pras anims do keep_old: corta/reordena sem regerar a arte
   keep_old      nomes de anims que NÃO foram refeitas: copia as células do atlas atual (linha/quadros do V2 atual)
@@ -134,7 +135,8 @@ def main():
         cells = load_cells(c['src'], c['cols'], c['cell'], c.get('fix_magenta', cfg.get('fix_magenta', False)))
         idx = c.get('frames') or list(range(len(cells)))
         st = c.get('stance', 0); st = len(cells) - 1 if st == -1 else st
-        if 'ref' in c:   # sem pose de luta no sheet (ex.: pulo): escala = escala de OUTRA anim × massa da pose equivalente dela / massa da pose daqui
+        if 'same_scale' in c: scale = done[c['same_scale']][0]   # vídeo: mesma câmera = mesma escala em px do clipe de referência (idle), mesmo sem pose de luta no clipe
+        elif 'ref' in c:   # sem pose de luta no sheet (ex.: pulo): escala = escala de OUTRA anim × massa da pose equivalente dela / massa da pose daqui
             ra, rf = c['ref']['anim'], c['ref']['frame']
             scale = done[ra][0] * mass(done[ra][1][rf][1]) / mass(cells[st][1])
         else: scale = target / mass(cells[st][1])
@@ -146,16 +148,16 @@ def main():
         for p in idx:
             rgb, m = cells[p]
             ys, xs = np.nonzero(m)
-            ax = c['cell'] // 2
+            ax = c['cell'] // 2; sh = c.get('shift', 0)   # shift: corpo deslocado sh px pra esquerda na célula (arma esticada pra frente); o V2 leva ox=sh e o motor devolve
             gy = bottoms[p] if gmode == 'f' else ground
             rgba = Image.fromarray(np.dstack([rgb, (m * 255).astype(np.uint8)]), 'RGBA')
             sx = scale * cfg.get('xstretch', 1.0)   # esticar só no X (corpo mais encorpado), em torno do eixo dos pés
-            fr = rgba.transform((CW, CH), Image.Transform.AFFINE, (1 / sx, 0, ax - AX / sx, 0, 1 / scale, gy - AY / scale), Image.Resampling.NEAREST)
+            fr = rgba.transform((CW, CH), Image.Transform.AFFINE, (1 / sx, 0, ax - (AX - sh) / sx, 0, 1 / scale, gy - AY / scale), Image.Resampling.NEAREST)
             bb = fr.getbbox()
             if bb is None or min(bb[0], bb[1], CW - bb[2], CH - bb[3]) < 1:
                 print(f'  AVISO {name} quadro {p}: encosta na borda da célula {bb}')
             out.append(fr)
-        frames[name] = out; meta[name] = (c.get('fps', 12), c.get('loop', 0), c.get('pp', 0), c.get('seq'))
+        frames[name] = out; meta[name] = (c.get('fps', 12), c.get('loop', 0), c.get('pp', 0), c.get('seq'), c.get('shift', 0))
         print(f'  {name}: {len(out)} quadros, escala {scale:.3f}, chão {gmode}')
     # keep_old: se há xstretch, as anims antigas copiadas esticam igual (senão a pose "pula" de largura entre idle e guard). O estado grava quanto
     # já foi aplicado nessas células (o atlas atual é a fonte), pra rodar de novo não acumular.
@@ -165,7 +167,7 @@ def main():
         if abs(ratio - 1) > 1e-6:
             old[name] = [f.transform((CW, CH), Image.Transform.AFFINE, (1 / ratio, 0, AX - AX / ratio, 0, 1, 0), Image.Resampling.NEAREST) for f in old[name]]
         frames[name] = old[name]; r = re.search(rf'{name}:\[\d+,\d+,(\d+),(\d+),(\d+)', old_line)
-        meta[name] = (int(r.group(1)), int(r.group(2)), int(r.group(3)), cfg.get('keep_seq', {}).get(name))   # keep_seq: ordem dos quadros de uma anim mantida (ex.: cortar quadros ruins)
+        meta[name] = (int(r.group(1)), int(r.group(2)), int(r.group(3)), cfg.get('keep_seq', {}).get(name), 0)   # keep_seq: ordem dos quadros de uma anim mantida (ex.: cortar quadros ruins)
     # layout: cada anim refeita numa linha própria, 16 colunas. ALIAS não gasta quadro: aponta pra linha da anim de origem e escolhe os quadros por seq
     rows, r = {}, 0
     for name, fs in frames.items():
@@ -175,8 +177,8 @@ def main():
         for i, fr in enumerate(fs): atlas.paste(fr, ((i % COLS) * CW, (rows[name] + i // COLS) * CH))
     parts = []
     for name, fs in frames.items():
-        fps, loop, pp, seq = meta[name]
-        s = f'{name}:[{rows[name]},{len(fs)},{fps},{loop},{pp}' + (f',{json.dumps(seq, separators=(",", ":"))}' if seq else '') + ']'
+        fps, loop, pp, seq, ox = meta[name]
+        s = f'{name}:[{rows[name]},{len(fs)},{fps},{loop},{pp}' + ((f',{json.dumps(seq, separators=(",", ":"))}' if seq else (',null' if ox else '')) + (f',{ox}' if ox else '')) + ']'
         parts.append(s)
     for name, c in cfg.get('alias', {}).items():
         o = c['of']; seq = c.get('seq')

@@ -7,7 +7,7 @@ const SPR={}, SH={};
 // seq (opcional) = ordem dos quadros, repetindo os que devem durar mais (ex.: o Gigante de Pedra do Iwao fica ~2,5s na tela)
 // hd = centro do rosto no quadro do idle (enquadra retratos e o corte do jutsu)
 const V2={
- kaen:{hd:[96,54],W:3072,H:3680,a:{idle:[0,50,20,1,0],hop:[4,3,16,0,0],entrada:[5,6,10,0,0],attack:[18,32,40,0,0],strong:[20,40,36,0,0],guard:[6,1,8,0,0,[0,0,0,0]],hurt:[6,1,10,0,0,[0,0,0]],dodge:[4,3,16,0,0],seals:[7,1,12,0,0,[0,0,0,0,0,0,0,0]],jutsu:[8,40,24,0,0],buff:[7,1,10,0,0,[0,0,0,0,0]],stun:[0,50,8,1,0],victory:[14,5,8,1,1],defeat:[15,5,8,0,0],knockback:[16,2,10,0,0],launched:[16,2,10,0,0],knockdown:[17,2,8,0,0],chase:[11,6,12,0,0],rise:[11,6,26,0,0],meteor:[12,4,32,0,0],landing:[13,8,16,0,0]}},
+ kaen:{hd:[96,54],W:3072,H:4000,a:{idle:[0,44,12,1,0],hurt:[3,23,24,0,0,[1,2,3,4,5,6,7,8]],launched:[5,24,12,0,0],knockdown:[7,14,12,0,0,null,12],attack:[8,28,24,0,0,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,20,21,21,22,22,23,23,24,24,25,25,26,26,27,27]],strong:[10,40,24,0,0,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,21,22,22,23,23,24,24,25,25,26,26,27,27,28,28,29,29,30,30,31,31,32,32,33,33,34,34,35,35,36,36,37,37,38,38,39,39],30],jutsu:[13,47,12,0,0],chase:[16,4,12,0,0],rise:[17,8,24,0,0],meteor:[18,11,24,0,0],landing:[19,11,24,0,0,[0,0,1,1,2,2,3,3,4,5,6,7,8,9,10]],guard:[20,12,12,0,0],victory:[21,29,12,0,0],entrada:[23,24,12,0,0],knockback:[3,23,12,0,0,[3,4,5,6,7,8,9,10]],hop:[23,24,16,0,0,[3,1,3]],dodge:[23,24,14,0,0,[3,1,3]],seals:[13,47,12,0,0,[20,20,20,20,20,20,20,20]],stun:[0,44,8,1,0],buff:[0,44,12,0,0]}},
  mizuha:{hd:[91,66],W:3072,H:2080,a:{idle:[0,50,20,1,0],entrada:[4,6,10,0,0],attack:[5,32,40,0,0],jutsu:[7,39,24,0,0],dano:[10,24,24,0,0],hop:[12,3,16,0,0],guard:[0,50,8,0,0,[0,0,0,0]],dodge:[12,3,14,0,0],hurt:[10,24,24,0,0,[2,3,4,5,6,6,6]],seals:[7,39,12,0,0,[10,10,10,10,10,10,10,10]],buff:[7,39,10,0,0,[10,10,10,10,10]],stun:[0,50,8,1,0],victory:[0,50,8,1,1,[0]],defeat:[10,24,8,0,0,[6]],knockback:[10,24,10,0,0,[4,6]],launched:[10,24,10,0,0,[4,6]],knockdown:[10,24,8,0,0,[6,8]],chase:[5,32,40,0,0],chaseUp:[7,39,24,0,0,[26,28,30,32,34,36,38,38,38,38,38,38]]}},
  raiden:{hd:[102,68],H:2880,a:{idle:[0,6,6,1,1],attack:[3,8,12,0,0],strong:[4,7,12,0,0],guard:[5,4,8,0,0],seals:[6,6,12,0,0],jutsu:[7,8,12,0,0],buff:[8,7,10,0,0],stun:[9,4,8,1,0],victory:[10,7,8,1,0],defeat:[11,7,8,0,0],knockback:[12,8,10,0,0],launched:[13,8,10,0,0],knockdown:[14,8,8,0,0],chase:[15,8,12,0,0],hurt:[16,3,10,0,0],dodge:[17,5,12,0,0]}},
  iwao:{hd:[98,69],W:3072,H:2880,a:{idle:[0,50,20,1,0],entrada:[4,6,10,0,0],attack:[5,31,40,0,0],strong:[7,39,36,0,0],jutsu:[10,39,24,0,0,[16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38]],chase:[13,20,20,0,0],dano:[15,24,14,0,0],trip:[17,6,10,0,0],guard:[0,50,8,0,0,[0,0,0,0]],hop:[4,6,16,0,0,[3,0,3]],dodge:[4,6,14,0,0,[3,0,3]],hurt:[15,24,14,0,0,[0,1,2,3,4,5]],knockback:[15,24,10,0,0,[6,7,8,9,10,11]],launched:[15,24,10,0,0,[12,13,14,15,16,17]],knockdown:[15,24,8,0,0,[20,21,22,23]],seals:[10,39,14,0,0,[0,2,4,6,8,10,12,14,16,16,16,16]],buff:[10,39,10,0,0,[32,32,32,32,32]],stun:[0,50,8,1,0],victory:[0,50,8,1,1,[0]],defeat:[15,24,8,0,0,[23]]}},
@@ -42,9 +42,9 @@ const ATLAS_SCALE={
 const V2MAP={move:'dash',atk1:'attack',atk2:'jutsu',atk3:'strong',cast:'seals',die:'defeat',down:'knockdown',hurt:'guard'};
 const V2BACK=['hop','attack','attackB','attackC','chase3','strong','jutsu','guard','hurt','buff','dodge','landing','unhood','sit','fireball'];
 for(const [id,v] of Object.entries(V2)){
-  const T={}; for(const [n,[r,f,fps,l,pp,sq0]] of Object.entries(v.a)){ let sq=sq0; const bd=(typeof BADF!=='undefined'&&BADF[id]&&BADF[id][n])||[];   // quadros com defeito (js/badframes.js, gerado pelo audit_atlas.py) ficam de fora
+  const T={}; for(const [n,[r,f,fps,l,pp,sq0,ox]] of Object.entries(v.a)){ let sq=sq0; const bd=(typeof BADF!=='undefined'&&BADF[id]&&BADF[id][n])||[];   // quadros com defeito (js/badframes.js, gerado pelo audit_atlas.py) ficam de fora
     if(bd.length&&!sq&&!pp){ const ok=[...Array(f).keys()].filter(i=>!bd.includes(i)); if(ok.length>=2)sq=ok; }
-    T[n]=[r,0,f,l,fps,V2BACK.includes(n)?'idle':undefined,pp,sq,ATLAS_SCALE[id]?.[n]]; }
+    T[n]=[r,0,f,l,fps,V2BACK.includes(n)?'idle':undefined,pp,sq,ATLAS_SCALE[id]?.[n],ox||0]; }   // [9] = ox: o corpo foi deslocado ox px (do atlas) pra esquerda na célula (golpe com arma esticada pra frente); drawFrame devolve com translate
   for(const [g,p] of Object.entries(V2MAP)) if(!T[g]&&T[p])T[g]=T[p];
   if(id==='utsushic'){
     T.birth=[...T.vanish]; T.birth[7]=[7,6,5,4,3,2,1,0]; T.birth[5]='idle';
@@ -158,7 +158,7 @@ function glWarm(){ if(!all().some(u=>N[u.id]?.warp))return; warpEnsure(); const 
 const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
 // Quem salta COM sprite (linha 'hop' do atlas: agacha → ar → pouso). Os demais (Kaen) seguem com a pose de idle + arco/squash em código.
-const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
+const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami','kaen']);   // remaster_integra.py registra aqui sozinho
 // Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
 const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
 // JUTSU ARMADO = ninja parado na pose de selo (anim 'cast') até executar (dono: "ele não faz a pose com as mãos quando clico no jutsu"). Vale pra quem está em AURA_KIT
@@ -231,6 +231,7 @@ function drawFrame(u){
   const columns=S.W/S.cw, cell=a[1]+f;
   u.spr.style.backgroundPosition=`${-(cell%columns)*S.cw*e}px ${-(a[0]+Math.floor(cell/columns))*S.ch*e}px`;
   if(prevScale!==cssScale)u.spr.style.scale=cssScale;
+  { const tx=a[9]?`${a[9]*e}px 0px`:''; if(u.spr.style.translate!==tx)u.spr.style.translate=tx; }
   if(u.gl)for(const c of u.gl){
     c.style.backgroundPosition=u.spr.style.backgroundPosition;
     if(c.style.scale!==cssScale)c.style.scale=cssScale;
@@ -242,7 +243,7 @@ function actor(id,scale,x,y,parent,flip){ const a=mkSpr(id,scale), el=document.c
   el.appendChild(a.spr); parent.appendChild(el); a.el=el; setAnim(a,'idle',Math.random()*8|0); ACT.push(a); return a; }
 // retrato: centraliza o rosto (hd) do 1º quadro de uma anim ('idle' ou 'cast') numa caixa w x h
 // FACE[id][anim] = centro do rosto (x,y no quadro 0 da linha), medido do topo da cabeça (tools: ver docs/pipeline-sprites.md "Retratos"); refazer se o atlas mudar
-const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[96,54],cast:[102,54]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[99,52]},yugamir:{idle:[105,47],cast:[100,49]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]}};
+const FACE={kazan:{idle:[82,49],cast:[83,47],idleOffset:9},utsushi:{idle:[111,52],cast:[110,52]},kaen:{idle:[98,54],cast:[85,41]},mizuha:{idle:[82,42],cast:[80,38]},raiden:{idle:[102,53],cast:[101,51]},iwao:{idle:[94,49],cast:[109,81]},fuuka:{idle:[95,50],cast:[98,53]},hiyori:{idle:[96,49],cast:[95,51]},mayoi:{idle:[96,51],cast:[99,52]},doku:{idle:[98,54],cast:[100,52]},poko:{idle:[109,50],cast:[109,49]},yugami:{idle:[102,47],cast:[99,52]},yugamir:{idle:[105,47],cast:[100,49]},keshin:{idle:[102,57],cast:[98,54]},mestre:{idle:[102,57],cast:[98,54]}};
 // Ponto central da cabeça no quadro de idle dos ícones de 32 px.
 const ICON_FACE={kaen:[105,53],mizuha:[92,46],raiden:[104,55],iwao:[94,49],fuuka:[105,51],mayoi:[102,52],
   hiyori:[104,49],doku:[101,54],yugami:[104,46],poko:[106,48],utsushi:[108,55],keshin:[105,54],mestre:[105,54],kazan:[85,59]};

@@ -43,9 +43,9 @@ function kitStars(u){ if(u._ks||!kitIM.fx)return; u._ks=1; kitAdd({row:2,fps:9,l
 // setas de buff subindo pelo corpo, na cor do ninja
 function kitBuff(u,color){ const s=sockOf(u,'chest'), sz=u.d?.size||1; kitAdd({row:1,fps:10,sc:.55*sz,x:s.x,y:s.y+8*sz,rise:34,color:color||u.d?.c||'#ffffff'}); kitAdd({row:1,fps:10,sc:.4*sz,x:s.x,y:s.y+18*sz,rise:26,color:'#ffffff',delay:.12,a:.8}); }
 // AURA do jutsu (folha gfx do dono, branca e recolorível, já desenhada no plano): ACENDE -> loop (mais forte enquanto executa o jutsu) -> APAGA. Liga com u._aura=true; u._casting=true = intensa
-function kitAura(u){ if(u._ka||!kitIM.au)return; u._ka=1; const sz=u.d?.size||1, col=u.d?.c||'#ffffff';
-  const play=(row,loop,stop)=>new Promise(res=>{ if(!kitAdd({sheet:'au',row,fps:loop?10:12,loop,sc:.62*sz,ay:GFXA.aura[row],follow:u,sock:'feet',oy:2,color:col,a:.95,stop,end:res}))res(); });
-  (async()=>{ try{ await play(2,false); while(u.v?.alive&&u._aura){ const hot=!!u._casting; await play(hot?1:0,true,()=>!(u.v?.alive&&u._aura)||(!!u._casting!==hot)); } await play(3,false); }catch(e){} u._ka=0; })(); }
+function kitAura(u){ if(u._ka||!kitIM.au?.complete||!kitIM.fx?.complete)return; u._ka=1;   // kit ainda carregando: sem aura (kitAdd recusaria) const sz=u.d?.size||1, col=u.d?.c||'#ffffff';
+  const play=(row,loop,stop)=>new Promise(res=>{ if(!kitAdd({sheet:'au',row,fps:loop?10:12,loop,sc:.62*sz,ay:GFXA.aura[row],follow:u,sock:'feet',oy:2,color:col,a:.95,stop,end:()=>res(true)}))res(false); });   // false = o kit recusou: o laço para em vez de girar sem fim
+  (async()=>{ try{ await play(2,false); while(u.v?.alive&&u._aura){ const hot=!!u._casting; if(!await play(hot?1:0,true,()=>!(u.v?.alive&&u._aura)||(!!u._casting!==hot)))break; } await play(3,false); }catch(e){} u._ka=0; })(); }
 // CAMADA DE IMPACTO: golpes pesados e jutsus (golpes sutis NÃO usam). o={at:{x,y},pow,color,dir,stop,cam,crack,air}  air:true = contato com o alvo NO AR: só flash, faíscas e tranco, sem poeira/anéis/rachaduras de chão
 async function impactFx(t,o={}){ const p=o.at||(t?cur(t):{x:576,y:400}), pow=o.pow||1, col=o.color||'#ffb060', y=p.y-48*Math.min(1.4,pow);
   flash(); shake(.8+.5*pow);
