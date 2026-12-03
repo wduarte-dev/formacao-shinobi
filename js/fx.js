@@ -254,6 +254,7 @@ function clearBattleFx(){
   fxLive=0;
   $('fx').replaceChildren();
   if(fxDirty){ fxc.clearRect(0,0,384,216); fxDirty=false; }
+  if(typeof kdStopBg==='function')kdStopBg();
 }
 function contactFx(u,fx){
   const p=pos(u), shift=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform), dir=u.side==='p'?1:-1;
