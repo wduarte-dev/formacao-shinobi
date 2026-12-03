@@ -42,6 +42,7 @@ function syncTimeHold(){
   const on=devFrozen||paused;
   if(on===timeHeld)return;
   timeHeld=on;
+  kitSyncClock();
   const now=performance.now();
   for(const timer of battleTimers){
     if(on){

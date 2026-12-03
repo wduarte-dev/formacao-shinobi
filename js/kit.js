@@ -69,7 +69,11 @@ function kitReset(){
   kitFrame=0; kitAcc=0;
   for(const e of kitList)e.end?.();
   kitList=[];
-  if(kitCtx&&kitCv){ kitCtx.clearRect(0,0,kitCv.width,kitCv.height); kitCv.style.display='none'; }
+  if(kitCtx&&kitCv){
+    kitCtx.resetTransform();
+    kitCtx.clearRect(0,0,kitCv.width,kitCv.height);
+    kitCv.style.display='none';
+  }
   for(const cv of kitTC.values()){ if(cv&&cv.width){ cv.width=cv.height=0; } }
   kitTC.clear();
 }
@@ -123,13 +127,17 @@ function kitAdd(e){
   const sh=e.sheet||'fx';
   if(!kitIM[sh])kitLoadOne(sh);
   if(!kitReady(kitIM.fx))return null;
-  e=Object.assign({sheet:'fx',row:0,fps:12,loop:false,sc:.5,color:'#ffffff',delay:0,age:0,a:1,dy:0,rise:0,tok:token},e);
+  e=Object.assign({sheet:'fx',row:0,fps:12,loop:false,sc:.5,color:'#ffffff',delay:0,age:0,born:performance.now(),a:1,dy:0,rise:0,tok:token},e);
   if(!e.dur)e.dur=e.loop?99:6/e.fps+.1;
   kitCanvas(); if(kitCv.style.display==='none')kitCv.style.display='';
   kitList.push(e); if(!kitFrame){ kitLast=performance.now(); kitAcc=0; kitFrame=requestAnimationFrame(kitTick); } return e;
 }
+function kitSyncClock(){ kitLast=performance.now(); }
+document.addEventListener('visibilitychange',kitSyncClock);
 function kitTick(now){
-  const c=kitCtx, raw=Math.min(.05,(now-kitLast)/1000), dt=raw*(typeof speed==='number'?speed:1); kitLast=now;
+  const c=kitCtx, last=kitLast, raw=Math.max(0,(now-last)/1000);
+  const rate=typeof speed==='number'?speed:1;
+  kitLast=now;
   if((typeof paused!=='undefined'&&paused)||(typeof devFrozen!=='undefined'&&devFrozen)||document.hidden){
     if(kitList.length)kitFrame=requestAnimationFrame(kitTick); else{ kitFrame=0; if(kitCv)kitCv.style.display='none'; }
     return;
@@ -143,7 +151,8 @@ function kitTick(now){
   for(let i=0;i<kitList.length;i++){
     const e=kitList[i];
     if(e.tok!==token||(e.stop&&e.stop())){ e.end&&e.end(); continue; }
-    e.age+=dt; const t=e.age-e.delay;
+    e.age+=Math.max(0,(now-Math.max(last,e.born))/1000)*rate;
+    const t=e.age-e.delay;
     if(t<0){ next.push(e); continue; }
     if(t>e.dur){ e.end&&e.end(); continue; }
     next.push(e);

@@ -117,8 +117,33 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT)
       check(keshin.an==='launched'&&keshin.af===quadro,'Voo conserva a pose e o quadro em pedidos de idle');
       poseEstado(keshin,null);
       check(keshin.an==='idle','somente a saída do Voo restaura o idle');
+
+      // Um quadro atrasado não prolonga a faísca. A pausa continua congelando o efeito.
+      const avancaKit=ms=>{ cancelAnimationFrame(kitFrame); kitTick(kitLast+ms); };
+      await impactFx(keshin,{pow:1.9,air:true,stop:0});
+      const faisca=kitList.find(e=>e.sheet==='br'&&e.row===0);
+      avancaKit(120);
+      check(faisca&&kitList.includes(faisca),'a faísca chegou a ser desenhada');
+      const idade=faisca.age;
+      setPaused(true);
+      avancaKit(700);
+      check(faisca.age===idade,'a pausa não envelhece a faísca');
+      setPaused(false);
+      avancaKit(500);
+      check(!kitList.includes(faisca)&&kitCv.style.display==='none',
+        'a faísca some no primeiro quadro depois de sua duração, mesmo com quadros atrasados');
+
+      await impactFx(keshin,{pow:1.9,air:true,stop:0});
+      const nova=kitList.find(e=>e.sheet==='br'&&e.row===0);
+      kitLast=nova.born-600;
+      avancaKit(720);
+      check(nova.age<.13&&kitList.includes(nova),'a faísca nova não herda o atraso anterior ao impacto');
+      const temPixels=()=>kitCtx.getImageData(0,0,kitCv.width,kitCv.height).data.some(Boolean);
+      check(kitScale===.5&&temPixels(),'o canvas leve tem pixels do impacto');
+      kitReset();
+      check(!temPixels(),'limpar em modo leve apaga todo o canvas, inclusive no lado inimigo');
     }""")
     assert not errors, errors
     browser.close()
 
-print("Vista: estrelas, auras, poses de preparo e escudos OK.")
+print("Vista: estrelas, auras, poses de preparo, escudos e duração das faíscas OK.")
