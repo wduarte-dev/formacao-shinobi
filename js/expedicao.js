@@ -24,7 +24,7 @@ const EXP_RELICS=[
   {id:'lamina_afiada',name:'Lâmina Afiada',rarity:'comum',
    desc:'+15% ATK para todo o time.',fx:{atkMul:.15}},
   {id:'manto_pedra',name:'Manto de Pedra',rarity:'comum',
-   desc:'Todos começam a luta com escudo de 15% da vida máx. (2 rodadas).',fx:{startShield:.15}},
+   desc:'Todos começam a luta com escudo de 15% da vida máxima, até quebrar.',fx:{startShield:.15}},
   {id:'fluxo_chakra',name:'Fluxo de Chakra',rarity:'comum',
    desc:'+15 chakra no início de cada luta.',fx:{startChakra:15}},
   {id:'passo_vento',name:'Passo do Vento',rarity:'comum',
@@ -826,7 +826,7 @@ function expApplyStart(){
     for(const u of U.p){
       if(!u.alive)continue;
       const sh=Math.round(u.max*fx.startShield);
-      u.shield=Math.max(u.shield,sh); u.shM=u.shield; u.shR=Math.max(u.shR,2);
+      aplicaEscudo(u,sh);
     }
   }
   // Chakra inicial do jogador (Fluxo / Olho de Cristal) e do inimigo (Asc 3+ / Selo da Ganância)
@@ -838,7 +838,7 @@ function expApplyStart(){
   if(isFinalBoss&&asc.bossShield>0){
     for(const u of U.e){
       const sh=Math.round(u.max*asc.bossShield);
-      u.shield=Math.max(u.shield,sh); u.shM=u.shield; u.shR=Math.max(u.shR,2);
+      aplicaEscudo(u,sh);
       if(asc.bossRes>0)u.res=Math.min(80,resOf(u)+asc.bossRes);
     }
   }

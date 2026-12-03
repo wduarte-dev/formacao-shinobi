@@ -9,7 +9,7 @@
 const ST={D:'Derrubado',L:'Lançado',V:'Voo',R:'Repelido'};
 // FONTE ÚNICA dos ícones de estado de perseguição (D/L/V/R): todos os HUDs leem daqui (troca de arte num lugar só)
 // PASSIVAS (Onda 8, motor em regra.js): até 2 por ninja em `d.passives:[{tipo,...}]`. Tipos:
-//  substituicao | vidaBaixa {atk,def}: + Ataque/Defesa proporcional à vida perdida (0,5 = +50% com 0 de vida) | escudoInicio {pct,rounds}: escudo de pct da vida máx. na rodada 1
+//  substituicao | vidaBaixa {atk,def}: + Ataque/Defesa proporcional à vida perdida (0,5 = +50% com 0 de vida) | escudoInicio {pct}: escudo de pct da vida máx. na rodada 1
 //  curaAntes {mult,vezes,limpa}: antes da ação cura o aliado de menor vida (mult×Ataque, vezes/rodada, limpa N status) | esquiva {pct,perseguicao}: esquiva extra (e de perseguição, se true)
 const PASSIVA_TXT={
   substituicao:()=>'um clone absorve o primeiro golpe recebido na rodada.',
@@ -41,7 +41,7 @@ const N={
   combo:{name:'Corrente Trovão',at:15,target:'random',n:3,ranged:true,an:'atk2',mult:.6}},
  iwao:{name:'Iwao',iniciativa:85,el:'Terra',c:'#b08a58',role:'Tanque',hp:1500,atk:85,danoElemental:55,def:50,size:1.10,
   normal:{name:'Golpe de Pedra',mult:.9,target:'front',cause:'D',hits:[.4,.65]},
-  jutsu:{name:'Muralha de Pedra',cost:30,cd:3,target:'allies',shield:2.5,roteiro:'gigante',desc:'escudo para o time (2 rodadas, não acumula)'},
+  jutsu:{name:'Muralha de Pedra',cost:30,cd:3,target:'allies',shield:2.5,roteiro:'gigante',desc:'escudo para o time até quebrar. Fica o maior escudo'},
   strong:{name:'Punho de Pedra',an:'atk3',mult:1.4,target:'front',cause:'R',hits:[.67]},   // contato do soco = pose 14 de 20 (quadro 26 de 39); sem isso o dano caía aos 50% e o punho acertava o ar
   chase:{name:'Esmagar',on:'R',cause:'D',mult:.7,mv:'slam',hits:[.45]}},
  fuuka:{name:'Fuuka',iniciativa:115,el:'Vento',c:'#5fc9a0',role:'Atacante',hp:800,atk:120,danoElemental:115,def:15,dodge:8,

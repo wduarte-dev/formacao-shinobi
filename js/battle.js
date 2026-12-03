@@ -89,7 +89,7 @@ const TIPS=['Perseguição: quem derruba (D), lança (L) ou repele (R) abre comb
  'Jutsu instantâneo sai entre ações. A Aura Relâmpago ainda deixa Keshin atacar na vez dele.',
  'Clique num inimigo pra marcar o alvo dos seus jutsus.',
  'O Kazan conta os contatos do time. No décimo, dispara quatro bolas de fogo.',
- 'O escudo da Muralha de Pedra não acumula: fica o maior, e some depois de 2 rodadas.',
+ 'O escudo da Muralha de Pedra dura até quebrar. Se outro for aplicado, fica o maior.',
  'Jutsu que acerta todos ou uma fileira não dá pra desviar.',
  'Paralisado age normal, mas não consegue perseguir nem desviar. Gelo, raio e som adoram isso.',
  'O Tufão Cortante da Fuuka dissipa o campo de névoa inimigo.',

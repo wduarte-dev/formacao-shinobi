@@ -142,6 +142,12 @@ run(`(()=>{
   // resolveInicioRodada: chakra_infinito dá +20 extra na rodada 1 (35 + 20 padrão + 20 relic = 75)
   resolveInicioRodada();
   if(chakra.p!==75)throw Error('roundChakra errado: '+chakra.p);
+  const comEscudo=capturaCombate();
+  const saldoManto=U.p[0].shield;
+  for(let i=0;i<3;i++)resolveInicioRodada();
+  if(U.p[0].shield!==saldoManto)throw Error('Manto de Pedra perdeu escudo sem receber dano');
+  restauraCombate(comEscudo);
+
 
   // commitJutsu: cdReduce reduz recarga em 1 (mín. 1)
   U.p[0].armedSkill=U.p[0].d.jutsu;

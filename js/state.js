@@ -18,7 +18,7 @@ function seededRandom(seed){
 const all=()=>[...U.p,...U.e,...U.clones];
 function mkUnit(id,side,slot,row,depth,m,d=N[id]){
   const hp=Math.round(d.hp*m);
-  return {id,off:{x:0,y:0},d,side,slot,row,depth,max:hp,hp,atk:d.atk*m,def:d.def,cd:0,armedSkill:null,chaseUsed:false,comboUsed:false,stunned:false,shield:0,shM:0,shR:0,nc:0,dot:null,alive:true,state:null};
+  return {id,off:{x:0,y:0},d,side,slot,row,depth,max:hp,hp,atk:d.atk*m,def:d.def,cd:0,armedSkill:null,chaseUsed:false,comboUsed:false,stunned:false,shield:0,shM:0,nc:0,dot:null,alive:true,state:null};
 }
 function iniciaCombate(missao,formacao){
   foe=missao;
@@ -66,7 +66,7 @@ function pos(u){const c=cell(u.row,u.depth); return{x:u.side==='p'?c.x-BATTLE_GA
 // Somente campos que a regra altera. As unidades mantêm a identidade e a tela
 // mantém seus próprios campos (pose, nós DOM, posição interpolada e cópia da HUD).
 const CAMPOS_COMBATE=[
-  'hp','cd','armedSkill','chaseUsed','comboUsed','stunned','shield','shM','shR',
+  'hp','cd','armedSkill','chaseUsed','comboUsed','stunned','shield','shM',
   'nc','subRound','dot','alive','state','seal','blind','sleep','burn','burnDmg','chg','power','solto','sR','expires'
 ];
 function capturaCombate(){

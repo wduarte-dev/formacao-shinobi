@@ -37,7 +37,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       foe.state=null; dado(foe,[]);
       // escudoInicio na rodada 1
       dado(b,[{tipo:'escudoInicio',pct:.25,rounds:2}]); b.shield=0; round=0; resolveInicioRodada();
-      check(b.shield===Math.round(b.max*.25)&&b.shR===2,'escudo inicial de 25% da vida');
+      const inicial=Math.round(b.max*.25);
+      check(b.shield===inicial,'escudo inicial de 25% da vida');
+      hurt(b,20,'atk');
+      resolveAcao(b,b.d.jutsu,true);
+      const muralha=Math.round(b.atk*b.d.jutsu.shield);
+      check(b.shield===inicial-20&&a.shield===muralha,'a Muralha preserva o escudo maior e protege outro aliado');
+      for(let i=0;i<3;i++)resolveInicioRodada();
+      check(b.shield===inicial-20&&a.shield===muralha,'escudos de passiva e jutsu sobrevivem à passagem de rodadas');
+      const hpAntes=a.hp;
+      hurt(a,muralha+10,'atk');
+      check(a.shield===0&&a.hp===hpAntes-10,'o escudo termina quando o dano consome todo o saldo');
       // ordem de remoção da cura
       const t=U.e[0]; clearStatus(t); t.dot={dmg:1,rounds:2}; t.seal=2; t.burn=2; t.brand=2; t.immob=1;
       check(cleanse(t,1)===1&&!t.immob&&t.seal>0,'1º a sair: imobilidade');

@@ -33,7 +33,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const hp0=foe.hp; const R=resolveGolpe(m,m.d.recast,true);
       check(fieldA===null,'relançar encerra o Plano'); check(foe.hp<hp0,'e causa dano');
       // 4) breakAll: quebra Plano e dispersa escudo e aura dos dois lados
-      setField(ally,3); ally.shield=50; ally.shM=50; ally.shR=2; foe.shield=40; foe.power={dmg:.3,end:9};
+      setField(ally,3); aplicaEscudo(ally,50); aplicaEscudo(foe,40); foe.power={dmg:.3,end:9};
       resolveGolpe(m,{name:'Quebra',target:'front',mult:.1,breakAll:true},true);
       check(fieldA===null&&!ally.shield&&!foe.shield&&!foe.power,'breakAll quebra Plano, escudos e buffs dos dois lados');
       // 5) dispel simples não mexe em escudo (comportamento antigo)

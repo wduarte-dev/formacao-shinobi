@@ -86,6 +86,10 @@ function landHit(a,t,m,basic,cls,area=false,el,impact,friendly=false){
   }
   return out;
 }
+// Escudos do mesmo alvo não acumulam. O maior valor disponível prevalece.
+function aplicaEscudo(u,valor){
+  u.shM=u.shield=Math.max(u.shield,valor);
+}
 // aplica o dano: escudo, vida, sono, contador de hits, morte. Devolve o dano que passou do escudo.
 function hurt(t,d,cls,{pierce=false,adv=0,evt='',impact,friendly=false}={}){   // friendly: dano em aliado (Confusão) não soma no contador de hits do combo
   const cost=cls==='cost', sh0=t.shield, hp0=t.hp;
@@ -227,8 +231,8 @@ function resolveInicioRodada(){
   const roteiro={round, inicio:marca(), passos:[]};
   // Plano automático (dados: jutsu.autoRounds, ex. [1,5,9]): o dono vivo lança o próprio Plano sozinho, sem chakra nem recarga
   for(const u of all()){ const j=u.d.jutsu; if(u.alive&&!u.owner&&j?.field&&j.autoRounds?.includes(round)){ setField(u,j.field); roteiro.passos.push({tipo:'eventos',n:marca()}); } }
-  // passiva escudoInicio: na rodada 1, escudo de pct da vida máx. (some como os escudos de jutsu, em `rounds` rodadas)
-  if(round===1){ for(const u of all()){ const p=u.alive&&!u.owner&&pas(u,'escudoInicio'); if(p){ u.shield=Math.max(u.shield,Math.round(u.max*p.pct)); u.shM=u.shield; u.shR=p.rounds||2; mostra(u); roteiro.passos.push({tipo:'eventos',n:marca()}); } } }
+  // Passiva escudoInicio: concede o escudo de uma vez na primeira rodada.
+  if(round===1){ for(const u of all()){ const p=u.alive&&!u.owner&&pas(u,'escudoInicio'); if(p){ aplicaEscudo(u,Math.round(u.max*p.pct)); mostra(u); roteiro.passos.push({tipo:'eventos',n:marca()}); } } }
   if(round>1){
     for(const u of all())if(u.alive&&u.cd>0){ u.cd--; mostra(u); }
     roteiro.recargas=marca();
@@ -236,7 +240,6 @@ function resolveInicioRodada(){
     for(const u of all()){
       if(!u.alive)continue;
       if(u.owner&&round>=u.expires){ vanishClone(u); roteiro.passos.push({tipo:'eventos',n:marca()}); continue; }
-      if(u.shR>0&&--u.shR===0){u.shield=0; mostra(u);}
       if(u.power&&round>=u.power.end){u.power=null; mostra(u);}
       if(u.sR>0&&--u.sR===0&&u.solto){
         u.solto=false; roteiro.passos.push({tipo:'capuz',u,n:marca()});
@@ -528,7 +531,7 @@ function clearField(consumed=false,keepForgeScene=false){
 // quebra geral (jutsu com breakAll): encerra o Plano/campo e dispersa escudos e buffs (aura) dos DOIS lados
 function quebraPlano(){
   const visual=fieldA?.fx.visual||null; clearField();
-  for(const u of all()){ if(!u.alive)continue; u.shield=0; u.shM=0; u.shR=0; u.power=null; mostra(u); }
+  for(const u of all()){ if(!u.alive)continue; u.shield=0; u.shM=0; u.power=null; mostra(u); }
   return visual;
 }
 function pick(u,mode,isJ){
@@ -645,7 +648,7 @@ function resolveAcao(u,sk,isJ){
     const al=team(u.side).filter(a=>a.alive), R={kind:'allies',u,sk,isJ,al,recs:[]}, noHeal=u.side==='p'&&!!expFx()?.noHeal;
     for(const a of al){ const r={a};
       if(sk.heal&&!duracaoChamas(a)&&!noHeal){ r.h=Math.round(u.atk*sk.heal); a.hp=Math.min(a.max,a.hp+r.h); }
-      if(sk.shield){ a.shield=Math.max(a.shield,Math.round(u.atk*sk.shield)); a.shM=a.shield; a.shR=2; }
+      if(sk.shield)aplicaEscudo(a,Math.round(u.atk*sk.shield));
       mostra(a); r.n=marca(); R.recs.push(r); }
     return R;
   }
