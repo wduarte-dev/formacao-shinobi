@@ -501,6 +501,7 @@ function pick(u,mode,isJ){
   // inimigo marcado (clique) só vale pros jutsus do jogador sem restrição de alvo
   if(isJ&&u.side==='p'&&mark&&mark.alive&&(mode==='front'||mode==='row'))return mark;
   if(mode==='weak')return fs.reduce((a,b)=>b.hp<a.hp?b:a);
+  const ia=typeof iaAlvo==='function'?iaAlvo(u,mode,isJ,fs):undefined; if(ia)return ia;
   for(const r of [0,1,2].sort((a,b)=>Math.abs(a-u.row)-Math.abs(b-u.row))){
     const c=fs.filter(x=>x.row===r).sort((a,b)=>a.depth-b.depth); if(c.length)return c[0]; }
   return fs[0];
@@ -668,6 +669,7 @@ function wants(u,j,rate){
   if(j.unleash)return !u.solto&&battleRandom()<rate;
   if(j.heal)return team(u.side).some(a=>a.alive&&a.hp<a.max*.65);
   if(j.aura)return !u.power&&u.hp>u.max*.25&&battleRandom()<rate;
+  if(u.side==='e'&&typeof iaQuerJutsu==='function')return iaQuerJutsu(u,j,rate);
   return battleRandom()<rate;}
 
 function resolveDragao(R){
