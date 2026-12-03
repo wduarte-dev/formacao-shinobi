@@ -22,6 +22,29 @@ function tocaAte(n){ while(FILA.length&&FILA[0].n<=n){ const x=FILA.shift(); TEL
 const tocaTudo=()=>tocaAte(Infinity);
 function adianta(fn){ adiantado++; try{ return fn(); } finally{ adiantado--; } }
 function filaZera(){ FILA=[]; adiantado=0; }   // luta abortada/nova: nada do trecho anterior chega na tela
+// tocaMarcos(marcos): executa marcos ordenados [{at, n, fn}] em segundos (respeita speed, paused, devFrozen e token).
+// Cada marco roda seu efeito visual (fn) e aplica a fila da regra até `n` no mesmo quadro; no fim nenhuma marca se perde.
+function tocaMarcos(marcos){
+  if(!marcos||!marcos.length)return Promise.resolve();
+  const list=[...marcos].sort((a,b)=>(a.at||0)-(b.at||0));
+  const maxN=list.reduce((m,x)=>x.n>m?x.n:m,0), tok=token;
+  return new Promise((resolve,reject)=>{
+    let T=0, idx=0, last=performance.now();
+    const step=now=>{
+      if(tok!==token)return reject(ABORT);
+      if(paused||devFrozen){ last=now; requestAnimationFrame(step); return; }
+      T+=Math.min(.05,(now-last)/1000)*speed; last=now;
+      while(idx<list.length&&T>=(list[idx].at||0)){
+        const m=list[idx++];
+        if(m.fn)m.fn();
+        if(m.n)tocaAte(m.n);
+      }
+      if(idx>=list.length)return resolve();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(now=>{ last=now; step(now); });
+  }).finally(()=>{ if(tok===token&&maxN)tocaAte(maxN); });
+}
 
 // O Auto calcula os roteiros no começo da luta. A previsão guarda eventos sem
 // avisar a tela nem o laboratório. Cada ação publica os seus eventos ao começar.

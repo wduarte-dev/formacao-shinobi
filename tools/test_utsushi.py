@@ -95,8 +95,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
           const px=Math.round((1-(foot.left+foot.width*x/192-body.left)/body.width)*192);
           const py=Math.round((foot.top+foot.height*y/160-body.top)/body.height*160);
           const canvas=document.createElement('canvas'); canvas.width=192; canvas.height=160;
-          const ctx=canvas.getContext('2d'), src=KEEP['spr/mizuha_atlas.png'];
-          ctx.drawImage(src,t.frame*192,an_of(t)[t.an][0]*160,192,160,0,0,192,160);
+          const ctx=canvas.getContext('2d'), src=sprSource(sid(t)), [cx,ry]=t.frameCell;
+          ctx.drawImage(src.img,cx*192*src.sc,ry*160*src.sc,192*src.sc,160*src.sc,0,0,192,160);
           if(u.frame!==2||ctx.getImageData(px,py,1,1).data[3]<140)throw Error('chute fora do corpo da Mizuha');
           checked=true;
         }

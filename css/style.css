@@ -167,7 +167,8 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 #fog{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .85s;background:rgba(24,12,50,.17);z-index:2}
 #fog::before{content:"";position:absolute;left:0;top:0;width:200%;height:100%;background:radial-gradient(ellipse 25% 50% at 25% 65%,rgba(200,175,240,.5),transparent 68%),radial-gradient(ellipse 25% 50% at 75% 35%,rgba(125,106,168,.5),transparent 70%);background-size:50% 100%;background-repeat:repeat-x;animation:fogm 16s linear infinite;will-change:transform}
 #fog.on{opacity:1}
-#planBg{z-index:1;opacity:0;pointer-events:none;left:calc(-1 * var(--plan-bleed,22px));right:calc(-1 * var(--plan-bleed,22px));background-position:center 60%;background-size:cover}
+#planBg{z-index:1;opacity:0;pointer-events:none;left:calc(-1 * var(--plan-bleed,36px));right:calc(-1 * var(--plan-bleed,36px));background-position:center 60%;background-size:cover}
+#planBg.ext{left:calc(-1 * var(--field-bleed,360px));right:calc(-1 * var(--field-bleed,360px));background-position:center;background-size:100% 100%}
 .field.plan-active.dim #dimv{opacity:.5}
 #planBg.on{opacity:1}
 #dimv{z-index:3}
@@ -181,7 +182,7 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 #planCurtain .magma i{position:absolute;left:19%;bottom:11%;width:24%;height:70%;background:linear-gradient(0deg,#f54412,#ffb24a 74%,#ffd77f);clip-path:polygon(0 100%,14% 66%,28% 73%,44% 15%,51% 11%,54% 0,60% 16%,72% 46%,84% 52%,100% 100%);opacity:.78}
 #planCurtain .magma i:nth-child(2){left:39%;height:93%;transform:scaleX(-1)}
 #planCurtain .magma i:nth-child(3){left:63%;height:52%}
-#sBattle .bgi.ext,#fog,#planCurtain,#field #dimv,#field #flash{left:calc(-1 * var(--field-bleed,300px));right:calc(-1 * var(--field-bleed,300px))}
+#sBattle .bgi.ext,#fog,#planCurtain,#field #dimv,#field #flash{left:calc(-1 * var(--field-bleed,360px));right:calc(-1 * var(--field-bleed,360px))}
 .cut .cp.dragon{filter:none}
 @keyframes fogm{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #cam{position:absolute;inset:0;transition:transform .16s ease-out;will-change:transform}
@@ -210,7 +211,8 @@ button{font:inherit;color:inherit;cursor:inherit;padding:0}
 .st.L{transform:translate(calc(var(--d)*10px),-18px)}
 .u.e .spr{transform:scaleX(-1)}
 .spr.glw{background-image:none!important}   /* distorção do Yugami: o canvas .glc desenha o sprite */
-.spr .glc{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.spr.glw .spcv{display:none}
+.spr .spcv,.spr .glc{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .spr.hit{animation:hitj .14s linear}
 @keyframes hitj{0%{translate:0 0;opacity:.55}25%{translate:calc(var(--d,1)*6px) -2px}50%{translate:calc(var(--d,1)*-4px) 0;opacity:.8}75%{translate:calc(var(--d,1)*3px) 0}100%{translate:0 0;opacity:1}}
 .u.turn .sh{background:#fff9;box-shadow:0 0 12px #fff}
@@ -281,7 +283,7 @@ body.lite .swave{box-shadow:none}
 #flash.soft{animation:flq .22s ease-out}
 @keyframes flq{from{opacity:.4}to{opacity:0}}
 @keyframes flz{from{opacity:.85}to{opacity:0}}
-.cut{position:absolute;left:-60px;right:-60px;top:130px;height:240px;z-index:80;opacity:0;pointer-events:none;transform:rotate(-7deg);background:#000;border-top:7px solid #fff;border-bottom:7px solid #fff;box-shadow:0 -18px 0 #000,0 18px 0 #000;overflow:hidden}
+.cut{position:absolute;left:calc(-1 * var(--vp-bleed-x,2px) - 80px);right:calc(-1 * var(--vp-bleed-x,2px) - 80px);top:130px;height:240px;z-index:80;opacity:0;pointer-events:none;transform:rotate(-7deg);background:#000;border-top:7px solid #fff;border-bottom:7px solid #fff;box-shadow:0 -18px 0 #000,0 18px 0 #000;overflow:hidden}
 .cut.on{animation:cut .72s ease-out}
 @keyframes cut{0%{opacity:1;translate:-105% 0}14%{opacity:1;translate:0 0}82%{opacity:1;translate:0 0}100%{opacity:0;translate:60% 0}}
 .cut .lines{position:absolute;top:0;bottom:0;left:0;width:calc(100% + 360px);background:repeating-linear-gradient(90deg,var(--c) 0 56px,transparent 56px 92px,#fff3 92px 102px,transparent 102px 180px);opacity:.75;animation:ln .25s linear infinite;will-change:transform}
@@ -340,16 +342,16 @@ body.lite .swave{box-shadow:none}
 .sk .cost{position:absolute;left:10px;bottom:6px;font-weight:700;font-size:22px;color:#bfe6ff;text-shadow:2px 2px 0 #000,-1px -1px 0 #000}
 .sk .cdv:empty{display:none}
 .sk .cdv{position:absolute;inset:7px;background:#000b;display:grid;place-content:center;font-weight:700;font-size:38px;color:#fff}
-.sk.ready{animation:skr .5s ease-in-out infinite alternate}
-@keyframes skr{from{transform:scale(1);filter:drop-shadow(0 0 2px #fff)}to{transform:scale(1.1);filter:drop-shadow(0 0 10px #fff)}}
-.sk.armed{background-image:url(../ui/skill_slot_active.png);filter:drop-shadow(0 0 8px #ffd24a)}
-.sk.off .kp{filter:saturate(.88) brightness(.88)}
+.sk.ready{animation:skr .5s ease-in-out infinite alternate;box-shadow:0 0 8px #fff}
+@keyframes skr{from{transform:scale(1)}to{transform:scale(1.09)}}
+.sk.armed{background-image:url(../ui/skill_slot_active.png);box-shadow:0 0 8px #ffd24a}
+.sk.off .kp{opacity:.78}
 /* ícone do jutsu (frame do efeito, animado quando dá pra usar) + retratinho no canto, como no NO */
 .sk .ki{position:absolute;inset:7px;background-repeat:no-repeat;background-color:#120a1c;display:none}
 .sk.ic .ki{display:block;box-shadow:inset 0 0 14px var(--c)}
 .sk:not(.off).ic .ki{animation:kic 1s infinite}
 @keyframes kic{from{background-position-x:var(--x0)}to{background-position-x:var(--x1)}}
-.sk.off .ki{filter:grayscale(.9) brightness(.45)}
+.sk.off .ki{opacity:.38}
 .sk.ic .kp{inset:auto;right:3px;top:3px;width:36px;height:36px;z-index:1;border-radius:50%;border:2px solid var(--c);background-color:#2a252c;box-shadow:0 0 0 1px #000,0 0 6px var(--c)}
 .sk.ic .cdv{place-content:end start;padding:0 3px 3px;font-size:27px}
 .sk.ic .cost::before{content:'';display:inline-block;width:9px;height:9px;margin-right:3px;border-radius:50%;background:#5ff0ff;box-shadow:0 0 6px #5ff0ff;vertical-align:2px}
@@ -367,10 +369,11 @@ body.lite .swave{box-shadow:none}
 #rot{display:none;position:fixed;left:0;right:0;bottom:6px;text-align:center;color:#bbb;font:13px system-ui,sans-serif;z-index:5}
 @media (orientation:portrait){#rot{display:block}}
 
-/* modo leve: sem filtros nem animação decorativa (pra notes fracos) */
+/* modo leve agressivo: sem filtros, sem mask-image em efeitos, sem box-shadow pesado nem animações decorativas */
 body.lite .spr,body.lite .cut .cp,body.lite .u.hov .st,body.lite .sk.armed{filter:none}
-
-body.lite #fog::before,body.lite .cut .lines,body.lite .petal{animation:none}
+body.lite #fog::before,body.lite .cut .lines,body.lite .petal,body.lite .sk .ki,body.lite .u:is(.armed,.powered) .aura i{animation:none}
+body.lite .fxi{-webkit-mask-image:none;mask-image:none}
+body.lite .bslash,body.lite .crack i,body.lite .proj,body.lite .sk.ic .ki,body.lite .sk.ic .kp{box-shadow:none}
 body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .u.flyD .spr{filter:none}
 
 /* ninja bloqueado (Formação/Galeria): só a silhueta */
@@ -405,8 +408,8 @@ body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .
 /* tela larga (celular 19:9/20:9): o palco 1152x648 segue no centro e o cenário/overlays transbordam pras laterais (bgExt em screens.js) */
 #wrap{overflow:hidden}
 #stage,.scr,.field{overflow:visible}
-.bgi.ext,.shade,#dimv,#flash,.ldDim,.ldGround{left:-300px;right:-300px}
-#loading{overflow:visible;background:none}.ldLines{right:-540px}   /* carregamento também transborda (antes cortava e aparecia o menu nas laterais) */
+.bgi.ext,.shade,#dimv,#flash,.ldDim,.ldGround{left:calc(-1 * var(--field-bleed,360px));right:calc(-1 * var(--field-bleed,360px))}
+#loading{overflow:visible;background:none}.ldLines{right:calc(-1 * var(--field-bleed,360px) - 240px)}   /* carregamento também transborda (antes cortava e aparecia o menu nas laterais) */
 /* ---- Combos (Formação e Academia) ---- */
 .cwin{padding:2px 6px}
 #fComboW{left:140px;bottom:4px;width:500px;height:140px;transition:height .2s ease-out;border-width:40px 14px 12px;border-image-width:40px 14px 12px 14px}
@@ -621,5 +624,10 @@ body.lite .u.flyR .spr,body.lite .u.flyL .spr,body.lite .u.flyV .spr,body.lite .
 .exp-rbadges{display:flex;flex-wrap:wrap;gap:6px}
 .exp-rbadge{border:2px solid #8a6a40;background:#261a10;border-radius:5px;padding:3px 8px;font-size:13px;font-weight:700}
 
-#kdv{position:absolute;left:0;top:0;width:1152px;height:648px;z-index:900;object-fit:cover;background:#000;pointer-events:none;display:none}
+/* REGRA GLOBAL DE COBERTURA (palco 1152x648 + sobra de qualquer proporção de tela):
+   todo vídeo cinematográfico (#kdv/.stage-cover), cena ou efeito de tela cheia usa --vp-bleed-x
+   calculado em fitStage() + object-fit:cover. Teste automático: tools/test_cobertura.py */
+.stage-cover{position:absolute;top:0;bottom:0;left:calc(-1 * var(--vp-bleed-x,2px));right:calc(-1 * var(--vp-bleed-x,2px))}
+video.stage-cover,img.stage-cover,canvas.stage-cover,#kdv{position:absolute;top:0;left:calc(-1 * var(--vp-bleed-x,2px));width:calc(1152px + 2 * var(--vp-bleed-x,2px));height:648px;object-fit:cover;object-position:center}
+#kdv{z-index:900;background:#000;pointer-events:none;display:none}
 #kdv.mir{transform:scaleX(-1)}

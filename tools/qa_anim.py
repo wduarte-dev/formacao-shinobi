@@ -84,7 +84,7 @@ HOOK = r"""()=>{ window.QAL=[]; const L=(k,o)=>QAL.push(Object.assign({},o||{},{
 # Monta uma luta mínima com o HUD, sprites e efeitos normais, sem iniciar os turnos.
 REPLAY_SETUP = """async ({id, targetId, side, kind, clones, custom}) => {
     for (const ninja of [id, targetId]) {
-        if (!IDS.includes(ninja)) throw Error('Ninja desconhecido: ' + ninja);
+        if (!N[ninja]) throw Error('Ninja desconhecido: ' + ninja);
     }
     const skill = N[id][{chase:'chase', basico:'normal', forte:'strong', jutsu:'jutsu'}[kind]];
     if (!skill && !custom) throw Error(id + ' não tem ação ' + kind);

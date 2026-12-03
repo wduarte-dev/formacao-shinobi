@@ -17,7 +17,7 @@ nota = {'dano': 'base do dano/guarda/repelido', 'voo': 'base do lançado', 'derr
 anims = []
 for n, a in spec.animations.items():
     seq = list(a.sequence) or list(range(a.frames))
-    anims.append(dict(n=n, row=a.row, fps=a.fps, loop=a.loop, pp=a.pingpong, seq=seq, ox=a.ox, st='novo' if n in novas else 'antigo', nota=nota.get(n, ('derivada' if n in cfg.get('alias', {}) else ''))))
+    anims.append(dict(n=n, row=a.row, col=a.col, fps=a.fps, loop=a.loop, pp=a.pingpong, seq=seq, ox=a.ox, st='novo' if n in novas else 'antigo', nota=nota.get(n, ('derivada' if n in cfg.get('alias', {}) else ''))))
 anims.sort(key=lambda x: (x['st'] != 'novo', x['n']))
 d = R / f'beta_test/char/{ninja}'; gfx = sorted(p.name for p in (d / 'gfx').glob('*.mp4')) if (d / 'gfx').exists() else []
 html = """<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,7 +46,7 @@ d.appendChild(btns('anim:'+a.n));g.appendChild(d);cv.push([a,d.querySelector('ca
 const gg=document.getElementById('gg');
 if(gg)for(const f of GFX){const d=document.createElement('div');d.className='c novo';d.innerHTML='<div class="v"><video src="gfx/'+f+'" autoplay loop muted playsinline></video></div><b>'+f.replace('.mp4','')+'</b><small>efeito (fundo preto = transparente)</small>';d.appendChild(btns('gfx:'+f));gg.appendChild(d)}
 function frameOf(a,t){const n=a.seq.length;let i=Math.floor(t*a.fps/1000);if(a.pp&&n>1){const p=2*n-2;i%=p;if(i>=n)i=p-i}else i=a.loop?i%n:Math.min(i,n-1);return a.seq[i]}
-function tick(t){for(const [a,c] of cv){const per=(a.seq.length/a.fps)*1000+900,f=frameOf(a,t%per);const col=f%COLS,row=a.row+Math.floor(f/COLS);
+function tick(t){for(const [a,c] of cv){const per=(a.seq.length/a.fps)*1000+900,f=frameOf(a,t%per);const cell=(a.col||0)+f,col=cell%COLS,row=a.row+Math.floor(cell/COLS);
 c.clearRect(0,0,CW,CH);c.drawImage(img,col*CW,row*CH,CW,CH,a.ox,0,CW,CH)}requestAnimationFrame(tick)}
 img.onload=()=>requestAnimationFrame(tick);
 document.getElementById('cp').onclick=()=>{const l=[];for(const k in S)if(S[k])l.push(k+': '+S[k]);const tx=NINJA+' — aprovação:\\n'+(l.join('\\n')||'(nada marcado)');

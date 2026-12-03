@@ -32,7 +32,7 @@ SETUP = """async ({side, kind, rate, ko, dodge, capture, row}) => {
   spark=()=>{trace.particles++;};
   hitstop=ms=>{
     const done=oldHitstop(ms);
-    const pos=actor.spr.style.backgroundPosition.split(' ').map(parseFloat);
+    const pos=actor.frameCell?[-actor.frameCell[0]*192,-actor.frameCell[1]*160]:actor.spr.style.backgroundPosition.split(' ').map(parseFloat);
     trace.contacts.push([actor.frame, ms, pos, target.hp, frozen]);
     if(capture)setDevFreeze(true);
     return done;
@@ -40,12 +40,13 @@ SETUP = """async ({side, kind, rate, ko, dodge, capture, row}) => {
   window.action=doSkill(actor,actor.d[kind],false).then(()=>new Promise(r=>setTimeout(r,500/rate))).then(()=>{   // a volta é um pulo pra trás (~250 ms): espera antes de exigir o idle
     const expected=KAEN_STRIKES[kind==='normal'?'atk1':'atk3'].map(c=>c.frame);   // quadros de contato vêm da config do remaster
     const frames=dodge?[]:ko?expected.slice(0,1):expected;
-    const base=SH.kaen.anim[kind==='normal'?'atk1':'atk3'][0], COLS=SH.kaen.W/192;   // linha e colunas vêm do V2 (layout do atlas pode mudar)
+    const anim=SH.kaen.anim[kind==='normal'?'atk1':'atk3'], base=anim[0], col0=anim[1]||0, COLS=SH.kaen.W/192;   // linha, col0 e colunas vêm do V2 (layout do atlas pode mudar)
     const loss=target.max-target.hp;
     if (JSON.stringify(trace.contacts.map(c=>c[0]))!==JSON.stringify(frames)) throw Error(JSON.stringify(trace));
     for (const [frame,ms,[x,y],hp,stopped] of trace.contacts){
       if(ms!==(kind==='normal'?70:100)||!stopped)throw Error('Hit-stop no quadro incorreto');
-      if(x!==-(frame%COLS)*192||y!==-(base+Math.floor(frame/COLS))*160)throw Error('Quadro no atlas incorreto');
+      const cell=col0+frame;
+      if(x!==-(cell%COLS)*192||y!==-(base+Math.floor(cell/COLS))*160)throw Error('Quadro no atlas incorreto');
       if(ko&&hp!==0)throw Error('Nocaute não ocorreu no primeiro contato');
     }
     if(hitsR[side]!==frames.length||trace.effects.some(([now,want,arc])=>now!==want||dodge&&!arc)){
