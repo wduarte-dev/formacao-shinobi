@@ -41,10 +41,11 @@ def atlas_row(image, atlas, animation):
     if image is None or animation is None:
         return None
     strip = Image.new('RGBA', (max(atlas.columns, animation.frames) * CW, CH))
-    for index in range(0, animation.frames, atlas.columns):
-        y = (animation.row + index // atlas.columns) * CH
-        width = min(atlas.columns, animation.frames - index) * CW
-        strip.paste(image.crop((0, y, width, y + CH)), (index * CW, 0))
+    start = animation.row * atlas.columns + animation.col
+    for index in range(animation.frames):
+        cell = start + index
+        cx, ry = cell % atlas.columns, cell // atlas.columns
+        strip.paste(image.crop((cx * CW, ry * CH, (cx + 1) * CW, (ry + 1) * CH)), (index * CW, 0))
     return strip
 
 
@@ -109,6 +110,16 @@ def save_board(path, rows):
     board.save(path)
 
 
+def same_anim_content(prev, anim, old_row, row):
+    if prev is None or anim is None or old_row is None or row is None:
+        return False
+    if ((prev.frames, prev.fps, prev.loop, prev.pingpong, prev.sequence, prev.ox) !=
+            (anim.frames, anim.fps, anim.loop, anim.pingpong, anim.sequence, anim.ox)):
+        return False
+    w = anim.frames * CW
+    return old_row.crop((0, 0, w, CH)).tobytes() == row.crop((0, 0, w, CH)).tobytes()
+
+
 def compare(root, base, current, old, ninja, limit, directory):
     path = f'spr/{ninja}_atlas.png'
     old_spec, spec = old.get(ninja), current.get(ninja)
@@ -130,7 +141,7 @@ def compare(root, base, current, old, ninja, limit, directory):
         prev, anim = old_animations.get(name), animations.get(name)
         old_row = atlas_row(before, old_spec, prev)
         row = atlas_row(after, spec, anim)
-        if anim == prev and old_row.size == row.size and old_row.tobytes() == row.tobytes():
+        if same_anim_content(prev, anim, old_row, row):
             continue
         if before is not None:
             rows.append((name, old_row, row))

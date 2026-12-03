@@ -16,6 +16,7 @@ class Animation:
     pingpong: int
     sequence: tuple[int, ...] = ()
     ox: int = 0   # deslocamento X do corpo na célula (remaster: arma esticada pra frente)
+    col: int = 0  # coluna inicial da animação na linha (compactação de atlas sem desperdício)
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,10 @@ def registry(source):
         width = re.search(r'\bW\s*:\s*(\d+)', fields)
         atlases[ninja] = Atlas(
             int(width[1]) // CW if width else 8,
-            {name: Animation(*values[:5], tuple(values[5]) if len(values) > 5 and values[5] else (), values[6] if len(values) > 6 else 0)
+            {name: Animation(*values[:5],
+                             tuple(values[5]) if len(values) > 5 and values[5] else (),
+                             values[6] if len(values) > 6 and values[6] else 0,
+                             values[7] if len(values) > 7 and values[7] else 0)
              for name, array in re.findall(r'(\w+)\s*:\s*(\[(?:[^\[\]]|\[[^\[\]]*\])*\])', animations)
              for values in [json.loads(array)]},
         )
