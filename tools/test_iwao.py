@@ -43,10 +43,17 @@ with Server(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as server, sy
       placed=[{id:'iwao',row:1,depth:1},{id:'kaen',row:0,depth:0},{id:'mizuha',row:2,depth:0}];
       await preloadFx(['mizuha']); startBattle2(); round=1; speed=1;
       const iw=U.p[0], quando=()=>document.querySelectorAll('.gg').length;
+      const poses=[];
+      setAnim=(unit,pose,...args)=>{ if(unit===iw)poses.push(pose); return oa(unit,pose,...args); };
       const abort=doSkill(iw,iw.d.jutsu,true).then(()=>false,e=>{ if(e!==ABORT)throw e; return true; });
       const limite=performance.now()+9000;
       while(!quando()&&performance.now()<limite) await new Promise(requestAnimationFrame);
       check(quando()===1,'a Muralha deve mostrar UM Gigante, achei '+quando());
+      check(poses.join(',')==='cast,atk2','a Muralha deve sair do selo direto para o jutsu: '+poses);
+      const camada=Number(getComputedStyle(document.querySelector('.gg')).zIndex);
+      check(all().every(u=>Number(getComputedStyle(u.el).zIndex)<camada),'o Gigante fica na frente das unidades');
+      setAnim=oa;
+      check(U.p.every(u=>u.v.shield>0),'a Muralha aplica escudo ao time no contato');
       const lajes=kitList.filter(e=>e.sheet==='la'&&e.row===0).length; check(lajes===3,'uma laje por aliado vivo, achei '+lajes);
       setPaused(true); leave('sMap'); startBattle2();
       check(await abort,'o jutsu não foi cancelado');

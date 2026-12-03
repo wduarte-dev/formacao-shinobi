@@ -185,10 +185,10 @@ const seqN=a=>a[7]?a[7].length:a[6]&&a[2]>2?a[2]*2-2:a[2];
 // Primeiro passo da entrada com apoio no chão. Os passos anteriores são de voo.
 // Quem salta COM sprite (linha 'hop' do atlas: agacha → ar → pouso). Os demais (Kaen) seguem com a pose de idle + arco/squash em código.
 const HOP_SPRITE=new Set(['mizuha','keshin','utsushi','iwao','yugami','kaen','vulto']);   // remaster_integra.py registra aqui sozinho
-// Aura em loop do kit (folha do dono) enquanto o jutsu está armado/executando
+// Atlas com aura do kit durante o preparo do jutsu.
 const AURA_KIT=new Set(['kaen','mizuha','utsushi','keshin','iwao','yugami']);   // remaster_integra.py registra aqui sozinho
 // JUTSU ARMADO = ninja parado na pose de selo (anim 'cast') até executar (dono: "ele não faz a pose com as mãos quando clico no jutsu"). Vale pra quem está em AURA_KIT
-// (remastered: aura + pose). Qualquer setAnim(u,'idle') de uma unidade armada vira a pose de selo, então ela volta sozinha depois de levar golpe.
+// O reconciliador restaura a pose de selo quando a unidade armada volta ao idle.
 const armadoPose=u=>AURA_KIT.has(u.id)&&!!(u.v&&u.v.armed&&u.v.alive)&&!u.vs&&!u.d.stationary;
 // Onda desenhada como sprite (lote D): a Onda/Tsunami tocam o sprite, sem a água em código
 const SPR_WAVE=u=>!!(FXA[u.id]&&FXA[u.id].a.wave), SPR_WAVE_MS=u=>{const w=FXA[u.id].a.wave; return w[1]*1000/(w[2]||12);};
@@ -235,7 +235,28 @@ function mkSpr(id,scale){ scale*=(N[id]?.size||1); const S=SH[id], e=scale*S.k, 
   const spcv=document.createElement('canvas'); spcv.className='spcv'; spcv.width=S.cw; spcv.height=S.ch;
   spr.appendChild(spcv);
   return {id,spr,spcv,spctx:spcv.getContext('2d'),sc:scale,an:'idle',af:0,at:0,hold:false,retiradaMs:null,retiradaVoo:null,spLastKey:''}; }
-function setAnim(u,n,f,hold){ if(n==='idle'&&armadoPose(u)&&an_of(u).cast){n='cast';f=0;hold=true;} const a=an_of(u)[n]; if(!a)n='idle'; u.an=n;u.af=(f||0)%seqN(an_of(u)[n]);u.at=0;u.hold=!!hold;u.pin=hold==='frame';const gb=N[u.id]?.glitch?.burst?.[n]; if(gb)glBurst(u,gb[0],gb[1]); drawFrame(u);}
+function setAnim(u,n,f,hold){
+  const anims=an_of(u);
+  if(!anims[n])n='idle';
+  if(n==='idle'&&u.v?.alive&&u.vs){
+    const pose=stAnim(u,u.vs);
+    if(anims[pose]){
+      if(u.an===pose)return;
+      n=pose;
+      f=0;
+      hold=u.vs==='L'&&!anims.trip?'frame':undefined;
+    }
+  }
+  if(u.ui)u.ui.poseArmada=false;
+  u.an=n;
+  u.af=(f||0)%seqN(anims[n]);
+  u.at=0;
+  u.hold=!!hold;
+  u.pin=hold==='frame';
+  const gb=N[u.id]?.glitch?.burst?.[n];
+  if(gb)glBurst(u,gb[0],gb[1]);
+  drawFrame(u);
+}
 // GHOST: anims em que o último quadro tira uma criatura/efeito de dentro do sprite (Gigante de Pedra do Iwao): em vez de sumir de uma vez, um fantasma do quadro anterior some em fade (opacity/transform) e some esfarelando (stoneCrumble em fx.js)
 const GHOST={};   // nomes do jogo (V2MAP: cast=seals, atk2=jutsu); ninguém usa hoje (o Gigante do Iwao virou efeito próprio)
 function ghostFade(u,scale){ if(typeof battleOn!=='undefined'&&!battleOn||!u.spcv)return; const g=u.spr.cloneNode(false); g.classList.remove('glw'); g.style.scale=scale; g.style.pointerEvents='none';
@@ -347,6 +368,7 @@ function tick(ts){
       if(frozen)break;
     }
   }
+  if(battleOn){ for(const u of ACT)reconciliaVista(u); }
   if(battleOn&&!paused&&!devFrozen){
     for(let i=0;i<ACT.length;i++){ const u=ACT[i]; if(u.glc||u.glB||u.glSolto)glRender(u,ts); }
     warpStep(ts);

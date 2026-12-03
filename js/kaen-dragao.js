@@ -93,9 +93,8 @@ function kdBrilho(c,T,C,LEN){ const k=Math.min(1,T/.15)*Math.max(0,Math.min(1,(L
 async function kaenDragonJutsu(R){
   const {u,main,sk,ts}=R, tok0=token;
   const done=kdLoad(); kdStopBg(); kdCanvas();
-  sceneOn([u]); skTag(u,sk.name); setAnim(u,'cast'); sfx.cast(u); fxAt(u,'aura',u,1.05,18); u._casting=true; upd(u);
+  sceneOn([u]); skTag(u,sk.name); setAnim(u,'cast'); sfx.cast(u); fxAt(u,'aura',u,1.05,18);
   await sleep(520); await done; await kdVideoLoad();
-  u._casting=false; upd(u);
   await kdPlayCine(u.side);
   if(tok0!==token)throw ABORT;
   if(ts.some(t=>t.side!==u.side))markTargets(ts); else ts.forEach(sceneAdd);
@@ -127,10 +126,10 @@ async function kaenRainCombo(R){
   const {u,sk,vs,plan}=R, dir=u.side==='p'?1:-1;
   const done=kdLoad(); kdStopBg(); const ctx=kdCanvas(); kdClear();
   if(!vs.length)return;
-  sceneOn([u,...vs]); markTargets(vs); setAnim(u,'cast'); sfx.cast(u); u._casting=true; upd(u);
+  sceneOn([u,...vs]); markTargets(vs); setAnim(u,'cast'); sfx.cast(u);
   await sleep(380); await done;
   u.el.style.zIndex=60; setAnim(u,'atk2',0,true); await sleep(Math.max(300,animMs(u,'atk2')*.7));
-  setAnim(u,'atk2',28,true); sfx.jutsu(u); sfx.voz(u,'jutsu'); u._casting=false; upd(u);
+  setAnim(u,'atk2',28,true); sfx.jutsu(u); sfx.voz(u,'jutsu');
   const p=pos(u), hand={x:p.x+dir*KAEN_MAO[0],y:p.y+KAEN_MAO[1]}, pts=vs.map(t=>({t,...cur(t)}));
   const C={x:pts.reduce((a,o)=>a+o.x,0)/pts.length,y:pts.reduce((a,o)=>a+o.y,0)/pts.length}, apex={x:C.x,y:Math.max(60,C.y-250)};
   const fires=[], tA=.6, tB=.42, LEN=tA+tB+.07*pts.length+1.6, fired=new Set(); let T=0, last=performance.now();

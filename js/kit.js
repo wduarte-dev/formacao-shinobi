@@ -3,7 +3,7 @@
 // Também a CAMADA DE IMPACTO (impactFx): flash + tremor + squash + anéis em eco + faíscas + linhas + rachadura + hit-stop, só pra golpes pesados e jutsus.
 const KIT_FILES={fx:'spr/kit_fx.webp',br:'spr/kit_brilho.webp',st:'spr/kit_status.webp',au:'spr/gfx_aura.webp',im:'spr/gfx_impacto.webp',de:'spr/gfx_destrocos.webp',fo:'spr/gfx_fogo.webp',bo:'spr/gfx_bola.webp',te:'spr/gfx_terra.webp',la:'spr/gfx_laje.webp'}, STUN_KIT={kaen:1};
 const KIT_CORE=['fx','br','au','im'], KIT_CAP=64;
-const kitIM={}, kitSc={}, kitTC=new Map(); let kitP={}, kitCv=null, kitCtx=null, kitScale=1, kitList=[], kitOn=false, kitLast=0, kitAcc=0;
+const kitIM={}, kitSc={}, kitTC=new Map(); let kitP={}, kitCv=null, kitCtx=null, kitScale=1, kitList=[], kitFrame=0, kitLast=0, kitAcc=0;
 function kitReady(im){ return !!(im&&(typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap||(im.complete&&im.naturalWidth))); }
 function kitNeedKeys(ids){
   if(!ids||!ids.length)return Object.keys(KIT_FILES);
@@ -65,7 +65,10 @@ async function kitWarm(ids){
   }
 }
 function kitReset(){
-  kitList=[]; kitOn=false; kitAcc=0;
+  cancelAnimationFrame(kitFrame);
+  kitFrame=0; kitAcc=0;
+  for(const e of kitList)e.end?.();
+  kitList=[];
   if(kitCtx&&kitCv){ kitCtx.clearRect(0,0,kitCv.width,kitCv.height); kitCv.style.display='none'; }
   for(const cv of kitTC.values()){ if(cv&&cv.width){ cv.width=cv.height=0; } }
   kitTC.clear();
@@ -123,12 +126,12 @@ function kitAdd(e){
   e=Object.assign({sheet:'fx',row:0,fps:12,loop:false,sc:.5,color:'#ffffff',delay:0,age:0,a:1,dy:0,rise:0,tok:token},e);
   if(!e.dur)e.dur=e.loop?99:6/e.fps+.1;
   kitCanvas(); if(kitCv.style.display==='none')kitCv.style.display='';
-  kitList.push(e); if(!kitOn){ kitOn=true; kitLast=performance.now(); kitAcc=0; requestAnimationFrame(kitTick); } return e;
+  kitList.push(e); if(!kitFrame){ kitLast=performance.now(); kitAcc=0; kitFrame=requestAnimationFrame(kitTick); } return e;
 }
 function kitTick(now){
   const c=kitCtx, raw=Math.min(.05,(now-kitLast)/1000), dt=raw*(typeof speed==='number'?speed:1); kitLast=now;
   if((typeof paused!=='undefined'&&paused)||(typeof devFrozen!=='undefined'&&devFrozen)||document.hidden){
-    if(kitList.length)requestAnimationFrame(kitTick); else{ kitOn=false; if(kitCv)kitCv.style.display='none'; }
+    if(kitList.length)kitFrame=requestAnimationFrame(kitTick); else{ kitFrame=0; if(kitCv)kitCv.style.display='none'; }
     return;
   }
   kitCanvas();   // sincroniza resolução caso autoLite tenha ligado no meio da luta
@@ -146,28 +149,35 @@ function kitTick(now){
     next.push(e);
     if(!draw)continue;
     let f=Math.floor(t*e.fps); if(e.loop)f%=6; else f=Math.min(5,f);
+    const row=e.introRow!==undefined&&t<6/e.fps?e.introRow:e.row;
     let x=e.x, y=e.y; if(e.follow){ const s=sockOf(e.follow,e.sock||'head'); x=s.x+(e.ox||0); y=s.y+(e.oy||0); }
     y+=e.dy-e.rise*(t/e.dur); const fade=e.loop?1:t>e.dur*.75?1-(t-e.dur*.75)/(e.dur*.25):1;
-    const cell=kitCell(e.sheet,e.row,f,e.color);
+    const cell=kitCell(e.sheet,row,f,e.color);
     if(!cell||(cell.im&&!kitReady(cell.im)))continue;
     c.save(); c.translate(x,y); if(e.rot)c.rotate(e.rot); if(e.plane)planeXf(c,e.pf);
     c.scale(e.sc*(e.flip?-1:1),e.sc); c.globalAlpha=e.a*fade; c.imageSmoothingEnabled=false;
-    if(cell.im)c.drawImage(cell.im,cell.sx,cell.sy,cell.sw,cell.sh,-(e.ax||128),-(e.ay||128),256,256);
-    else c.drawImage(cell,-(e.ax||128),-(e.ay||128),256,256);
+    const ax=e.ax||128, ay=e.ay||(e.sheet==='au'?GFXA.aura[row]:128);
+    if(cell.im)c.drawImage(cell.im,cell.sx,cell.sy,cell.sw,cell.sh,-ax,-ay,256,256);
+    else c.drawImage(cell,-ax,-ay,256,256);
     c.restore();
   }
   kitList=next;
-  if(kitList.length)requestAnimationFrame(kitTick); else{ kitOn=false; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,kitCv.width,kitCv.height); kitCv.style.display='none'; }
+  if(kitList.length)kitFrame=requestAnimationFrame(kitTick); else{ kitFrame=0; c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,kitCv.width,kitCv.height); kitCv.style.display='none'; }
 }
-// estrelas tontas em órbita acima da cabeça enquanto o ninja estiver atordoado (só quem usa o kit no lugar do sprite: STUN_KIT)
-function kitStars(u){ if(u._ks||!kitIM.fx)return; u._ks=1; kitAdd({row:2,fps:9,loop:true,sc:.5,follow:u,sock:'head',oy:-8,plane:true,pf:.8,stop:()=>!(u.v?.alive&&u.v.stunned),end:()=>{u._ks=0;}}); }
+// Efeitos de estado têm o mesmo tempo de vida que a condição na vista.
+function kitPersistente(u,key,on,options){
+  const ui=u.ui;
+  if(!on){ ui[key]=null; return null; }
+  if(ui[key]?.tok===token)return ui[key];
+  if(!kitReady(kitIM[options.sheet||'fx']))return null;
+  const efeito=kitAdd({...options,follow:u,loop:true,dur:Infinity,
+    stop:()=>u.ui!==ui||ui[key]!==efeito||!u.el.isConnected,
+    end:()=>{ if(ui[key]===efeito)ui[key]=null; }});
+  ui[key]=efeito;
+  return efeito;
+}
 // setas de buff subindo pelo corpo, na cor do ninja
 function kitBuff(u,color){ const s=sockOf(u,'chest'), sz=u.d?.size||1; kitAdd({row:1,fps:10,sc:.55*sz,x:s.x,y:s.y+8*sz,rise:34,color:color||u.d?.c||'#ffffff'}); kitAdd({row:1,fps:10,sc:.4*sz,x:s.x,y:s.y+18*sz,rise:26,color:'#ffffff',delay:.12,a:.8}); }
-// AURA do jutsu (folha gfx do dono, branca e recolorível, já desenhada no plano): ACENDE -> loop (mais forte enquanto executa o jutsu) -> APAGA. Liga com u._aura=true; u._casting=true = intensa
-function kitAura(u){ if(u._ka||!kitReady(kitIM.au)||!kitReady(kitIM.fx))return; u._ka=1;   // kit ainda carregando: sem aura (kitAdd recusaria)
-  const sz=u.d?.size||1, col=u.d?.c||'#ffffff';
-  const play=(row,loop,stop)=>new Promise(res=>{ if(!kitAdd({sheet:'au',row,fps:loop?10:12,loop,sc:.62*sz,ay:GFXA.aura[row],follow:u,sock:'feet',oy:2,color:col,a:.95,stop,end:()=>res(true)}))res(false); });   // false = o kit recusou: o laço para em vez de girar sem fim
-  (async()=>{ try{ await play(2,false); while(u.v?.alive&&u._aura){ const hot=!!u._casting; if(!await play(hot?1:0,true,()=>!(u.v?.alive&&u._aura)||(!!u._casting!==hot)))break; } await play(3,false); }catch(e){} u._ka=0; })(); }
 // CAMADA DE IMPACTO: golpes pesados e jutsus (golpes sutis NÃO usam). o={at:{x,y},pow,color,dir,stop,cam,crack,air}  air:true = contato com o alvo NO AR: só flash, faíscas e tranco, sem poeira/anéis/rachaduras de chão
 async function impactFx(t,o={}){ const p=o.at||(t?cur(t):{x:576,y:400}), pow=o.pow||1, col=o.color||'#ffb060', y=p.y-48*Math.min(1.4,pow);
   flash(); shake(.8+.5*pow);

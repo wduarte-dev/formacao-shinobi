@@ -130,7 +130,7 @@ function restauraTelaCombate(){
   limpaTelaCombate();
   ACT=all().filter(u=>u.alive||!u.owner);
   for(const u of ACT){
-    Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3),{off:{x:0,y:0},vs:null,v:null,gl:[],_casting:false});
+    Object.assign(u,mkSpr(u.id,u.owner?3*u.d.size:3),{off:{x:0,y:0},vs:null,v:null,gl:[]});
     mountUnit(u);
     if(N[u.id]?.jutsu?.unleash)setForm(u,!!u.solto);
     mostra(u);
@@ -178,23 +178,14 @@ function tshEl(s){ const S=s.toUpperCase(); let el=$('tsh'+S); if(!el){ el=docum
 telaOn('unidade',({u,v})=>{ u.v=v; if(u.el)upd(u); });
 function upd(u){
   const v=u.v; if(!v)return;
-  if(v.alive&&v.stunned&&!u.d.stationary&&typeof kitStars==='function')kitStars(u);
-  if(armadoPose(u)&&u.an==='idle')setAnim(u,'idle');   // acabou de armar: assume a pose de selo
-  if(AURA_KIT.has(u.id)&&typeof kitAura==='function'){ u._aura=!!(v.armed&&v.alive)||!!u._casting; if(u._aura)kitAura(u); }   // aura em loop do jutsu armado ou em execução
-  if(v.alive&&u.d.stationary){
-    if(u.an==='idle'&&v.stunned)setAnim(u,'stun');
-    else if(u.an==='stun'&&!v.stunned)setAnim(u,'idle');
-  }
   const ui=u.ui;
   if(ui){
     ui.hp.style.transform=`scaleX(${v.hp/v.max})`;
-    ui.sh.style.transform=`scaleX(${v.alive&&v.shield>0?Math.min(1,v.shield/(v.shM||v.shield)):0})`;
     const hpTxt=v.hp+'/'+v.max; if(ui.hpTxt!==hpTxt){ ui.hpTxt=hpTxt; ui.hpn.textContent=hpTxt; }
     const tgHtml=!v.alive?'':(v.stunned?'<span class="s">P</span>':'')+(v.shield>0?'<span class="e">E</span>':'')+(v.dot?'<span class="d">D</span>':'')+(v.seal>0?'<span class="x">S</span>':'')+(v.blind>0?'<span class="x">C</span>':'')+(v.sleep>0?'<span class="x">Z</span>':'')+(v.immob>0?'<span class="x">I</span>':'')+(v.conf>0?'<span class="x">?</span>':'')+(v.brand>0?'<span class="x">M</span>':'')+(v.burn>0?'<span class="d">F</span>':'');
     if(ui.tgHtml!==tgHtml){ ui.tgHtml=tgHtml; ui.tg.innerHTML=tgHtml; }
   }
-  u.el.classList.toggle('dead',!v.alive); u.el.classList.toggle('armed',!!v.armed&&v.alive);
-  u.el.classList.toggle('powered',v.power&&v.alive);
+  u.el.classList.toggle('dead',!v.alive);
   for(const s of ['p','e']){ const vs=U[s].map(x=>x.v).filter(Boolean);
     const a=vs.reduce((x,w)=>x+w.hp,0), b=vs.reduce((x,w)=>x+w.max,0); $('thp'+s.toUpperCase()).style.transform=`scaleX(${b?a/b:0})`;
     const sh=vs.reduce((x,w)=>x+(w.alive?w.shield:0),0), shm=vs.reduce((x,w)=>x+(w.alive&&w.shield>0?w.shM||w.shield:0),0); tshEl(s).style.transform=`scaleX(${shm?Math.min(1,sh/shm):0})`; }

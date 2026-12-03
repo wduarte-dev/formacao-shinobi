@@ -138,13 +138,13 @@ function stoneWall(a){ const p=cur(a), d=a.side==='p'?1:-1, n=lite?5:12;
   em(n,()=>prt(p.x+d*R(26,46),p.y+4,0,0,R(-.3,.3),R(-4.2,-2.4),.16,R(30,40),R(5,9),R(5,9),pk(PAL.Terra))); dust(a,8); }
 // o Gigante de Pedra se desfaz: pedras caem da altura dele e poeira no chão (acompanha o fade do fantasma em ghostFade)
 function stoneCrumble(a){ const p=cur(a), n=lite?6:16; em(n,()=>prt(p.x+R(-55,55),p.y-R(40,150),0,0,R(-.6,.6),R(-1,.8),.2,R(26,38),R(5,10),R(5,10),pk(PAL.Terra))); dust(a,lite?5:10); }
-// GIGANTE DE PEDRA do Iwao (Muralha de Pedra): UM só, grande, atrás do time inteiro (dono, 30/11: um por aliado ficava gigante demais e se amontoava). Sprite próprio spr/iwao_gigante.webp (tools/sprites/gigante_build.py), 16 quadros 4x4:
-// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Elemento solto em #units (z 8, atrás de todo mundo), no centro dos pés dos aliados vivos; só visual (a regra não sabe dele).
+// Gigante de Pedra: um por time, à frente dos sprites. Atlas de 16 quadros (tools/sprites/gigante_build.py).
+// 0-4 emerge do chão, 5-9 guarda, 10-15 desmorona. Usa o centro dos pés dos aliados vivos.
 const GIG={cw:245,ch:239,ax:122,ay:235,cols:4,W:980,H:956,T:[[0,4,11],[5,9,8],[10,15,10]]};   // T: [de,até,fps] de cada fase
 function gigante(list){ const al=list.filter(a=>a&&a.el&&a.v?.alive!==false); if(!al.length)return 0; const d=al[0].side==='p'?1:-1, tk=token;
-  const ps=al.map(a=>cur(a)), cx=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;   // centro dos pés do time (um Gigante só, atrás de todos)
+  const ps=al.map(a=>cur(a)), cx=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, cy=ps.reduce((n,p)=>n+p.y,0)/ps.length;
   const el=document.createElement('div'); el.className='gg';
-  el.style.cssText=`position:absolute;left:${cx-GIG.ax}px;top:${cy-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;z-index:8;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px${d<0?';transform:scaleX(-1)':''}`;
+  el.style.cssText=`position:absolute;left:${cx-GIG.ax}px;top:${cy-GIG.ay}px;width:${GIG.cw}px;height:${GIG.ch}px;z-index:61;background:url(spr/iwao_gigante.webp) 0 0/${GIG.W}px ${GIG.H}px no-repeat;pointer-events:none;transform-origin:${GIG.ax}px ${GIG.ay}px${d<0?';transform:scaleX(-1)':''}`;
   $('units').appendChild(el); dust(al[0],lite?4:9); shake(.45);
   const seq=[]; for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
   let i=0; const step=()=>{ if(i>=seq.length||tk!==token||!battleOn){ el.remove(); return; }

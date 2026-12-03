@@ -279,10 +279,17 @@ async function tocaAcao(A){
       log(`${nm(u)} usa <b>${sk.name}</b> por ${sk.field} rodadas`);
       setAnim(u,'idle'); return;
     case 'allies':
-      if(A.isJ){await cine(u,sk,A.al); sfx.jutsu(u);}   // cura/escudo/campo: sem kiai (o grito ficava sem sentido, ex.: Iwao gemendo ao erguer o Gigante)
-      setAnim(u,'cast');
-      const gg=sk.shield&&u.id==='iwao'&&typeof gigante==='function';   // Muralha de Pedra: selos (palmas no chão) -> braços erguidos -> um Gigante atrás de cada aliado
-      if(gg){ await sleep(Math.max(500,animMs(u,'cast')*.95)); setAnim(u,'atk2',0,true); await sleep(Math.round(animMs(u,'atk2')*.6)); }
+      const gg=sk.roteiro==='gigante';
+      if(A.isJ){await cine(u,sk,A.al); sfx.jutsu(u);}
+      if(!gg||u.an!=='cast')setAnim(u,'cast');
+      if(gg){
+        // Continua o selo que a cena começou e passa direto da pose no chão para erguer o Gigante.
+        const cast=an_of(u).cast;
+        const restante=animMs(u,'cast')-u.af*1000/cast[4]-u.at;
+        if(restante>0)await sleep(restante);
+        setAnim(u,'atk2',0,true);
+        await sleep(Math.round(animMs(u,'atk2')*.6));
+      }
       A.recs.forEach(({a,h,n})=>{ const p=pos(a); if(gg)iwaoLaje(a); if(sk.heal){ if(!rainPlane(u,a))fxAt(u,'jutsu',a,1.1); } else if(!gg)fxAt(u,'jutsu',a,1.1);   // chuva da cura: maior e mais alta (nuvem acima da cabeça, ondinhas nos pés)
         if(sk.heal){sfx.heal(); healRain(a); fl(a,'+'+h,'heal'); em(12,()=>prt(p.x,p.y,R(-14,14),-R(0,40),0,R(-1.6,-.6),0,R(24,40),R(3,5),0,pk(['#7dffa6','#ffffff','#3fd07a'])));}
         if(sk.shield){sfx.shield(); stoneWall(a); kitBuff(a); fl(a,'escudo','shieldf'); em(18,i=>{const g=i/18*6.28;return prt(p.x,p.y,Math.cos(g)*8,-28+Math.sin(g)*8,Math.cos(g)*1.6,Math.sin(g)*1.6,0,R(14,20),4,0,pk(['#8fd0ff','#ffffff']));});}
