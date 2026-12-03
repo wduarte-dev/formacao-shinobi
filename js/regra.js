@@ -155,6 +155,14 @@ function podeChocar(par){
   return par.length===2&&iniciativaDe(par[0])===iniciativaDe(par[1])&&
     par.every(u=>u.alive&&!u.sleep&&!u.blind&&!u.d.stationary);
 }
+// Empate de iniciativa: arma JÁ o jutsu de quem vai de jutsu nesta vez (mesma decisão do resolveVez: armado pelo jogador,
+// ou Auto/IA querendo). Armado = comprometido, então o resolveVez só lança. Selado/confuso/imobilizado, instantâneo e carga não contam.
+function armaNoEmpate(u){
+  if(u.armedSkill)return !u.armedSkill.instant;
+  const j=availableJutsu(u);
+  if(!j||j.instant||j.charge||u.seal>0||u.conf>0||u.immob>0)return false;
+  return (u.side==='e'||autoP)&&prepareJutsu(u,j,u.side==='p'?1:foe.ai);
+}
 function resolveChoque(a,b){
   // Ambos comprometem o básico antes do impacto. Um nocaute não cancela o
   // golpe que já saiu, e o Choque não inicia perseguição por estado.
@@ -344,19 +352,22 @@ function* resolveVez(u){
   }
   yield {tipo:'barra'};
 }
-function* resolveTurnoIndividual(u){
-  if(!u.owner){
-    const j=availableJutsu(u);
-    if(!u.sleep&&!u.seal&&!u.conf&&!u.immob&&!j.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,j)){
-      yield {tipo:'janela',u};
-      // A tela mantém a janela de 1,1 s, em até 19 intervalos de 60 ms.
-      for(let passo=0;passo<19&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep&&!u.conf&&!u.immob;passo++){
-        yield {tipo:'esperaJanela'};
-        yield* resolveInstantaneos(false);
-      }
-      yield {tipo:'fimJanela',u};
+// janela do jogador sem Auto: ~1,1 s pra armar o jutsu antes da vez (também antes de um empate de iniciativa)
+function* janelaJutsu(u){
+  if(u.owner)return;
+  const j=availableJutsu(u);
+  if(!u.sleep&&!u.seal&&!u.conf&&!u.immob&&!j.instant&&u.side==='p'&&!autoP&&canPrepareJutsu(u,j)){
+    yield {tipo:'janela',u};
+    // A tela mantém a janela de 1,1 s, em até 19 intervalos de 60 ms.
+    for(let passo=0;passo<19&&!u.armedSkill&&u.alive&&!u.seal&&!u.sleep&&!u.conf&&!u.immob;passo++){
+      yield {tipo:'esperaJanela'};
+      yield* resolveInstantaneos(false);
     }
+    yield {tipo:'fimJanela',u};
   }
+}
+function* resolveTurnoIndividual(u,jaTeveJanela=false){
+  if(!jaTeveJanela)yield* janelaJutsu(u);
   if(result())return;
   if(!u.alive)return;
   yield* resolveVez(u);
@@ -372,15 +383,25 @@ function* resolveBatalha(){
     const grupos=ordemPorPares();
     yield* resolveInstantaneos(true);
     if((res=result()))break;
-    for(const par of grupos){
+    for(let par of grupos){
+      let empate=false;
       if(podeChocar(par)){
         yield {tipo:'pausa'};
         yield* resolveInstantaneos(false);
         if((res=result()))break batalha;
         if(podeChocar(par)){
-          yield {tipo:'acao',u:par[0],sk:par[0].d.normal,isJ:false,par:par[1]};
+          // jutsu tem prioridade sobre a iniciativa (dono, 03/12/2026): Choque só quando NENHUM dos dois vai de jutsu;
+          // jutsu + nada = quem tem jutsu age primeiro; jutsu + jutsu = cada um solta o seu na ordem do par
+          for(const u of par)yield* janelaJutsu(u);
           if((res=result()))break batalha;
-          continue;
+          const comJutsu=podeChocar(par)?par.filter(armaNoEmpate):null;   // null: alguém caiu/dormiu na janela, cada um na sua vez
+          if(comJutsu&&!comJutsu.length){
+            yield {tipo:'acao',u:par[0],sk:par[0].d.normal,isJ:false,par:par[1]};
+            if((res=result()))break batalha;
+            continue;
+          }
+          if(comJutsu)par=[...comJutsu,...par.filter(u=>!comJutsu.includes(u))];
+          empate=true;   // a janela já abriu: não repete na vez
         }
       }
       for(const u of par){
@@ -389,7 +410,7 @@ function* resolveBatalha(){
         yield* resolveInstantaneos(false);
         if((res=result()))break batalha;
         if(!u.alive)continue;
-        yield* resolveTurnoIndividual(u);
+        yield* resolveTurnoIndividual(u,empate);
         if((res=result()))break batalha;
       }
     }

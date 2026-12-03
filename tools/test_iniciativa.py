@@ -48,6 +48,18 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     choque = page.evaluate("""()=>({choques,
       hp:provaEvs.filter(e=>e.cls==='choque').map(e=>e.hp), copia:provaCopia()})""")
     assert choque == {'choques': 1, 'hp': [0, 0], 'copia': []}, choque
+    # Jutsu tem prioridade sobre a iniciativa (03/12/2026): JUTSU+JUTSU = os dois soltam; JUTSU+NADA = quem tem jutsu age primeiro
+    for ai, esperado in ((1, [['p', 1], ['e', 1]]), (0, [['p', 1], ['e', 0]])):
+        page.reload()
+        page.evaluate("""ai => {
+          window.choques=0; const tocar=tocaChoque; tocaChoque=(...a)=>{choques++; return tocar(...a);};
+          kaenDragonJutsu=async R=>{};   // só a regra: sem a cena em vídeo
+          provaStart({rounds:1, ai, chakra:{p:100,e:100}, p:[{id:'kaen',row:0,depth:0,mult:9}], e:[{id:'kaen',row:0,depth:0,mult:9}]});
+        }""", ai)
+        page.wait_for_selector('#resWin:not(.hide)', timeout=45000)
+        r = page.evaluate("()=>({choques, acoes:provaEvs.filter(e=>e.k==='acao').map(e=>[e.u[0], e.j])})")
+        print("empate com jutsu, ai", ai, r)
+        assert r == {'choques': 0, 'acoes': esperado}, r
     browser.close(); server.shutdown()
     assert not errors, errors
-print("Iniciativa nas missões, entrada e Choque conferidos.")
+print("Iniciativa nas missões, entrada, Choque e prioridade do jutsu conferidos.")
