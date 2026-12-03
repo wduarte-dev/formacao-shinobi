@@ -15,7 +15,7 @@ const ctx=vm.createContext({
     removeItem:k=>store.delete(k)
   }
 });
-for(const name of ['data','state','expedicao','regra','tocador','kaen-golpes','prova']){
+for(const name of ['data','state','expedicao','regra','ia','tocador','kaen-golpes','prova']){
   const filename=path.join(ROOT,'js',name+'.js');
   vm.runInContext(fs.readFileSync(filename,'utf8'),ctx,{filename});
 }

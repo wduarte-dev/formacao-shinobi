@@ -60,7 +60,7 @@ for(const [id,use] of Object.entries(FXUSE)){
 }
 for(const mission of [...FOES,ACAD_FOE]){
   const cells=new Set();
-  for(const [id,row,depth] of mission.team){
+  for(const [id,row,depth] of mission.team){   // 4º item opcional = bônus {hp,atk} só dessa unidade
     const path='FOES.'+mission.name;
     check(Object.hasOwn(N,id),path,'ninja desconhecido: '+id);
     check([row,depth].every(x=>Number.isInteger(x)&&x>=0&&x<=2),path,'casa inválida');

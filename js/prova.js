@@ -10,7 +10,7 @@
 //   chakra {p,e}    chakra antes do ganho da rodada 1 (padrão = jogo: CHAKRA_START); rounds = limite de rodadas; speed = velocidade (2 = normal rápido)
 "use strict";
 let prova=null, provaEvs=[];
-const PROVA_BASE={name:'Campo de Provas',lvl:'Laboratório',bg:'dojo',seed:10,mult:1,ai:1,auto:true,speed:16,rounds:20,   // semente 10 cobre os quatro estados, Forte, clones, escudo e DoT com a ordem por pares
+const PROVA_BASE={name:'Campo de Provas',lvl:'Laboratório',bg:'dojo',seed:11,mult:1,ai:1,auto:true,speed:16,rounds:20,   // semente 11 (trocada de 10 quando a IA por pontuação mudou os sorteios) cobre os quatro estados, Forte, clones, escudo e DoT com a ordem por pares
   chakra:{p:CHAKRA_START,e:CHAKRA_START},chance:{},
   // cobertura máxima: perseguição por estado e por combo, D/V/R/L, instantâneo, clones, paralisia | escudo, cura/Tsunami, campo, contador
   p:[{id:'utsushi',row:1,depth:0},{id:'keshin',row:0,depth:1},{id:'kaen',row:2,depth:1},{id:'hiyori',row:1,depth:2}],

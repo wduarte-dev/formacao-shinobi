@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 
-const modules=['data','state','regra','tocador','kaen-golpes','prova'];
+const modules=['data','state','regra','ia','tocador','kaen-golpes','prova'];
 const context=vm.createContext({});
 for(const name of modules){
   const filename=path.join(__dirname,'..','js',name+'.js');

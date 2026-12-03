@@ -24,7 +24,7 @@ function iniciaCombate(missao,formacao){
   foe=missao;
   U={
     p:formacao.map((u,i)=>{ const unit=mkUnit(u.id,'p',i,u.row,u.depth,1); if(Number.isFinite(u.hp))unit.hp=Math.max(1,Math.min(unit.max,Math.round(u.hp))); return unit; }),
-    e:foe.team.map(([id,row,depth],i)=>mkUnit(id,'e',i,row,depth,foe.mult)),
+    e:foe.team.map(([id,row,depth,mod],i)=>{ const unit=mkUnit(id,'e',i,row,depth,foe.mult); if(mod?.hp){ unit.max=unit.hp=Math.round(unit.max*mod.hp); } if(mod?.atk)unit.atk*=mod.atk; return unit; }),
     clones:[]
   };
   chakra={p:CHAKRA_START,e:CHAKRA_START};
