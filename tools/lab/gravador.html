@@ -24,7 +24,11 @@
  #fundo{background:#1a1b22;border-top:1px solid #2c2f3a;padding:6px 8px}
  #abas{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
  #abas button{padding:2px 7px;font-size:12px} #abas button.sel{background:#2c5d8a;border-color:#4b8fd0}
- #quadros{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+ #abasW{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px} #abasW #abas{flex:1;margin-bottom:0}
+ #quadrosW{display:flex;gap:8px;align-items:flex-start}
+ #prevBox{flex:none;width:156px;background:#0b0c10;border:1px solid #4b8fd0;border-radius:4px;padding:3px;text-align:center} #prevBox[hidden]{display:none} #prevInfo{font:11px/1.25 ui-monospace,monospace;color:#9aa0b4;margin-top:2px;white-space:normal;word-break:break-word;text-align:left}
+ #bLock.on{background:#2c5d8a;border-color:#4b8fd0}
+ #quadros{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px;flex:1;min-width:0}
  #quadros canvas{background:#0b0c10;border:1px solid #333744;border-radius:3px;cursor:pointer;flex:none}
  #quadros canvas.sel{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a}
  #linha{display:block;width:100%;margin-top:4px;background:#101117;border-radius:4px;cursor:pointer}
@@ -54,14 +58,16 @@
   <div class="sep"></div>
   <button id="bMarca" title="C">✚ Contato</button>
   <button id="bNota" title="N">✎ Nota</button>
-  <button id="bDesfaz" title="Ctrl+Z">↶</button>
-  <button id="bRefaz" title="Ctrl+Y">↷</button>
+  <button id="bDesfaz" title="Ctrl+Z · durante a gravação desfaz a última mudança de quadro, animação, posição ou virada">↶ Desfazer</button>
+  <button id="bRefaz" title="Ctrl+Y">↷ Refazer</button>
+  <div class="sep"></div>
+  <button id="bLock" title="L · ligado: a animação/quadro que você escolhe fica SEGURADO (não roda sozinho). Dá pra ligar e desligar durante a gravação; só vale pras próximas escolhas.">🔓 Lock</button>
 </div>
 <div id="esq">
   <div id="palcoW"><canvas id="palco" width="1152" height="648"></canvas></div>
   <div id="fundo">
-    <div id="abas"></div>
-    <div id="quadros"></div>
+    <div id="abasW"><button id="bVer" title="V · toca a animação escolhida numa janelinha, em loop, na velocidade do jogo. Não grava nada.">▶ Ver sprite</button><div id="abas"></div></div>
+    <div id="quadrosW"><div id="prevBox" hidden><canvas id="prev" width="144" height="120"></canvas><div id="prevInfo"></div></div><div id="quadros"></div></div>
     <canvas id="linha" height="60"></canvas>
     <div id="dica"></div>
   </div>
@@ -87,9 +93,10 @@
     <div><kbd>1</kbd>…<kbd>9</kbd> / <kbd>↑</kbd><kbd>↓</kbd> troca a animação</div>
     <div><kbd>←</kbd><kbd>→</kbd> quadro anterior / próximo (segura o quadro)</div>
     <div><kbd>,</kbd><kbd>.</kbd> volta / avança 1 quadro de tempo (parado)</div>
+    <div><kbd>L</kbd> lock (escolha fica segurada) · <kbd>V</kbd> ver a animação numa janelinha</div>
     <div><kbd>C</kbd> marca contato · <kbd>N</kbd> nota · <kbd>F</kbd> vira o ator</div>
     <div><kbd>Home</kbd>/<kbd>End</kbd> início / fim · <kbd>Tab</kbd> próximo ator</div>
-    <div><kbd>Del</kbd> apaga a trilha do ator · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
+    <div><kbd>Del</kbd> apaga a trilha do ator · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> (gravando: desfaz/refaz a última mudança)</div>
   </div>
 </div>
 <script src="../../js/data.js"></script>

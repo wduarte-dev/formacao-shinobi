@@ -12,7 +12,7 @@ const PADRAO=[['p',1,1,'raiden'],['p',0,0,'vulto'],['p',2,0,'vulto'],['p',1,2,'v
 
 const palco=$('palco'), ctx=palco.getContext('2d'), linha=$('linha'), lctx=linha.getContext('2d');
 const IMG={}, BG={};
-const V={cena:null, t:0, modo:'parado', armado:null, rec:null, aba:'idle', desfaz:[], refaz:[], arrasto:null, esfregando:false};
+const V={cena:null, t:0, modo:'parado', armado:null, rec:null, aba:'idle', desfaz:[], refaz:[], arrasto:null, esfregando:false, lock:false, prev:false, prevT0:0};
 // modo: 'parado' | 'tocando' | 'gravando' ; rec = {t0, novas, pose, pausado, mudou}
 
 /* ---------- dados do jogo ---------- */
@@ -43,8 +43,8 @@ function novaCena(lista=PADRAO){
 }
 function carregaImagens(){ for(const a of V.cena.atores)img(a.ninja); fundo(V.cena.bg); }
 function guarda(){ V.desfaz.push(M.clona(V.cena)); if(V.desfaz.length>60)V.desfaz.shift(); V.refaz=[]; }
-function desfaz(){ if(V.rec||!V.desfaz.length)return; V.refaz.push(M.clona(V.cena)); V.cena=V.desfaz.pop(); tudo(); dica('Desfeito.'); }
-function refaz(){ if(V.rec||!V.refaz.length)return; V.desfaz.push(M.clona(V.cena)); V.cena=V.refaz.pop(); tudo(); dica('Refeito.'); }
+function desfaz(){ if(V.rec){ desfazPose(); return; } if(!V.desfaz.length)return; V.refaz.push(M.clona(V.cena)); V.cena=V.desfaz.pop(); tudo(); dica('Desfeito.'); }
+function refaz(){ if(V.rec){ refazPose(); return; } if(!V.refaz.length)return; V.desfaz.push(M.clona(V.cena)); V.cena=V.refaz.pop(); tudo(); dica('Refeito.'); }
 
 /* ---------- gravação ---------- */
 const num=(el,pad)=>{ const v=parseFloat(String($(el).value).replace(',','.')); return Number.isFinite(v)&&v>0?Math.min(4,Math.max(.05,v)):pad; };
@@ -53,7 +53,7 @@ function comecaGravar(){
   if(V.modo==='tocando')V.modo='parado';
   guarda();
   const e=M.estadoEm(V.cena,V.armado,V.t,baseDe);
-  V.rec={t0:V.t, novas:[], velRec:num('velRec',1), pausado:false, mudou:false,
+  V.rec={t0:V.t, novas:[], velRec:num('velRec',1), pausado:false, mudou:false, hist:[], fut:[],
     pose:{x:e.x, y:e.y, h:e.h||0, anim:e.anim, af:e.af, f:e.f, modo:e.modo||'anim', animT0:e.animT0??0, flip:e.flip}};
   V.aba=e.anim; V.modo='gravando'; registra(); tudo();
   dica('Gravando: arraste o ator (em qualquer lugar do palco). Espaço pausa sem sair; R termina.');
@@ -76,6 +76,14 @@ function registra(extra){
 }
 // mudança feita pelo dono (quadro, anim, virar, posição): rodando grava na hora; pausado vira salto ao continuar
 function mudouPose(){ if(!V.rec)return; if(V.rec.pausado)V.rec.mudou=true; else registra(); }
+// desfazer DURANTE a gravação: guarda a pose antes de cada mudança do dono (anim, quadro, virar, começo de arrasto)
+const copiaPose=p=>({...p});
+function snapPose(){ const r=V.rec; if(!r)return; r.hist.push(copiaPose(r.pose)); if(r.hist.length>80)r.hist.shift(); r.fut=[]; }
+function trocaPose(de,para,msg){
+  const r=V.rec; if(!r)return; if(!de.length){ dica('Nada pra '+msg+' nessa gravação.'); return; }
+  para.push(copiaPose(r.pose)); r.pose=de.pop(); V.aba=r.pose.anim; atualizaPose(); mudouPose(); desenhaQuadros(); dica((msg==='desfazer'?'Desfeito':'Refeito')+' (pose); o tempo não volta.');
+}
+const desfazPose=()=>trocaPose(V.rec.hist,V.rec.fut,'desfazer'), refazPose=()=>trocaPose(V.rec.fut,V.rec.hist,'refazer');
 function pausaGravacao(){
   const r=V.rec;
   if(!r.pausado){ registra(); r.pausado=true; dica('Gravação PAUSADA: arraste, troque o quadro e aperte Espaço pra continuar (vira um corte na hora).'); }
@@ -87,18 +95,36 @@ function pausaGravacao(){
 function escolheAnim(nome){
   V.aba=nome; desenhaQuadros();
   if(!V.rec){ dica(`Vendo "${nome}". Pra usar, grave (R) e escolha durante a gravação ou na pausa.`); return; }
-  const p=V.rec.pose; p.anim=nome; p.modo='anim'; p.animT0=V.t; atualizaPose(); mudouPose(); marcaQuadro();
+  snapPose(); const p=V.rec.pose; p.anim=nome;
+  if(V.lock){ p.modo='quadro'; p.af=0; p.f=M.quadroDoPasso(animDe(ator(V.armado).ninja,nome),0); }   // lock: fica segurado no 1º quadro, o dono escolhe os outros
+  else{ p.modo='anim'; p.animT0=V.t; atualizaPose(); }
+  mudouPose(); marcaQuadro();
 }
 function escolheQuadro(f){
   const nome=V.aba, a=animDe(ator(V.armado).ninja,nome);
   if(!V.rec){ dica('Pra segurar um quadro, grave (R) e escolha durante a gravação ou na pausa.'); return; }
   let af=0; for(let i=0;i<seqN(a);i++)if(M.quadroDoPasso(a,i)===f){ af=i; break; }
-  Object.assign(V.rec.pose,{anim:nome, modo:'quadro', af, f}); mudouPose(); marcaQuadro();
+  snapPose(); Object.assign(V.rec.pose,{anim:nome, modo:'quadro', af, f}); mudouPose(); marcaQuadro();
 }
 function passoQuadro(d){
   const a=animDe(ator(V.armado).ninja,V.aba), n=a[2];
   const atual=V.rec&&V.rec.pose.anim===V.aba?V.rec.pose.f:0;
   escolheQuadro(((atual+d)%n+n)%n);
+}
+
+/* ---------- lock e visualizar sprite ---------- */
+// Lock (dono, 03/12/2026): ligado, escolher anim/quadro SEGURA o quadro em vez de a animação rodar sozinha. Liga/desliga a qualquer hora (inclusive gravando); só vale pras próximas escolhas.
+function alternaLock(){ V.lock=!V.lock; hud(); dica(V.lock?'Lock ligado: o que você escolher fica segurado (anim = 1º quadro; troque pelos quadros da faixa).':'Lock desligado: escolher uma animação faz ela rodar sozinha.'); }
+// Ver sprite: toca a anim escolhida numa janelinha, em loop, na velocidade real do jogo. Não grava, não mexe no palco.
+function alternaPrev(){ V.prev=!V.prev; V.prevT0=performance.now(); $('prevBox').hidden=!V.prev; if(!V.prev)$('prevInfo').dataset.t=''; hud(); }
+function desenhaPrev(agora){
+  const a=ator(V.armado); if(!a)return;
+  const an=animDe(a.ninja,V.aba), loopA=[...an]; loopA[3]=1;   // só aqui a anim fica em loop, pra dar pra assistir
+  const q=M.passoAnim(loopA,agora-V.prevT0,seqN), c=$('prev').getContext('2d');
+  c.clearRect(0,0,144,120); c.fillStyle='#0b0c10'; c.fillRect(0,0,144,120); c.imageSmoothingEnabled=false;
+  desenhaAtor(c,a,{x:72,y:112,h:0,anim:V.aba,f:q.f,flip:false},.75);
+  const t=`${V.aba} · ${an[2]} quadros · ${an[4]} fps${an[3]?'':' · não repete no jogo'}  [quadro ${q.f}]`;
+  if($('prevInfo').dataset.t!==t){ $('prevInfo').dataset.t=t; $('prevInfo').textContent=t; }
 }
 
 /* ---------- desenho ---------- */
@@ -179,6 +205,8 @@ function desenhaLinha(){
 function hud(){
   const d=M.duracao(V.cena);
   $('tempo').textContent=`${(V.t/1000).toFixed(3)} s / ${(d/1000).toFixed(3)} s`;
+  $('bLock').textContent=(V.lock?'🔒':'🔓')+' Lock'; $('bLock').classList.toggle('on',V.lock);
+  $('bVer').textContent=V.prev?'■ Parar visualização':'▶ Ver sprite'; $('bVer').classList.toggle('on',V.prev);
   $('bRec').classList.toggle('on',!!V.rec); $('bRec').textContent=V.rec?'■ Parar gravação':'● Gravar';
   $('bPlay').textContent=V.modo==='tocando'||(V.rec&&!V.rec.pausado)?'❚❚ Pausar':'▶ Tocar';
   $('rec').textContent=V.rec?(V.rec.pausado?'❚❚ REC pausado':`● REC ${V.rec.velRec}×`):'';
@@ -251,12 +279,13 @@ function quemEsta(p){
 }
 palco.addEventListener('pointerdown',ev=>{
   const p=noPalco(ev);
-  if(V.rec){ const q=V.rec.pose; V.arrasto={px:p.x, py:p.y}; palco.setPointerCapture(ev.pointerId); palco.style.cursor='grabbing'; return; }
+  if(V.rec){ V.arrasto={px:p.x, py:p.y, novo:true}; palco.setPointerCapture(ev.pointerId); palco.style.cursor='grabbing'; return; }
   const id=quemEsta(p);
   if(id){ V.armado=id; V.aba=estado(id,V.t).anim; tudo(); dica(`${ator(id).ninja} [${id}] escolhido. R começa a gravar a partir de ${(V.t/1000).toFixed(2)} s.`); }
 });
 palco.addEventListener('pointermove',ev=>{
   if(!V.arrasto||!V.rec)return; const p=noPalco(ev), q=V.rec.pose;
+  if(V.arrasto.novo){ snapPose(); V.arrasto.novo=false; }   // 1ª mexida do arrasto = um passo do desfazer
   const dx=p.x-V.arrasto.px, dy=p.y-V.arrasto.py; V.arrasto.px=p.x; V.arrasto.py=p.y;
   q.x=Math.max(0,Math.min(W,q.x+dx));
   if(ev.shiftKey)q.h=Math.max(0,Math.min(H,q.h-dy));   // Shift = pulo: só a altura muda, a sombra fica (decisão do dono, 03/12/2026)
@@ -285,7 +314,7 @@ function marcaAgora(tipo){
   if(!V.rec)guarda();
   M.marca(V.cena,{t:Math.round(V.t*10)/10, tipo, ator:V.armado, texto}); dica((tipo==='contato'?'Contato':'Nota')+` marcado em ${(V.t/1000).toFixed(3)} s.`);
 }
-function viraAtor(){ if(!V.rec){ dica('Virar o ator só gravando.'); return; } V.rec.pose.flip=!V.rec.pose.flip; mudouPose(); }
+function viraAtor(){ if(!V.rec){ dica('Virar o ator só gravando.'); return; } snapPose(); V.rec.pose.flip=!V.rec.pose.flip; mudouPose(); }
 function proximoAtor(){ if(V.rec)return; const l=V.cena.atores, i=l.findIndex(a=>a.id===V.armado); V.armado=l[(i+1)%l.length].id; tudo(); }
 function apagaArmado(){ if(V.rec||!V.cena.trilhas[V.armado])return; if(confirm('Apagar a trilha de '+ator(V.armado).ninja+'?')){ guarda(); M.apagaTrilha(V.cena,V.armado); tudo(); } }
 
@@ -304,6 +333,8 @@ document.addEventListener('keydown',ev=>{
   else if(k==='c'||k==='C')marcaAgora('contato');
   else if(k==='n'||k==='N')marcaAgora('nota');
   else if(k==='f'||k==='F')viraAtor();
+  else if(k==='l'||k==='L')alternaLock();
+  else if(k==='v'||k==='V')alternaPrev();
   else if(k==='Home'&&!V.rec){ V.t=0; V.modo='parado'; marcaQuadro(); }
   else if(k==='End'&&!V.rec){ V.t=M.duracao(V.cena); V.modo='parado'; marcaQuadro(); }
   else if(k==='Tab'){ ev.preventDefault(); proximoAtor(); }
@@ -314,7 +345,7 @@ $('bRec').onclick=()=>{ V.rec?terminaGravar():comecaGravar(); };
 $('bPlay').onclick=tocaPausa;
 $('bIni').onclick=()=>{ if(!V.rec){ V.t=0; V.modo='parado'; marcaQuadro(); hud(); } };
 $('bMarca').onclick=()=>marcaAgora('contato'); $('bNota').onclick=()=>marcaAgora('nota');
-$('bDesfaz').onclick=desfaz; $('bRefaz').onclick=refaz;
+$('bDesfaz').onclick=desfaz; $('bRefaz').onclick=refaz; $('bLock').onclick=alternaLock; $('bVer').onclick=alternaPrev;
 $('bSalvar').onclick=salvar; $('bExport').onclick=exportar; $('bImport').onclick=()=>$('arq').click();
 $('bNova').onclick=()=>{ if(confirm('Começar uma cena nova? O que não foi salvo some.'))novaCena(); };
 $('arq').onchange=async ev=>{ const f=ev.target.files[0]; if(!f)return; try{ abre(JSON.parse(await f.text())); }catch(e){ alert('Não consegui ler o arquivo: '+e.message); } ev.target.value=''; };
@@ -325,7 +356,7 @@ function laco(agora){
   const dt=Math.min(100,agora-ultimo); ultimo=agora;
   if(V.modo==='tocando'){ V.t+=dt*num('vel',1); const d=M.duracao(V.cena); if(V.t>=d){ V.t=d; V.modo='parado'; hud(); } }
   else if(V.rec&&!V.rec.pausado){ V.t+=dt*V.rec.velRec; atualizaPose(); registra(); }
-  desenha(); desenhaLinha();
+  desenha(); desenhaLinha(); if(V.prev)desenhaPrev(agora);
   if(V.t!==tVisto||V.armado!==armVisto){ tVisto=V.t; armVisto=V.armado; hud(); marcaQuadro(); }   // relógio e moldura seguem o tempo, venha a mudança de onde vier
   requestAnimationFrame(laco);
 }
@@ -333,5 +364,5 @@ novaCena();
 for(const id of Object.keys(IMG))IMG[id].addEventListener('load',desenhaQuadros,{once:true});
 requestAnimationFrame(laco);
 // leitura pros testes (tools/lab/test_gravador.py); nada no jogo usa isso
-window.LAB={V,M,estado,comecaGravar,terminaGravar,pausaGravacao,escolheAnim,escolheQuadro,marcaAgora,tocaPausa,abre};
+window.LAB={V,M,alternaLock,alternaPrev,desfaz,refaz,estado,comecaGravar,terminaGravar,pausaGravacao,escolheAnim,escolheQuadro,marcaAgora,tocaPausa,abre};
 })();
