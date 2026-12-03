@@ -12,7 +12,7 @@ const PADRAO=[['p',1,1,'raiden'],['p',0,0,'vulto'],['p',2,0,'vulto'],['p',1,2,'v
 
 const palco=$('palco'), ctx=palco.getContext('2d'), linha=$('linha'), lctx=linha.getContext('2d');
 const IMG={}, BG={};
-const V={cena:null, t:0, modo:'parado', armado:null, rec:null, aba:'idle', desfaz:[], refaz:[], arrasto:null, esfregando:false, lock:false, prev:false, prevT0:0};
+const V={cena:null, t:0, modo:'parado', armado:null, rec:null, aba:'idle', desfaz:[], refaz:[], arrasto:null, esfregando:false, lock:false, prev:false, prevT0:0, limpo:false};
 // modo: 'parado' | 'tocando' | 'gravando' ; rec = {t0, novas, pose, pausado, mudou}
 
 /* ---------- dados do jogo ---------- */
@@ -141,20 +141,20 @@ function desenha(){
   ctx.imageSmoothingEnabled=false;
   const bg=fundo(V.cena.bg); if(pronto(bg))ctx.drawImage(bg,0,0,W,H); else{ ctx.fillStyle='#223'; ctx.fillRect(0,0,W,H); }
   // trajeto do ator escolhido (o que já está gravado)
-  const tr=V.cena.trilhas[V.armado];
+  const tr=V.limpo?null:V.cena.trilhas[V.armado];   // limpo = sem elementos de editor (render de vídeo)
   if(tr&&tr.length>1){ ctx.save(); ctx.strokeStyle='rgba(255,210,74,.55)'; ctx.setLineDash([4,4]); ctx.beginPath();
     tr.forEach((s,i)=>{ const y=s.y-(s.h||0); if(i&&!s.salto)ctx.lineTo(s.x,y); else ctx.moveTo(s.x,y); }); ctx.stroke(); ctx.restore(); }
   const est=V.cena.atores.map(a=>{ const e=estado(a.id,V.t); return {a,e,z:camada(a,e)}; }).sort((p,q)=>p.z-q.z);
   for(const {a,e} of est){
     if(e.h>0){ ctx.save(); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(e.x,e.y,26,7,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }   // sombra: o pé no chão quando ele está no ar
-    if(a.id===V.armado){ ctx.save(); ctx.strokeStyle=V.rec?'#ff4a62':'#ffd24a'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(e.x,e.y,30,9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
+    if(a.id===V.armado&&!V.limpo){ ctx.save(); ctx.strokeStyle=V.rec?'#ff4a62':'#ffd24a'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(e.x,e.y,30,9,0,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
     desenhaAtor(ctx,a,e);
   }
   // marcas perto do instante atual
-  for(const m of V.cena.marcas){ if(Math.abs(m.t-V.t)>120)continue; const e=estado(m.ator,m.t);
+  for(const m of V.limpo?[]:V.cena.marcas){ if(Math.abs(m.t-V.t)>120)continue; const e=estado(m.ator,m.t);
     ctx.save(); ctx.strokeStyle=m.tipo==='contato'?'#ff3355':'#5ad1ff'; ctx.lineWidth=3; ctx.beginPath();
     const y=e.y-(e.h||0); ctx.moveTo(e.x-10,y-70); ctx.lineTo(e.x+10,y-50); ctx.moveTo(e.x+10,y-70); ctx.lineTo(e.x-10,y-50); ctx.stroke(); ctx.restore(); }
-  const a=ator(V.armado);
+  const a=V.limpo?null:ator(V.armado);
   if(a){ const e=estado(a.id,V.t); ctx.save(); ctx.font='bold 14px system-ui'; ctx.fillStyle='#000a'; ctx.fillRect(8,8,440,24);
     ctx.fillStyle='#fff'; ctx.fillText(`${a.ninja} [${a.id}]  ${e.anim} · quadro ${e.f}${e.modo==='quadro'?' (segurado)':''}${e.h>0?` · no ar ${Math.round(e.h)} px`:''}`,14,25); ctx.restore(); }
 }
