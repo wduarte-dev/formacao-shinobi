@@ -154,7 +154,16 @@ function kdPlayCine(side){ return new Promise(resolve=>{ const v=kdVid; if(!v)re
     if(v.playbackRate!==rate())v.playbackRate=rate(); if(v.muted===sndOn&&!v.dataset.forced)v.muted=!sndOn;
     if(v.currentTime===lt){ if(++stall>40)end(false); } else { stall=0; lt=v.currentTime; } },100);   // 4s sem andar = travou: segue a luta
 }); }
-// jutsu do Kaen (TELA): selos -> cena em vídeo -> volta ao cenário: fogo grande em cada alvo, acertos da parede em sequência e a queda por último
+// fogo geral da volta da cena (dono escolheu entre 4, 03/12/2026): brilho laranja no chão + brasas subindo, sem labareda (não cobre alvos nem números). C = centro dos alvos no chão
+function kdBrilho(c,T,C,LEN){ const k=Math.min(1,T/.15)*Math.max(0,Math.min(1,(LEN-T)/.6)), fl=.85+.15*Math.sin(T*23)*Math.sin(T*7);
+  c.save(); c.globalCompositeOperation='lighter'; c.translate(C.x,C.y); c.scale(1,.42);
+  const g=c.createRadialGradient(0,0,0,0,0,420); g.addColorStop(0,`rgba(255,150,50,${(.55*k*fl).toFixed(3)})`); g.addColorStop(.45,`rgba(230,70,20,${(.28*k*fl).toFixed(3)})`); g.addColorStop(1,'rgba(120,20,0,0)');
+  c.fillStyle=g; c.fillRect(-420,-420,840,840); c.restore();
+  c.save(); c.globalCompositeOperation='lighter';   // brasas subindo (determinísticas)
+  for(let i=0;i<46;i++){ const s0=(i*97)%100/100, sx=((i*61)%100/100-.5)*520, life=1.1+(i%5)*.12, t=(T*1.3+s0*life)%life, a=Math.sin(Math.PI*t/life)*k;
+    const x=C.x+sx+Math.sin(T*3+i)*10, y=C.y+10-t*170*(1+(i%3)*.3); c.fillStyle=`rgba(255,${150+(i%4)*25},60,${(a*.9).toFixed(3)})`; c.fillRect(x,y,i%3?3:4,i%3?3:4); }
+  c.restore(); }
+// jutsu do Kaen (TELA): selos -> cena em vídeo -> volta ao cenário: brilho de fogo geral nos alvos, acertos da parede em sequência e a queda por último
 async function kaenDragonJutsu(R){
   const {u,main,sk,ts}=R, tok0=token;
   const done=kdLoad(); const ctx=kdCanvas(); ctx.clearRect(0,0,KD.W,KD.H);
@@ -165,6 +174,7 @@ async function kaenDragonJutsu(R){
   if(tok0!==token)throw ABORT;
   if(ts.some(t=>t.side!==u.side))markTargets(ts); else ts.forEach(sceneAdd);
   const wall=[...R.wallBy.values()].filter(Boolean), slam=(R.slam||[]).filter(Boolean), pts=[...new Set([...wall,...slam].map(r=>r.t))].map(t=>({t,...cur(t)}));
+  const C={x:pts.reduce((a,o)=>a+o.x,0)/Math.max(1,pts.length), y:pts.reduce((a,o)=>a+o.y,0)/Math.max(1,pts.length)};
   const hitStep=(r,big)=>{ fxAt(u,'imp',r.t,.55,-8); tocaAte(r.n); if(r.dealt!==null)spark(r.t,u.d.c,big?12:8); };
   const tW=j=>.05+.09*j, tS=.12+.09*wall.length, LEN=tS+1.9, fired=new Set();
   try{ await new Promise((resolve,reject)=>{ let T=0, last=performance.now();
@@ -173,7 +183,7 @@ async function kaenDragonJutsu(R){
       if(paused){ last=now; requestAnimationFrame(tick); return; }
       T+=Math.min(.05,(now-last)/1000)*speed; last=now;
       ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,KD.W,KD.H);
-      pts.forEach((o,j)=>kdFire(ctx,T-.03*j,o.x,o.y+2,1.0,false,1.3,.95));   // fogo acende, queima e apaga no chão de cada alvo
+      kdBrilho(ctx,T,C,LEN);   // UM fogo geral no meio dos alvos (dono: vários sobrepostos ficam feios)
       if(!fired.has('c')){ fired.add('c'); flashSoft(); shake(.8); }
       wall.forEach((r,j)=>{ if(T>=tW(j)&&!fired.has('w'+j)){ fired.add('w'+j); sfx.hit(); hitStep(r,false); } });
       if(T>=tS&&!fired.has('s')){ fired.add('s'); sfx.heavy(); shake(1.1); slam.forEach(r=>hitStep(r,true)); sfx.thud(); }
