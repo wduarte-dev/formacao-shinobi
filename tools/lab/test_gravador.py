@@ -159,6 +159,15 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Silencioso, directory=root)) 
     confere(page.evaluate("document.getElementById('prevBox').hidden") is True, "janelinha não fechou")
     confere(page.evaluate("JSON.stringify(LAB.V.cena.trilhas)") == antes, "visualizar mexeu nas trilhas")
 
+    # ficha: mostra o que o ninja escolhido persegue e causa, lido do jogo
+    page.evaluate("LAB.V.armado='p11'; LAB.painelFicha()")
+    ficha = page.evaluate("document.getElementById('ficha').innerText")
+    for esperado in ("Gancho Relâmpago", "R (Repelido)", "V (Voo)", "Lâmina Trovão"):
+        confere(esperado in ficha, f"ficha do Raiden sem '{esperado}'")
+    page.evaluate("LAB.V.armado='p00'; LAB.painelFicha()")
+    confere("Vulto" in page.evaluate("document.getElementById('ficha').innerText"), "ficha do Vulto vazia")
+    page.evaluate("LAB.V.armado='p11'; LAB.painelFicha()")
+
     if pasta_print:
         pasta_print.mkdir(parents=True, exist_ok=True)
         page.evaluate("LAB.V.armado='p11'; LAB.V.t=%f" % (t_pausa - 150,))

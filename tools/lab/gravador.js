@@ -236,6 +236,24 @@ function trocaCasa(lado,fila,prof,ninja){
   if(!ator(V.armado))V.armado=V.cena.atores[0]?.id||null;
   carregaImagens(); tudo();
 }
+// Ficha do ninja escolhido: lê N/ST do jogo (somente leitura), pra saber o que cada animação faz sem lembrar de cabeça
+const stNome=k=>k?`${k} (${ST[k]||'?'})`:'—';
+function painelFicha(){
+  const el=$('ficha'); el.textContent=''; const a=ator(V.armado); if(!a)return;
+  const d=N[a.ninja]; if(!d){ el.textContent='Sem ficha no jogo.'; return; }
+  const linha=(rot,partes)=>{ const l=document.createElement('div'); l.className='l'; const b=document.createElement('b'); b.textContent=rot+': '; l.appendChild(b);
+    for(const x of partes){ if(typeof x==='string'){ l.appendChild(document.createTextNode(x)); continue; } const sp=document.createElement('span'); sp.className=x.c; sp.textContent=x.t; l.appendChild(sp); } el.appendChild(l); };
+  const n=document.createElement('div'); n.className='nome'; n.textContent=`${d.name} · ${d.el||'?'} · ${d.role||'?'}`; el.appendChild(n);
+  const hits=h=>h?` · ${h.length} golpe${h.length>1?'s':''}`:'';
+  if(d.normal)linha('Básico',[`${d.normal.name} (×${d.normal.mult}${hits(d.normal.hits)}) `,{c:'an',t:'anim attack'}]);
+  if(d.strong)linha('Forte',[`${d.strong.name} (×${d.strong.mult}${hits(d.strong.hits)}${d.strong.cause?' · deixa ':''}`,...(d.strong.cause?[{c:'st',t:stNome(d.strong.cause)}]:[]),') ',{c:'an',t:'anim strong'}]);
+  if(d.jutsu)linha('Jutsu',[`${d.jutsu.name} (custo ${d.jutsu.cost}, recarga ${d.jutsu.cd}${d.jutsu.mult?', ×'+d.jutsu.mult:''}${d.jutsu.target?', alvo '+d.jutsu.target:''}`,...(d.jutsu.cause?[' · deixa ',{c:'st',t:stNome(d.jutsu.cause)}]:[]),`${d.jutsu.stun?' · atordoa':''}) `,{c:'an',t:'anim seals → jutsu'},...(d.jutsu.desc?[`  ${d.jutsu.desc}`]:[])]);
+  if(d.chase)linha('Persegue',[{c:'st',t:stNome(d.chase.on)},' → deixa ',{c:'st',t:stNome(d.chase.cause)},` · ${d.chase.name} (×${d.chase.mult}) `,{c:'an',t:'anim chase'}]);
+  else linha('Persegue',['não persegue estado'+(d.combo?' (só combo)':'')]);
+  if(d.combo)linha('Combo',[`${d.combo.name} (dispara com ${d.combo.at} hits do time${d.combo.target?', alvo '+d.combo.target:''}${d.combo.n?' ×'+d.combo.n:''})`]);
+  if(d.dodge)linha('Esquiva',[`${Math.round(d.dodge*100)}%`]);
+  const dica2=document.createElement('div'); dica2.className='l'; dica2.style.cssText='color:#6f7488;font-size:11px'; dica2.textContent='Lido do jogo (js/data.js). Estados: D Derrubado · L Lançado (rasteira) · V Voo · R Repelido.'; el.appendChild(dica2);
+}
 function painelTrilhas(){
   const el=$('trilhas'); el.innerHTML='';
   const ids=Object.keys(V.cena.trilhas);
@@ -268,7 +286,7 @@ function exportar(){
   const blob=new Blob([JSON.stringify(V.cena,null,1)],{type:'application/json'}), a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=`lab_${(V.cena.nome||'cena').replace(/[^\w-]+/g,'_')}.json`; a.click(); URL.revokeObjectURL(a.href);
 }
-function tudo(){ desenhaQuadros(); painelFormacao(); painelTrilhas(); painelSalvos(); hud(); }
+function tudo(){ desenhaQuadros(); painelFormacao(); painelFicha(); painelTrilhas(); painelSalvos(); hud(); }
 
 /* ---------- entrada ---------- */
 function noPalco(ev){ const r=palco.getBoundingClientRect(); return {x:(ev.clientX-r.left)*W/r.width, y:(ev.clientY-r.top)*H/r.height}; }
@@ -364,5 +382,5 @@ novaCena();
 for(const id of Object.keys(IMG))IMG[id].addEventListener('load',desenhaQuadros,{once:true});
 requestAnimationFrame(laco);
 // leitura pros testes (tools/lab/test_gravador.py); nada no jogo usa isso
-window.LAB={V,M,alternaLock,alternaPrev,desfaz,refaz,estado,comecaGravar,terminaGravar,pausaGravacao,escolheAnim,escolheQuadro,marcaAgora,tocaPausa,abre};
+window.LAB={V,M,painelFicha,alternaLock,alternaPrev,desfaz,refaz,estado,comecaGravar,terminaGravar,pausaGravacao,escolheAnim,escolheQuadro,marcaAgora,tocaPausa,abre};
 })();
