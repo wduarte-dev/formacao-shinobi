@@ -2,42 +2,6 @@
 
 Gerado por `python3 tools/sprites/arquivar_usados.py`. **`sprites_novos/` só tem o que ainda não foi processado.**
 
-## dragao_kaen
-
-- dragao_desintegra.png
-- dragao_fogo.png
-- dragao_frente.png
-- dragao_impacto.png
-- dragao_molde.png
-- fogo_invocacao.png
-
-## kaen_antigos
-
-- E_KAEN.png
-- FORTE_KAEN.png
-- KAEN_SELOS.png
-- ÍCONE_TESTE_KAEN.png
-
-## kaen_regen
-
-- KAEN_ataque_16.png
-- KAEN_ataque_16_aligned.gif
-- KAEN_entrada_6.png
-- KAEN_entrada_6_aligned.gif
-- KAEN_forte_20.png
-- KAEN_forte_20_aligned.gif
-- KAEN_idle_25_aligned.gif
-- KAEN_jutsu_20.png
-- KAEN_jutsu_20_aligned.gif
-- KAEN_meteoro_20.png
-- KAEN_meteoro_20_aligned.gif
-- KAEN_meteoro_aligned.png
-- KAEN_outros_16.png
-- KAEN_outros_16_aligned.gif
-- KAEN_pulo_3.png
-- KAEN_pulo_3_aligned.gif
-- KAEN_walk_25.png
-
 ## kit_efeitos
 
 - kit1_brilhos.png
@@ -48,21 +12,12 @@ Gerado por `python3 tools/sprites/arquivar_usados.py`. **`sprites_novos/` só te
 
 ## ninjas_integrados
 
-- A1B_KESHIN.png
-- A1_KENSHIN.png
 - A1_MAYOISEILA.png
-- A2_KESHIN.png
 - AL_MAYOI.png
-- B11_KESHIN.png
-- B2_KESHIN.png
 - CHURROS_MAYOI.png
-- CH_KESHIN.png
-- C_KESHIN.png
 - EIIIIII_MAYOI.png
 - EITABIXO_MAYOI.png
-- FORTE_IWAOI.png
 - HUD_ICONES.png
-- IWAO_REGEN.png
 - KAZAN_A1B_basico.png
 - KAZAN_A1_dash_sit.png
 - KAZAN_A1_idle.png
@@ -82,28 +37,17 @@ Gerado por `python3 tools/sprites/arquivar_usados.py`. **`sprites_novos/` só te
 - KAZAN_STYLE.png
 - LAVAMISTICA_MAYOI.png
 - MAYOI_B3.png
-- OD_KESHIN.png
 - PROMPTX_MAYOI.png
 - RAIDEN_REGERA.png
 - REGEN_FUUKA.png
 - REGEN_HIYORY.png
 - REGEN_HYORIREAL.png
-- REGEN_MIZUHA.png
 - REGEN_POKO.png
 - SEILA_MAYOI.png
 - SEMIDEIA_MAYOI.png
 - SUPER_MAYOI.png
 - TESTANDO_MAYOI.png
-- UTSUSHI_A1.png
-- UTSUSHI_A1B.png
-- UTSUSHI_A2.png
-- UTSUSHI_B1.png
-- UTSUSHI_B2.png
-- UTSUSHI_C.png
-- UTSUSHI_CH.png
 - UTSUSHI_CL.png
-- UTSUSHI_D.png
-- YUGAMI_CHASE.png
 
 ## nomes_aleatorios
 
