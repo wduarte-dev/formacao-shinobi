@@ -42,6 +42,7 @@ function vista(u){
 const CHAKRA_START=0, CHAKRA_MAX=100, chakraGain=r=>20*Math.ceil(r/2);
 function mostra(u){ BUS.emit('unidade',{u,v:vista(u)}); }
 function mostraChakra(){ BUS.emit('chakra',{p:chakra.p,e:chakra.e}); }
+function mostraHits(){ BUS.emit('hits',{p:hitsR.p,e:hitsR.e}); }
 
 // triângulo elemental (docs/referencia-no.md §15): Fogo>Vento>Raio>Terra>Água>Fogo; Névoa e Gelo herdam Água, Som herda Vento; Espaço e Veneno neutros
 const ELBASE={Fogo:'Fogo','Vento':'Vento',Raio:'Raio',Terra:'Terra','Água':'Água','Névoa':'Água',Gelo:'Água',Som:'Vento'}, ELBEAT={Fogo:'Vento',Vento:'Raio',Raio:'Terra',Terra:'Água','Água':'Fogo'}, ELADV=1.25, ELDIS=.8;
@@ -227,7 +228,7 @@ function resolveInicioRodada(){
     const bonus=(fieldA?.side===side?fieldA.fx.chakra||0:0)+(side==='p'?(expFx()?.roundChakra||0):0);
     chakra[side]=Math.min(CHAKRA_MAX,chakra[side]+chakraGain(round)+bonus);
   }
-  mostraChakra();
+  mostraChakra(); mostraHits();
   const roteiro={round, inicio:marca(), passos:[]};
   // Plano automático (dados: jutsu.autoRounds, ex. [1,5,9]): o dono vivo lança o próprio Plano sozinho, sem chakra nem recarga
   for(const u of all()){ const j=u.d.jutsu; if(u.alive&&!u.owner&&j?.field&&j.autoRounds?.includes(round)){ setField(u,j.field); roteiro.passos.push({tipo:'eventos',n:marca()}); } }

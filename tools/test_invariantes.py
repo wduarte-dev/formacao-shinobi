@@ -142,6 +142,65 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT)
       check(kitScale===.5&&temPixels(),'o canvas leve tem pixels do impacto');
       kitReset();
       check(!temPixels(),'limpar em modo leve apaga todo o canvas, inclusive no lado inimigo');
+
+      // Contador fixo de hits por grupo: respeita a fila do tocador, lados invertidos, crescimento e troca de rodada.
+      const stg=$('stage').getBoundingClientRect(), meio=stg.left+stg.width/2;
+      const hpEl=$('hitsP'), heEl=$('hitsE');
+      check(hitsR.p===0&&hitsR.e===0&&!hpEl.classList.contains('vis')&&!heEl.classList.contains('vis'),
+        'contadores começam ocultos com zero hits');
+      adianta(()=>{ curSide='p'; hurt(keshin,10,''); });
+      check(vHits.p===0&&!hpEl.classList.contains('vis'),'contador de hits não antecipa o evento da fila');
+      tocaTudo();
+      check(vHits.p===1&&hpEl.classList.contains('vis')&&hpEl.textContent==='1 Hit',
+        '1º hit do jogador já exibe 1 Hit');
+      check(hpEl.getBoundingClientRect().left>=meio,'hits do jogador ficam no canto direito (lado que apanha)');
+      check(!heEl.classList.contains('vis'),'contador do inimigo permanece oculto em 0');
+
+      curSide='e'; hurt(kaen,10,''); tocaTudo();
+      check(heEl.classList.contains('vis')&&heEl.textContent==='1 Hit'&&hpEl.textContent==='1 Hit',
+        'hits do inimigo aparecem na esquerda sem apagar os do jogador');
+      check(heEl.getBoundingClientRect().right<=meio,'hits do inimigo ficam no canto esquerdo');
+
+      curSide='p'; hurt(keshin,10,'dot'); hurt(raiden,10,'',{friendly:true}); tocaTudo();
+      check(hitsR.p===1&&hpEl.textContent==='1 Hit','DoT e fogo amigo (Confusão) não somam no contador');
+
+      for(let i=2;i<=10;i++)hurt(keshin,1,'');
+      tocaTudo();
+      check(hpEl.textContent==='10 Hit'&&hpEl.classList.contains('t10')&&!hpEl.classList.contains('t15'),
+        '10 hits ativa faixa laranja (.t10)');
+      check($('hband').textContent==='MAIS DE 10 COMBO'&&$('hband').classList.contains('on'),
+        'faixa de 10 combo aparece no múltiplo de 10');
+      comboLine('Teste',1,'kaen','e');
+      await frames(1);
+      const hbR=$('hband').getBoundingClientRect(), hpR=hpEl.getBoundingClientRect(), clR=$('clist').getBoundingClientRect();
+      check(hbR.bottom<=hpR.top+1,'faixa MAIS DE N COMBO fica acima do contador sem sobrepor');
+      check(clR.top>=hpR.bottom-1,'barrinhas de perseguição ficam abaixo do contador sem sobrepor');
+      $('clist').innerHTML='';
+
+      for(let i=11;i<=15;i++)hurt(keshin,1,'');
+      tocaTudo();
+      check(hpEl.textContent==='15 Hit'&&hpEl.classList.contains('t15'),'15 hits ativa faixa .t15');
+      for(let i=16;i<=20;i++)hurt(keshin,1,'');
+      curSide='e'; for(let i=2;i<=20;i++)hurt(kaen,1,'');
+      tocaTudo();
+      check(hitsScale(1)<hitsScale(10)&&hitsScale(10)<hitsScale(15)&&hitsScale(15)<hitsScale(20)&&hitsScale(20)===1.65,
+        'escala cresce até o teto 1.65 em 20 hits');
+      for(const el of [hpEl,heEl]){
+        const r=el.getBoundingClientRect();
+        check(r.left>=stg.left&&r.right<=stg.right&&r.top>=stg.top&&r.bottom<=stg.bottom,
+          `${el.id} no teto 20 Hit deve caber inteiro dentro do palco: ${JSON.stringify(r)}`);
+      }
+
+      adianta(()=>resolveInicioRodada());
+      check(vHits.p===20&&hpEl.classList.contains('vis'),'troca de rodada aguarda a marca do tocador para zerar');
+      tocaTudo();
+      check(vHits.p===0&&vHits.e===0&&!hpEl.classList.contains('vis')&&!heEl.classList.contains('vis'),
+        'troca de rodada zera e oculta ambos os contadores');
+
+      hitsR={p:7,e:3};
+      restauraTelaCombate();
+      check(hpEl.classList.contains('vis')&&hpEl.textContent==='7 Hit'&&heEl.classList.contains('vis')&&heEl.textContent==='3 Hit',
+        'restauração de rodada reconstrói os contadores pelos hits salvos');
     }""")
     assert not errors, errors
     browser.close()

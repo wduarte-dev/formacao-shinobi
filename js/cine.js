@@ -123,8 +123,57 @@ let shakeA=null;
 function shake(k){ const m=k||1; if(shakeA)shakeA.cancel();
   shakeA=$('cam').animate([{translate:'0 0'},{translate:`${-12*m}px 0`},{translate:`${12*m}px ${7*m}px`},{translate:`${-7*m}px 0`},{translate:`${5*m}px ${-5*m}px`},{translate:'0 0'}],{duration:280/speed}); }
 function ink(txt,hold){$('inkT').textContent=txt; const k=$('ink'); k.className=txt.length>8?'sm':''; void k.offsetWidth; k.classList.add(hold?'hold':'on');}
-function showHits(n,side){ if(n<2)return; const h=$('hits'); h.textContent=n+' Hit'; h.style.left=side==='p'?'':'24px'; h.style.right=side==='p'?'24px':''; retrig(h,'on');
-  if(n>=10&&n%10===0){ const b=$('hband'); b.textContent=`MAIS DE ${n} COMBO`; b.className='hband '+(side==='p'?'r':'l'); void b.offsetWidth; b.classList.add('on'); } }   // faixa a cada 10 hits
+function hitsEl(side){
+  const id='hits'+side.toUpperCase();
+  let el=$(id);
+  if(!el){ el=document.createElement('div'); el.id=id; el.className='hits '+(side==='p'?'r':'l'); $('field')?.appendChild(el); }
+  return el;
+}
+function hitsScale(n){ return Math.min(1.65,1+Math.max(0,n-1)*(.65/19)); }
+function renderHits(side,pop=false){
+  const n=vHits[side]|0, h=hitsEl(side), sideCls=side==='p'?'r':'l';
+  if(h._pop){ h._pop.cancel(); h._pop=null; }
+  if(n<1){ h.className='hits '+sideCls; h.textContent=''; h.style.removeProperty('--hs'); return; }
+  const sc=hitsScale(n), tier=n>=15?' t15':n>=10?' t10':'';
+  h.textContent=n+' Hit';
+  h.style.setProperty('--hs',sc.toFixed(3));
+  h.className='hits '+sideCls+' vis'+tier;
+  if(pop){
+    const peak=Math.min(1.82,sc*1.18);
+    h._pop=h.animate([
+      {transform:`translateY(-50%) scale(${(sc*.84).toFixed(3)}) rotate(-5deg)`},
+      {transform:`translateY(-50%) scale(${peak.toFixed(3)}) rotate(-5deg)`,offset:.38},
+      {transform:`translateY(-50%) scale(${sc.toFixed(3)}) rotate(-5deg)`}
+    ],{duration:220/Math.max(1,speed),easing:'ease-out'});
+  }
+}
+function drawHits(){ renderHits('p',false); renderHits('e',false); if(!(vHits.p||vHits.e)){ const b=$('hband'); if(b)b.className='hband'; } }
+function showHits(n,side){
+  if(side!=='p'&&side!=='e')return;
+  const val=n|0, prev=vHits[side]|0;
+  vHits[side]=val;
+  const grew=val>prev&&val>=1;
+  renderHits(side,grew);
+  if(grew&&val>=10&&val%10===0){
+    const b=$('hband');
+    b.textContent=`MAIS DE ${val} COMBO`;
+    b.className='hband '+(side==='p'?'r':'l');
+    void b.offsetWidth;
+    b.classList.add('on');
+  }
+}
+function clearHitsUi(){
+  for(const s of ['p','e']){
+    const h=$('hits'+s.toUpperCase());
+    if(!h)continue;
+    if(h._pop){ h._pop.cancel(); h._pop=null; }
+    h.className='hits '+(s==='p'?'r':'l');
+    h.textContent='';
+    h.style.removeProperty('--hs');
+  }
+  const b=$('hband');
+  if(b)b.className='hband';
+}
 function comboLine(name,count,id,side=curSide){const c=$('clist'); c.className=side==='p'?'l':'r'; const d=document.createElement('div'); d.className='ci'; d.innerHTML=`<i class="cip"></i>${name}<b>${count} Combo</b>`; if(id)portrait(d.firstChild,id,.8,30,30); sfx.combo(count); c.appendChild(d); battleAfter(()=>d.remove(),1900);}
 
 // cena isolada (jutsu e perseguição): fundo escuro e só os participantes visíveis, do começo ao fim.

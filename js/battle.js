@@ -125,7 +125,7 @@ function limpaTelaCombate(){
   $('bPause').textContent='Pausar'; $('resWin').classList.add('hide');
   $('log').innerHTML=''; $('units').innerHTML=''; $('clist').innerHTML=''; $('field').className='field';
   $('ink').className=''; $('flash').className=''; $('cam').classList.remove('tracking','slow'); $('cam').style.transform=''; $('cut').className='cut'; $('jtag').classList.remove('on');
-  $('hits').className='';
+  clearHitsUi();
 }
 function restauraTelaCombate(){
   limpaTelaCombate();
@@ -143,7 +143,7 @@ function restauraTelaCombate(){
   }
   if(mark?.alive)mark.el.classList.add('mk');
   showFieldScene(fieldA?.fx.visual||null);
-  mostraChakra(); drawJ();
+  mostraChakra(); mostraHits(); drawJ();
 }
 function startBattle2(){
   cancelBattleWork();
@@ -160,7 +160,7 @@ function startBattle2(){
   portrait($('hpP'),U.p[0].id,1.9,60,60); portrait($('hpE'),U.e[0].id,1.9,60,60);
   all().forEach(mountUnit);
   glWarm();
-  ACT=all(); mostraChakra(); all().forEach(mostra); battleOn=true; drawJ(); run();
+  ACT=all(); mostraChakra(); mostraHits(); all().forEach(mostra); battleOn=true; drawJ(); run();
 }
 const PASSO_CAMADA_CASA=3;
 function mountUnit(u){

@@ -52,7 +52,9 @@ BUS.on('persegue',e=>provaEv('persegue',{side:e.side,t:provaKey(e.t),n:e.n}));
 BUS.on('rodada',()=>provaEv('rodada',{ch:[chakra.p,chakra.e],u:provaSnap()}));
 // cópia da tela (fatia 3a): no fim da luta a HUD (u.v, vChakra) tem que mostrar exatamente o estado da regra; devolve as divergências
 function provaCopia(){ const out=all().filter(u=>JSON.stringify(u.v)!==JSON.stringify(vista(u))).map(provaKey);
-  if(vChakra.p!==chakra.p||vChakra.e!==chakra.e)out.push('chakra'); return out; }
+  if(vChakra.p!==chakra.p||vChakra.e!==chakra.e)out.push('chakra');
+  if(vHits.p!==hitsR.p||vHits.e!==hitsR.e)out.push('hits');
+  return out; }
 // resumo + hash (FNV-1a 32 bits, duas passadas) do log de eventos
 function provaDigital(res=result()){
   const s=JSON.stringify(provaEvs); let h1=0x811c9dc5, h2=0x01000193;

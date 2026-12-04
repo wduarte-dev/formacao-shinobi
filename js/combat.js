@@ -25,6 +25,9 @@ telaOn('jutsuArmado',()=>{ sfx.arm(); drawJ(); });
 // barra de jutsus: desenha SÓ pela cópia da tela (vChakra + u.v), como a HUD
 let vChakra={p:0,e:0};
 telaOn('chakra',c=>{ vChakra={p:c.p,e:c.e}; });
+// global-motor: copia da tela dos hits por lado na rodada, espelho de vChakra
+let vHits={p:0,e:0};
+telaOn('hits',h=>{ vHits={p:h.p|0,e:h.e|0}; drawHits(); });
 const shownJutsu=u=>u.v?.armed||(u.d.recast&&u.v?.field?u.d.recast:u.d.jutsu);
 const shownReady=(u,j)=>{ const v=u.v; return !!(j&&v&&v.alive&&v.cd===0&&!v.armed&&vChakra[u.side]>=j.cost); };
 function drawJ(){
@@ -669,7 +672,7 @@ async function run(){
   if(story&&res==='win'&&fo.side){ if(!sideDone.includes(foeIx))sideDone.push(foeIx); if(fo.reveal&&U.p.length<=fo.reveal.maxNinjas&&!secret){ secret=true; revelou=true; battleAfter(()=>sfx.ui('desbloqueio'),900); } save(); }
   const newN=story&&res==='win'&&FOES[foeIx].unlock&&!have(FOES[foeIx].unlock)?FOES[foeIx].unlock:null; if(newN){own.push(newN);save(); battleAfter(()=>sfx.ui('desbloqueio'),900);}
   if(acad&&res==='win'&&!acadDone.includes(acad.i)){acadDone.push(acad.i); save();}
-  $('ink').className=''; $('clist').innerHTML='';
+  $('ink').className=''; $('clist').innerHTML=''; clearHitsUi();
   if(expOut){
     $('ovT').textContent=expOut.outcome==='victory'?'Expedição concluída!':expOut.outcome==='reward'?'Vitória na Expedição':'Derrota na Expedição';
     $('ovP').textContent=`${foe.name} · ${round} rodada${round>1?'s':''}`+(byTime?' · decidido por tempo':'');
