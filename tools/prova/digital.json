@@ -1,25 +1,25 @@
 {
  "padrao": {
-  "hash": "3d574ee5f8403643",
+  "hash": "c9bbd4e1461f1ab5",
   "res": "lose",
-  "rodadas": 12,
-  "eventos": 396,
-  "acoes": 87,
+  "rodadas": 9,
+  "eventos": 337,
+  "acoes": 70,
   "jutsus": 19,
-  "fortes": 10,
-  "perseguicoes": 49,
+  "fortes": 6,
+  "perseguicoes": 44,
   "maiorCombo": 4,
   "estados": {
-   "V": 14,
-   "R": 17,
-   "D": 14,
-   "L": 5
+   "V": 10,
+   "R": 19,
+   "D": 17,
+   "L": 3
   },
-  "danoP": 3338,
-  "danoE": 4669,
-  "absorvido": 1491,
-  "dot": 28,
-  "clones": 3,
+  "danoP": 2689,
+  "danoE": 3909,
+  "absorvido": 1621,
+  "dot": 30,
+  "clones": 2,
   "copia": []
  }
 }
