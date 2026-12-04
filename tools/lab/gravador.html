@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laboratório — Gravador de animação</title>
+<!-- Ferramenta do dono, FORA do jogo: o index.html não carrega nada daqui. Abrir com:
+     python3 -m http.server 8000   (na raiz do repo)  →  http://localhost:8000/tools/lab/gravador.html
+     Lê do jogo (somente leitura): js/data.js, js/badframes.js, js/sprites.js, js/state.js, spr/, bg/. -->
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;background:#15161b;color:#e6e6ea;font:13px/1.35 system-ui,sans-serif;display:grid;grid-template-columns:1fr 310px;grid-template-rows:auto 1fr;height:100vh;overflow:hidden}
+ #barra{grid-column:1/3;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1e2028;border-bottom:1px solid #2c2f3a;flex-wrap:wrap}
+ #barra .sep{width:1px;height:22px;background:#3a3d4a;margin:0 4px}
+ button{background:#2b2e3a;color:#e6e6ea;border:1px solid #3d4152;border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
+ button:hover{background:#363a4a} button.on{background:#7a2330;border-color:#c43a4f}
+ input,select{background:#0f1015;color:#e6e6ea;border:1px solid #3d4152;border-radius:4px;padding:3px 5px;font:inherit}
+ input[type=number]{width:64px}
+ #tempo{font:600 14px ui-monospace,monospace;min-width:170px}
+ #rec{font-weight:700}
+ #esq{display:flex;flex-direction:column;min-width:0;min-height:0}
+ #palcoW{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b0c10;position:relative}
+ #palco{max-width:100%;max-height:100%;aspect-ratio:1152/648;image-rendering:pixelated;outline:2px solid transparent;cursor:grab}
+ #palco.gravando{outline-color:#e0344c} #palco.pausado{outline-color:#e0a234}
+ #fundo{background:#1a1b22;border-top:1px solid #2c2f3a;padding:6px 8px}
+ #abas{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+ #abas button{padding:2px 7px;font-size:12px} #abas button.sel{background:#2c5d8a;border-color:#4b8fd0}
+ #abasW{display:flex;gap:8px;align-items:flex-start;margin-bottom:4px} #abasW #abas{flex:1;margin-bottom:0}
+ #quadrosW{display:flex;gap:8px;align-items:flex-start}
+ #prevBox{flex:none;width:156px;background:#0b0c10;border:1px solid #4b8fd0;border-radius:4px;padding:3px;text-align:center} #prevBox[hidden]{display:none} #prevInfo{font:11px/1.25 ui-monospace,monospace;color:#9aa0b4;margin-top:2px;white-space:normal;word-break:break-word;text-align:left}
+ #bLock.on{background:#2c5d8a;border-color:#4b8fd0}
+ #quadros{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px;flex:1;min-width:0}
+ #quadros canvas{background:#0b0c10;border:1px solid #333744;border-radius:3px;cursor:pointer;flex:none}
+ #quadros canvas.sel{border-color:#ffd24a;box-shadow:0 0 0 1px #ffd24a}
+ #linha{display:block;width:100%;margin-top:4px;background:#101117;border-radius:4px;cursor:pointer}
+ #lado{background:#1a1b22;border-left:1px solid #2c2f3a;overflow-y:auto;padding:8px}
+ #lado h3{margin:12px 0 6px;font-size:13px;color:#ffd24a} #lado h3:first-child{margin-top:0}
+ .linhaf{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}
+ .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:6px}
+ .grade select{width:100%;font-size:11px;padding:2px}
+ #salvos div,#trilhas div{display:flex;gap:4px;align-items:center;margin:3px 0}
+ #salvos span,#trilhas span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #ficha{font-size:12px} #ficha .nome{font-weight:700;color:#e6e6ea;margin-bottom:3px} #ficha div.l{margin:3px 0;color:#c4c8d6} #ficha b{color:#ffd24a;font-weight:600} #ficha .st{color:#ff9a5a;font-weight:600} #ficha .an{color:#8fb8e8;font-family:ui-monospace,monospace;font-size:11px}
+ #dica{color:#9aa0b4;font-size:12px;margin-top:4px;min-height:16px}
+ kbd{background:#2b2e3a;border:1px solid #444;border-radius:3px;padding:0 4px;font:11px ui-monospace,monospace}
+ #atalhos div{margin:2px 0;color:#c4c8d6}
+</style>
+</head>
+<body>
+<div id="barra">
+  <button id="bRec" title="R">● Gravar</button>
+  <button id="bPlay" title="Espaço">▶ Tocar</button>
+  <button id="bIni" title="Home">⏮</button>
+  <div class="sep"></div>
+  <span id="tempo">0.000 s</span>
+  <span id="rec"></span>
+  <div class="sep"></div>
+  <label title="Tempo da linha durante a gravação. 0,5 = o tempo corre na metade; ao tocar, sai na velocidade real.">Velocidade da gravação <input id="velRec" type="number" min="0.05" max="4" step="0.05" value="1">×</label>
+  <label title="Velocidade só pra assistir; não muda o que foi gravado.">Reprodução <input id="vel" type="number" min="0.05" max="4" step="0.05" value="1">×</label>
+  <div class="sep"></div>
+  <button id="bMarca" title="C">✚ Contato</button>
+  <button id="bNota" title="N">✎ Nota</button>
+  <button id="bDesfaz" title="Ctrl+Z · durante a gravação desfaz a última mudança de quadro, animação, posição ou virada">↶ Desfazer</button>
+  <button id="bRefaz" title="Ctrl+Y">↷ Refazer</button>
+  <div class="sep"></div>
+  <button id="bLock" title="L · ligado: a animação/quadro que você escolhe fica SEGURADO (não roda sozinho). Dá pra ligar e desligar durante a gravação; só vale pras próximas escolhas.">🔓 Lock</button>
+</div>
+<div id="esq">
+  <div id="palcoW"><canvas id="palco" width="1152" height="648"></canvas></div>
+  <div id="fundo">
+    <div id="abasW"><button id="bVer" title="V · toca a animação escolhida numa janelinha, em loop, na velocidade do jogo. Não grava nada.">▶ Ver sprite</button><div id="abas"></div></div>
+    <div id="quadrosW"><div id="prevBox" hidden><canvas id="prev" width="144" height="120"></canvas><div id="prevInfo"></div></div><div id="quadros"></div></div>
+    <canvas id="linha" height="60"></canvas>
+    <div id="dica"></div>
+  </div>
+</div>
+<div id="lado">
+  <h3>Cena</h3>
+  <div class="linhaf"><input id="nome" placeholder="nome da cena" style="flex:1"><button id="bSalvar">Salvar</button></div>
+  <div class="linhaf"><button id="bExport">Exportar JSON</button><button id="bImport">Importar</button><button id="bNova">Nova</button><input id="arq" type="file" accept=".json,application/json" hidden></div>
+  <div id="salvos"></div>
+  <h3>Trilhas gravadas</h3>
+  <div id="trilhas"></div>
+  <h3>Ficha do ninja escolhido</h3>
+  <div id="ficha"></div>
+  <h3>Formação</h3>
+  <div style="font-size:12px;color:#9aa0b4">Teu lado (fundo → frente)</div>
+  <div class="grade" id="gP"></div>
+  <div style="font-size:12px;color:#9aa0b4">Inimigo (frente → fundo)</div>
+  <div class="grade" id="gE"></div>
+  <h3>Atalhos</h3>
+  <div id="atalhos">
+    <div><kbd>clique</kbd> escolhe quem grava</div>
+    <div><kbd>R</kbd> começa / termina a gravação</div>
+    <div><kbd>Espaço</kbd> toca / pausa (gravando: pausa sem sair; arraste e troque o quadro na pausa)</div>
+    <div><kbd>arrastar</kbd> anda no chão (só gravando) · <kbd>Shift</kbd>+arrastar = pulo (sobe no ar, a sombra fica)</div>
+    <div><kbd>1</kbd>…<kbd>9</kbd> / <kbd>↑</kbd><kbd>↓</kbd> troca a animação</div>
+    <div><kbd>←</kbd><kbd>→</kbd> quadro anterior / próximo (segura o quadro)</div>
+    <div><kbd>,</kbd><kbd>.</kbd> volta / avança 1 quadro de tempo (parado)</div>
+    <div><kbd>L</kbd> lock (escolha fica segurada) · <kbd>V</kbd> ver a animação numa janelinha</div>
+    <div><kbd>C</kbd> marca contato · <kbd>N</kbd> nota · <kbd>F</kbd> vira o ator</div>
+    <div><kbd>Home</kbd>/<kbd>End</kbd> início / fim · <kbd>Tab</kbd> próximo ator</div>
+    <div><kbd>Del</kbd> apaga a trilha do ator · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> (gravando: desfaz/refaz a última mudança)</div>
+  </div>
+</div>
+<script src="../../js/data.js"></script>
+<script src="../../js/badframes.js"></script>
+<script src="../../js/sprites.js"></script>
+<script src="../../js/state.js"></script>
+<script src="modelo.js"></script>
+<script src="gravador.js"></script>
+</body>
+</html>

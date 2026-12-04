@@ -19,29 +19,25 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const owner=U.p[0], sk=owner.d.jutsu, clones=summonClones(owner,sk);
       check(clones.length===3 && new Set(clones.map(c=>c.row+','+c.depth)).size===3,'casas únicas');
       check(clones.every(c=>c.depth===0 && c.hp===266 && c.an==='birth'),'linha de frente, vida e nascimento');
-      check([...turnOrder(2)].filter(u=>u.side==='p').length===1,'clone invocado espera a rodada seguinte');
+      check(ordemPorPares().flat().filter(u=>u.side==='p').length===1,'clone invocado espera a rodada seguinte');
       check(U.p.length===1 && document.querySelectorAll('#sbar button').length===1,'HUD do invocador');
       const target=pick(U.e[0],'front',false);
       check(target.owner===owner,'clone na frente recebe o golpe');
       hurt(target,40,''); check(target.hp===226 && owner.hp===760,'PV independente');
-      round++; summonClones(owner,sk);
-      check(clones.every(c=>c.hp===266 && c.expires===5) && U.clones.length===3,'renovação e teto');
+      for(let i=0;i<4;i++)resolveInicioRodada();
+      check(round===5 && target.hp===226 && clones.every(c=>c.alive && c.v.alive),
+        'os clones sobrevivem à rodada 5 com seus PV atuais');
+      check(clones.every(c=>ordemPorPares().flat().includes(c)),'clones antigos ainda entram nos pares');
+      const recast=resolveAcao(owner,sk,true);
+      check(recast.group.every(c=>clones.includes(c)&&c.hp===266)&&U.clones.length===3,
+        'relançar restaura os clones existentes sem ultrapassar o teto');
       hurt(target,300,''); check(!target.alive && target.an==='vanish','dissolução');
       check(pick(U.e[0],'front',false)!==target,'clone derrotado deixa de ser alvo');
       const enemy=U.e[0];
       const [c1,c2]=livingClones(owner);
       const [e1,e2,e3,e4]=U.e;
-      const even=[...turnOrder(2)], odd=[...turnOrder(5)];
-      check(even.length===7&&even.every((u,i)=>u===[c1,e1,c2,e2,owner,e3,e4][i]),'par começa com jogador e alterna pela casa, incluindo clones existentes');
-      check(odd.length===7&&odd.every((u,i)=>u===[e1,c1,e2,c2,e3,owner,e4][i]),'ímpar começa com inimigo');
-      const pending=turnOrder(4);
-      check(pending.next().value===c1,'primeiro turno do jogador');
-      e1.alive=false;
-      check(pending.next().value===e2,'pula o inimigo que caiu antes da vez');
-      e1.alive=true;
-      const random=Math.random;
-      for(let face=1;face<=6;face++){ Math.random=()=>(face-.5)/6; check(rollInitiative()===face,'face '+face+' do d6'); }
-      Math.random=random;
+      const ordenados=ordemPorPares().flat();
+      check(ordenados.length===7&&ordenados.every((u,i)=>u===[c1,e1,e2,c2,owner,e3,e4][i]),'pares seguem a casa dos clones e priorizam a iniciativa');
       const clone=livingClones(owner)[0], victim=pick(clone,'front',false), before=victim.hp;
       sleep=async()=>{}; gate=async()=>{}; Math.random=()=>.9; speed=2;
       await doSkill(clone,clone.d.normal,false);
@@ -70,10 +66,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       const count=hitsR.p; await chain('p',chaseTarget,1,owner);
       check(hitsR.p===count+4 && chaseTarget.state==='R','perseguição e três contatos extras');
       vanishClone(remaining[0]);
-      const two=hitsR.p; await cloneVolley(owner,chaseTarget);
+      const two=hitsR.p; adianta(()=>resolveVolley(owner,chaseTarget)); tocaTudo();   // regra das palmas (fatia 3b): resolveVolley
       check(hitsR.p===two+2,'apenas clones vivos participam');
       const hpLast=chaseTarget.hp; chaseTarget.hp=1;
-      const one=hitsR.p; await cloneVolley(owner,chaseTarget);
+      const one=hitsR.p; adianta(()=>resolveVolley(owner,chaseTarget)); tocaTudo();
       check(!chaseTarget.alive && hitsR.p===one+1,'fim da rajada quando o alvo cai');
       chaseTarget.alive=true; chaseTarget.hp=hpLast;
       const blockers=[];
@@ -87,27 +83,29 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       check(result()==='win','vitória mesmo com clones inimigos vivos');
     }""")
     # O contador pode subir mesmo quando o sprite do chute passa longe do alvo.
+    # Fatia 3b: a regra resolve adiantada; o contato é conferido quando a TELA mostra o primeiro acerto no alvo (TELA.dano).
     page.reload()
     page.evaluate("""async () => {
       loadSfx=()=>{}; run=()=>{};
       placed=[{id:'utsushi',row:1,depth:1}]; FOES[0].team=[['mizuha',1,1]];
       await preloadFx(['utsushi','mizuha']); startBattle2(); speed=2;
-      const owner=U.p[0], target=U.e[0], original=landHit;
-      await knock(target,'V'); curSide=owner.side;
-      let checked=false;
-      landHit=(u,t,...args)=>{
-        if(u===owner && t===target){
+      const owner=U.p[0], target=U.e[0], original=TELA.dano;
+      poeEstado(target,'V'); await knock(target,'V'); curSide=owner.side;
+      let checked=false, first=true;
+      TELA.dano=e=>{
+        const u=owner, t=e.t;
+        if(first && t===target){ first=false;
           const foot=u.spr.getBoundingClientRect(), body=t.spr.getBoundingClientRect();
           const [x,y]=u.d.chase.kick.foot;
           const px=Math.round((1-(foot.left+foot.width*x/192-body.left)/body.width)*192);
           const py=Math.round((foot.top+foot.height*y/160-body.top)/body.height*160);
           const canvas=document.createElement('canvas'); canvas.width=192; canvas.height=160;
-          const ctx=canvas.getContext('2d'), src=KEEP['spr/mizuha_atlas.png'];
-          ctx.drawImage(src,t.frame*192,an_of(t)[t.an][0]*160,192,160,0,0,192,160);
+          const ctx=canvas.getContext('2d'), src=sprSource(sid(t)), [cx,ry]=t.frameCell;
+          ctx.drawImage(src.img,cx*192*src.sc,ry*160*src.sc,192*src.sc,160*src.sc,0,0,192,160);
           if(u.frame!==2||ctx.getImageData(px,py,1,1).data[3]<140)throw Error('chute fora do corpo da Mizuha');
           checked=true;
         }
-        return original(u,t,...args);
+        return original(e);
       };
       await chain('p',target,1,owner);
       if(!checked)throw Error('faltou contato da Rajada Fantasma');
@@ -118,8 +116,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
       loadSfx=()=>{}; sleep=async()=>{}; intro=async()=>{};
       placed=[{id:'utsushi',row:0,depth:2}]; FOES[0].team=[['iwao',0,0]];
       autoP=true;
-      window.initiativeCheck={rolls:[],first:[],cloneRounds:[]};
-      rollInitiative=()=>{ initiativeCheck.rolls.push(round); return 1; };   // dado só na rodada 1 (ímpar: adversário); depois alterna
+      window.initiativeCheck={first:[],cloneRounds:[]};
       doSkill=async u=>{
         initiativeCheck.first[round-1]??=u.side;
         if(u.owner)initiativeCheck.cloneRounds.push(round);
@@ -129,8 +126,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     }""")
     page.wait_for_selector("#resWin:not(.hide)")
     initiative = page.evaluate("initiativeCheck")
-    assert initiative["rolls"] == [1]
-    assert initiative["first"] == ["e", "p"] * 10
+    assert initiative["first"] == ["p"] * 20
     assert min(initiative["cloneRounds"]) == 2
     assert page.locator("#ovT").inner_text() == "Derrota"
     assert "decidido por tempo" in page.locator("#ovP").inner_text()

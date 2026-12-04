@@ -1,13 +1,15 @@
 // fx.js — partículas e efeitos de elemento (canvas)
 "use strict";
-let fxDirty=false; const FX=[], BOLT=[], SLN=[], WAVES=[]; const fxc=$('fxc').getContext('2d'), K=2.5;
+let fxDirty=false; const FX=[], BOLT=[], SLN=[], WAVES=[]; const fxcEl=$('fxc'), fxc=fxcEl.getContext('2d'), K=2.5;
+if(fxcEl?.style)fxcEl.style.display='none';
 const R=(a,b)=>a+Math.random()*(b-a), pk=a=>a[Math.random()*a.length|0];
 // teto de partículas: no modo leve nasce menos e o limite é menor
-function em(n,f){ const cap=lite?90:260; if(lite)n=Math.ceil(n*.4); for(let i=0;i<n&&FX.length<cap;i++)FX.push(f(i));}
+function em(n,f){ const cap=lite?60:260; if(lite)n=Math.ceil(n*.35); for(let i=0;i<n&&FX.length<cap;i++)FX.push(f(i));}
 // valores em "unidades de efeito": o K converte para o tamanho do palco
 function prt(x,y,dx,dy,vx,vy,g,life,w,h,col,round){return{x:x+dx*K,y:y+dy*K,vx:vx*K,vy:vy*K,g:g*K,life,max:life,w:w*K,h:(h||w)*K,col,round};}
 function fxStep(k,elapsed){
-  const c=fxc; if(!FX.length&&!BOLT.length&&!SLN.length&&!WAVES.length&&!kazanFxActive()){ if(fxDirty){c.clearRect(0,0,384,216);fxDirty=false;} return; } fxDirty=true; c.clearRect(0,0,384,216);
+  const c=fxc; if(!FX.length&&!BOLT.length&&!SLN.length&&!WAVES.length&&!kazanFxActive()){ if(fxDirty){c.clearRect(0,0,384,216);if(fxcEl?.style)fxcEl.style.display='none';fxDirty=false;} return; }
+  if(!fxDirty){ if(fxcEl?.style)fxcEl.style.display=''; fxDirty=true; } c.clearRect(0,0,384,216);
   kazanDraw(c,elapsed);
   for(let i=WAVES.length-1;i>=0;i--){ const w=WAVES[i]; w.t+=k; if(!w.hit&&w.t>=w.crashT){w.hit=true; w.onCrash&&w.onCrash();} if(w.t>=w.end){WAVES.splice(i,1);continue;} drawWave(c,w); }
   for(let i=FX.length-1;i>=0;i--){const p=FX[i]; p.vy+=p.g*k; p.x+=p.vx*k; p.y+=p.vy*k; p.life-=k; if(p.life<=0){FX.splice(i,1);continue;}
@@ -60,7 +62,7 @@ function elFx(u,ts){
 // (onCrash/w.hit = hora do dano) · a água escoa e some. F/L/back em colunas "pra frente" (espelha quando vem da direita).
 const WCOL={foam:'#ffffff',lil:'#d9d2ff',lt:'#9fd4ff',md:'#3d8fe5',dk:'#2a5fb0',dp:'#1d3f86'};
 function waveFx(o){ const d=o.dir, loc=o.x!=null, fwd=x=>d>0?x:383-x;
-  const w=loc?{t:0,dir:d,crashT:40,end:78,G:Math.min(212,o.y/3+3),F0:fwd(o.x/3)-46,L:62,Hm:58,back:74,pw:2.6,seed:Math.random()*9}
+  const w=loc?{t:0,dir:d,crashT:40,end:78,G:Math.min(212,o.y/3+3),F0:fwd(o.x/3)-46,L:o.small?50:62,Hm:o.small?24:58,back:o.small?60:74,pw:2.6,seed:Math.random()*9}
              :{t:0,dir:d,crashT:62,end:118,G:196,F0:40,L:348,Hm:160,back:300,seed:Math.random()*9};
   w.onCrash=o.onCrash; WAVES.push(w);
   // jatos brotando do chão antes da parede (no alvo, ou espalhados no lado inimigo)
@@ -136,6 +138,58 @@ function stoneWall(a){ const p=cur(a), d=a.side==='p'?1:-1, n=lite?5:12;
   em(n,()=>prt(p.x+d*R(26,46),p.y+4,0,0,R(-.3,.3),R(-4.2,-2.4),.16,R(30,40),R(5,9),R(5,9),pk(PAL.Terra))); dust(a,8); }
 // o Gigante de Pedra se desfaz: pedras caem da altura dele e poeira no chão (acompanha o fade do fantasma em ghostFade)
 function stoneCrumble(a){ const p=cur(a), n=lite?6:16; em(n,()=>prt(p.x+R(-55,55),p.y-R(40,150),0,0,R(-.6,.6),R(-1,.8),.2,R(26,38),R(5,10),R(5,10),pk(PAL.Terra))); dust(a,lite?5:10); }
+// Sprites apoiados no chão compartilham a pilha das unidades e o relógio da batalha.
+function spriteNoChao(classe,atlas,{x,y,z,sc=1,flip=false},quadros,onFrame){
+  const {src,cw,ch,ax,ay,cols,rows}=atlas;
+  const w=cw*sc, h=ch*sc, ox=ax*sc, oy=ay*sc, tk=token;
+  const el=document.createElement('div');
+  el.className=classe;
+  el.style.cssText=`position:absolute;left:${x-ox}px;top:${y-oy}px;width:${w}px;height:${h}px;z-index:${z};background:url(${src}) 0 0/${w*cols}px ${h*rows}px no-repeat;pointer-events:none;image-rendering:pixelated;transform-origin:${ox}px ${oy}px${flip?';transform:scaleX(-1)':''}`;
+  $('units').appendChild(el);
+  const remove=()=>el.remove();
+  let i=0;
+  const step=()=>{
+    if(i>=quadros.length||tk!==token||!battleOn){ remove(); return; }
+    const [frame,ms]=quadros[i++];
+    el.style.backgroundPosition=`${-(frame%cols)*w}px ${-Math.floor(frame/cols)*h}px`;
+    onFrame?.(frame);
+    battleAfter(step,ms/speed,remove);
+  };
+  step();
+  return el;
+}
+// O Gigante fica na profundidade do centro da formação, em uma camada entre as unidades.
+const GIG={src:'spr/iwao_gigante.webp',cw:245,ch:239,ax:122,ay:235,cols:4,rows:4,T:[[0,4,11],[5,9,8],[10,15,10]]};
+function gigante(list){
+  const al=list.filter(a=>a?.el&&a.v?.alive!==false);
+  if(!al.length)return;
+  const d=al[0].side==='p'?1:-1, ps=al.map(cur);
+  const x=ps.reduce((n,p)=>n+p.x,0)/ps.length-d*14, y=ps.reduce((n,p)=>n+p.y,0)/ps.length;
+  const centro=al.reduce((n,a)=>n+a.z,0)/al.length;
+  const z=Math.floor(centro/PASSO_CAMADA_CASA)*PASSO_CAMADA_CASA+1;
+  const seq=[];
+  for(const [f0,f1,fps] of GIG.T)for(let f=f0;f<=f1;f++)seq.push([f,1000/fps]);
+  spriteNoChao('gg',GIG,{x,y,z,flip:d<0},seq,f=>{ if(f===10)al.forEach(stoneCrumble); });
+  dust(al[0],lite?4:9); shake(.45);
+}
+// Cada laje tem sua própria camada, logo atrás do ninja que ela protege.
+function iwaoLaje(a){
+  const f=sockOf(a,'feet'), d=a.side==='p'?1:-1;
+  const atlas={src:KIT_FILES.la,cw:256,ch:256,ax:135,ay:229,cols:6,rows:4};
+  const tempo=2100, frameMs=1000/9;
+  const quadros=Array.from({length:6},(_,i)=>[i,i===5?tempo-i*frameMs:frameMs]);
+  const el=spriteNoChao('iwao-laje',atlas,{x:f.x+d*40,y:f.y+4,z:a.z-1,sc:.62},quadros);
+  const fade=el.animate([{opacity:1,offset:0},{opacity:1,offset:.75},{opacity:0,offset:1}],{duration:tempo/speed,fill:'forwards'});
+  if(timeHeld){ fade.pause(); freezeAnimations.add(fade); }
+}
+// CARGA do Forte (folha 'la', linha 1, loop): pedrinhas sobem pela luva enquanto ele arma o soco. Âncora = centro do caminho diagonal (121,135) no socket 'hand'
+function iwaoCarga(u){ const ms=animMs(u,'atk3'); kitAdd({sheet:'la',row:1,fps:11,loop:true,sc:1,follow:u,sock:'hand',ax:121,ay:135,flip:u.side==='e',delay:ms*.12/1000,dur:ms*.34/1000}); }
+// efeitos de terra do Iwao (folha gfx 'te' = IWAO_EFEITOS_TERRA: 0 explosão de pedras, 1 poeira+rachadura, 2 rachaduras radiais, 3 anel de choque; as linhas 1-3 já vêm deitadas no plano)
+function iwaoGfx(u,kind,k,t){ if(typeof kitAdd!=='function'||typeof GFXA==='undefined'||!GFXA.terra)return; const f=sockOf(t,'feet'), G=GFXA.terra;
+  const add=(row,sc,o)=>kitAdd({sheet:'te',row,fps:12,sc,x:f.x,y:f.y+2,ay:G[row],...(o||{})});
+  if(kind==='basico'){ if(!k)add(0,.5,{y:f.y-34}); else add(1,.55); }          // soco direto: pedras estouram; gancho (derruba): poeira e rachadura
+  else if(kind==='forte'){ add(1,.85); add(3,.9,{delay:.04}); }                  // Punho de Pedra: impacto + anel de choque no chão do alvo
+  else if(kind==='esmagar'){ add(2,.85); add(1,.6,{delay:.05}); } }              // Esmagar: rachaduras radiais + poeira
 function auraBurst(u){
   const p=cur(u), pal=PAL[u.d.el]||PAL.Raio;
   dust(u,12);
@@ -173,7 +227,7 @@ function slamFx(t,col){
 // gerado de tools/sprites/out/<ninja>_fx.json: nome:[linha, quadros]
 const FXA={
  kaen:{c:12,a:{crescent:[0,6],slash:[1,6],dragon:[2,6],meteor:[3,6],impact:[4,6],aura:[5,6]}},
- mizuha:{c:8,a:{jet:[0,6],splash:[1,6],rain:[2,6],wave:[3,6],impact:[4,6],aura:[5,6]}},   // o Tsunami é desenhado em código (tsunamiFx)
+ mizuha:{c:11,a:{jet:[0,11,22],splash:[1,11,22],rain:[2,6,9],wave:[3,11,18],impact:[4,11,22],aura:[5,11,22]}},   // remaster: 11 quadros interpolados por efeito, 3º número = fps (mesma duração de antes). O Tsunami é desenhado em código (tsunamiFx)
  raiden:{c:8,a:{bolt:[0,6],chain:[1,6],burst:[2,6],ground:[3,6],orb:[4,6],spark:[5,5]}},
  iwao:{c:8,a:{dust:[0,7],crack:[1,7],rocks:[2,6],fist:[3,7],dome:[4,7],impact:[5,6]}},
  hiyori:{c:8,a:{blade:[0,6],crescents:[1,6],prison:[2,6],pillar:[3,6],impact:[4,6],aura:[5,6]}},
@@ -184,15 +238,16 @@ const FXA={
  utsushi:{c:8,a:{proj:[0,6],hit:[1,6],jutsu:[2,6],chase:[3,6],impact:[4,6],aura:[5,6]}},
  keshin:{c:8,a:{proj:[0,6],hit:[1,6],jutsu:[2,6],chase:[3,6],impact:[4,6],aura:[5,6]}},
  mestre:{c:8,a:{proj:[0,6],hit:[1,6],jutsu:[2,6],chase:[3,6],impact:[4,6],aura:[5,6]}},
+ vulto:{c:8,a:{proj:[0,6],hit:[1,6],jutsu:[2,6],chase:[3,6],impact:[4,6],aura:[5,6]}},
  kazan:{c:8,a:{proj:[0,6],pour:[1,6],wave:[2,6],bigfire:[3,6],impact:[4,6],aura:[5,6]}},
  yugami:{c:8,a:{shard:[0,6],fenda:[1,6],lacre:[2,6],rasgo:[3,6],estouro:[4,6],halo:[5,6]}}
 };
 // qual efeito cada ninja usa em cada momento: hit = básico, jutsu, chase = perseguição, dodge = esquiva,
 // imp = faísca de impacto em todo acerto, aura = em volta do conjurador na hora do selo, proj = projétil que viaja
 const FXUSE={kaen:{hit:'slash',jutsu:'dragon',chase:'meteor',imp:'impact',aura:'aura',proj:'crescent'},
-  mizuha:{hit:'splash',jutsu:'rain',chase:'wave',imp:'impact',aura:'aura',proj:'jet'},
+  mizuha:{hit:'splash',jutsu:'rain',chase:'wave',imp:'impact',proj:'jet'},   // sem 'aura' no selo: o anel de água foi tirado (dono, 30/11)
   raiden:{hit:'spark',jutsu:'burst',chase:'chain',imp:'orb',aura:'ground',proj:'bolt'},
-  iwao:{hit:'rocks',jutsu:'dome',chase:'crack',imp:'impact',aura:'dust',proj:'fist'},
+  iwao:{jutsu:'dome',imp:'impact',aura:'dust',proj:'fist'},   // remaster: hit/chase saíram (efeitos do sheet novo: iwaoGfx); o dome sai quando a laje chegar
   hiyori:{hit:'blade',jutsu:'prison',chase:'pillar',imp:'impact',aura:'aura',proj:'crescents'},
   fuuka:{hit:'gust',jutsu:'tornado',chase:'whirlwind',imp:'impact',aura:'aura',proj:'crescent'},
   mayoi:{hit:'impact',jutsu:'cloud',chase:'swarm',dodge:'cloud',imp:'flash',aura:'aura',proj:'swarm'},
@@ -201,6 +256,7 @@ const FXUSE={kaen:{hit:'slash',jutsu:'dragon',chase:'meteor',imp:'impact',aura:'
   utsushi:{hit:'hit',jutsu:'jutsu',chase:'chase',imp:'impact',aura:'aura',proj:'proj'},
   keshin:{hit:'hit',jutsu:'jutsu',chase:'chase',imp:'impact',aura:'aura'},
   mestre:{hit:'hit',jutsu:'jutsu',chase:'chase',imp:'impact',aura:'aura'},
+  vulto:{hit:'hit',jutsu:'jutsu',chase:'chase',imp:'impact',aura:'aura'},
   kazan:{jutsu:'wave',imp:'impact',aura:'aura',proj:'proj',psc:.55},
   yugami:{hit:'fenda',jutsu:'lacre',chase:'rasgo',imp:'estouro',aura:'halo',proj:'shard'}};
 // como cada efeito se mexe (nada fica parado feito PNG colado):
@@ -214,22 +270,59 @@ const FXMOVE={pour:'fall',bigfire:'spin',proj:'slide',hit:'slide',jutsu:'rise',c
 // pré-carga: cada atlas decodificado ocupa ~11-16MB; sem isso o 1º jutsu trava enquanto o navegador decodifica. Guarda as Images pra não serem descartadas.
 // Devolve uma Promise; onp(feito,total) alimenta a barra da tela de carregamento.
 const KEEP={};
-const INITIATIVE_ATLAS='spr/iniciativa.png', KAEN_STRIKE_ATLAS='spr/kaen_golpes.png';
-function preloadFx(ids,onp){ const fs=[INITIATIVE_ATLAS]; for(const id of new Set(ids)){ fs.push(`spr/${id}_atlas.png`,`spr/${id}_fx.png`); if(N[id]?.jutsu.clones)fs.push('spr/utsushic_atlas.png'); if(id==='kazan')fs.push(...Object.keys(KAZAN_ART).map(kazanArtPath));
+const KAEN_STRIKE_ATLAS='spr/kaen_golpes.png';
+function preloadFx(ids,onp){
+  const fs=[], keepIds=new Set();
+  for(const id of new Set(ids)){
+    keepIds.add(id);
+    fs.push(`spr/${id}_atlas.png`,`spr/${id}_fx.png`);
+    if(N[id]?.jutsu?.clones){ keepIds.add('utsushic'); fs.push('spr/utsushic_atlas.png'); }
+    if(id==='kazan')fs.push(...Object.keys(KAZAN_ART).map(kazanArtPath));
     if(id==='kaen')fs.push(KAEN_STRIKE_ATLAS);
-    const plan=PLAN_SCENES[N[id]?.jutsu.fieldFx?.visual];
-    if(plan)fs.push(plan.image); if(SH[id+'r'])fs.push(`spr/${id}r_atlas.png`); }
-  for(const k of Object.keys(KEEP))if(!fs.includes(k))delete KEEP[k];   // solta o que não é desta luta (cada atlas decodificado pesa ~16MB; sem isso o cache só crescia ao trocar de time)
+    const plan=PLAN_SCENES[N[id]?.jutsu?.fieldFx?.visual];
+    if(plan)fs.push(plan.image);
+    if(SH[id+'r']){ keepIds.add(id+'r'); fs.push(`spr/${id}r_atlas.png`); }
+  }
+  const fsSet=new Set(fs);
+  for(const k of Object.keys(KEEP))if(!fsSet.has(k)){ try{ KEEP[k].src=''; }catch(e){} delete KEEP[k]; }
+  if(typeof clearSpriteCaches==='function')clearSpriteCaches(keepIds);
+  const wantHalf=!!(typeof lite!=='undefined'&&lite&&typeof createImageBitmap==='function');
   let n=0; if(onp)onp(0,fs.length);
-  return Promise.all(fs.map(f=>{ if(!KEEP[f]){ const im=KEEP[f]=new Image(); im.src=f; KEEP[f]=im; }
+  return Promise.all(fs.map(f=>{
+    const m=/^spr\/([a-z0-9_]+)_atlas\.png$/.exec(f), aid=m&&m[1];
+    // se já temos o ImageBitmap pronto na escala desejada, pula recarregar
+    if(aid&&SPR_BM[aid]){
+      if(SPR_BM[aid].sc===(wantHalf?.5:1)){
+        if(typeof SPR_FB!=='undefined'&&SPR_FB[aid]){ try{ SPR_FB[aid].src=''; }catch(e){} delete SPR_FB[aid]; }
+        n++; if(onp)onp(n,fs.length); return Promise.resolve();
+      }
+      if(!wantHalf){ try{ SPR_BM[aid].img?.close?.(); }catch(e){} delete SPR_BM[aid]; }
+    }
+    if(!KEEP[f]){ const im=KEEP[f]=new Image(); im.src=f; }
     const im=KEEP[f], done=()=>{ n++; if(onp)onp(n,fs.length); };
-    return (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(done); })); }
+    return (im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(async()=>{
+      if(aid&&typeof SPR_FB!=='undefined'&&SPR_FB[aid]){ try{ SPR_FB[aid].src=''; }catch(e){} delete SPR_FB[aid]; }
+      if(aid&&wantHalf&&im.complete&&im.naturalWidth){
+        try{
+          const bm=await createImageBitmap(im,{resizeWidth:im.naturalWidth>>1,resizeHeight:im.naturalHeight>>1,resizeQuality:'pixelated'});
+          if(SPR_BM[aid]?.img?.close)SPR_BM[aid].img.close();
+          SPR_BM[aid]={img:bm,sc:.5};
+          // solta o bitmap full-res do KEEP no modo leve: corta ~75% da RAM dos atlas no celular
+          im.src=''; delete KEEP[f];
+        }catch(e){}
+      }
+    }).then(done);
+  }));
+}
 let fxLive=0;   // quantos efeitos desenhados existem agora; passou do teto, os de baixa prioridade (o.lo) nem nascem
 function clearBattleFx(){
   FX.length=BOLT.length=SLN.length=WAVES.length=0;
   fxLive=0;
   $('fx').replaceChildren();
   if(fxDirty){ fxc.clearRect(0,0,384,216); fxDirty=false; }
+  if(fxcEl?.style)fxcEl.style.display='none';
+  if(typeof kdStopBg==='function')kdStopBg();
+  if(typeof kitReset==='function')kitReset();
 }
 function contactFx(u,fx){
   const p=pos(u), shift=new DOMMatrixReadOnly(getComputedStyle(u.mv).transform), dir=u.side==='p'?1:-1;
@@ -246,7 +339,7 @@ function contactFx(u,fx){
   draw(0);
 }
 function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLive>=(lite?3:7)&&o.lo)return 0; if(fxLive>=(lite?5:12))return 0;
-  const [r,n]=A.a[name], sc=o.sc||1, w=288*sc*(o.sx||1), h=192*sc, fps=o.fps||12, dur=n*1000/fps, tk=token, d=o.dir||1;
+  const [r,n,fps0]=A.a[name], sc=o.sc||1, w=288*sc*(o.sx||1), h=192*sc, fps=o.fps||fps0||12, dur=n*1000/fps, tk=token, d=o.dir||1;
   const box=document.createElement('div'), rs=document.createElement('div'), img=document.createElement('div');
   let x=o.x, y=o.y, tx=o.x, ty=o.y, rot=0, rot2=0, s0=.55;
   const mv=o.to?'travel':(o.mv||FXMOVE[name]||'pop');
@@ -261,8 +354,9 @@ function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLiv
   else if(mv==='spin'){rot=R(-25,25); rot2=rot+d*R(30,60);}
   else {rot=R(-6,6); rot2=rot;}
   // só transform/opacity (compositor): box viaja (translate), rs gira/escala/some, img é o atlas. Nada de left/top animado (layout a cada quadro)
-  box.className='fxs'; rs.className='fxr'; img.className='fxi';
-  box.style.cssText=`left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px`;
+  const ca=o.crop?o.crop[0]:0, hv=o.crop?h*(o.crop[1]-ca):h;   // crop=[a,b]: só a faixa da célula entre a e b (frações da altura); y = centro DA FAIXA
+  box.className='fxs'; rs.className='fxr'; img.className='fxi'+(o.crop?' nm':'');
+  box.style.cssText=`left:${x-w/2}px;top:${y-hv/2}px;width:${w}px;height:${hv}px`;
   rs.style.cssText=`transform:rotate(${rot}deg) scale(${s0});opacity:0`;
   img.style.cssText=`background-image:url(spr/${id}_fx.png);background-size:${A.c*w}px ${(A.r||6)*h}px`+(o.flip?';transform:scaleX(-1)':'');
   rs.appendChild(img); box.appendChild(rs); $('fx').appendChild(box); fxLive++; void box.offsetWidth;
@@ -275,17 +369,31 @@ function fxSpr(id,name,o){ const A=FXA[id]; if(!A||!A.a[name])return 0; if(fxLiv
   rs.style.transform=`rotate(${rot2}deg) scale(${mv==='travel'?1:1.08})`;
   let f=0;
   const step=()=>{ if(f>=n||tk!==token){box.remove();fxLive--;return;}
-    if(!paused){ img.style.backgroundPosition=`${-f*w}px ${-r*h}px`; f++;
+    if(!paused){ img.style.backgroundPosition=`${-f*w}px ${-r*h-ca*h}px`; f++;
       if(f===n-1){rs.style.transition=`opacity ${1000/fps/speed*1.4}ms linear,transform ${1000/fps/speed*1.4}ms`; rs.style.opacity=0; rs.style.transform+=' scale(1.06)';} }
     battleAfter(step,1000/fps/speed); };
   step(); return dur; }
+// CHUVA NO PLANO (Mizuha): elipse de ondinhas nos PÉS do aliado a, nuvem ACIMA da barra de vida (~158 px acima dos pés), e as gotas entre os dois
+// desenhadas em código (o sprite só tem a nuvem e o chão; a chuva é só esticar). Perspectiva oblíqua: ver docs/padrao-remaster.md
+function rainPlane(u,a,sc=.9){ const A=FXA[u.id], rn=A&&A.a.rain; if(!rn)return false;
+  const p=cur(a), H=192*sc, fps=rn[2]||9, fm=1000/fps/speed, top=p.y-131*sc, gb=.55, cb=.40;   // top = topo da célula inteira com a elipse (68% da altura) nos pés
+  const cloudBase=Math.max(.38*H+8,p.y-158), cTop=cloudBase-.38*H;   // base da nuvem acima da barra de vida (que fica ~145 px acima dos pés)
+  fxSpr(u.id,'rain',{x:p.x,y:top+(gb+1)/2*H,sc,crop:[gb,1],mv:'pop'});            // chão: ondinhas e respingos
+  fxSpr(u.id,'rain',{x:p.x,y:cTop+cb/2*H,sc,crop:[0,cb],mv:'pop'});               // nuvem
+  const y0=cloudBase+4, y1=top+gb*H+6, span=y1-y0, wid=.34*288*sc*2, per=[0,4,10,14,8,3];  // gotas por quadro do sprite: a chuva engrossa e some junto
+  per.forEach((n,i)=>battleAfter(()=>{ if(!battleOn)return; const k=Math.round(n*(lite?.4:1)); for(let j=0;j<k;j++){
+    const d=document.createElement('div'), x=p.x+R(-wid/2,wid/2), len=R(10,22);
+    d.style.cssText=`position:absolute;left:${x}px;top:${y0}px;width:2px;height:${len}px;background:linear-gradient(#fff,#a9d6ff);opacity:0;pointer-events:none;will-change:transform,opacity`;
+    $('fx').appendChild(d); const an=d.animate([{transform:'translateY(0)',opacity:0},{opacity:.9,offset:.18},{transform:`translateY(${span-len}px)`,opacity:.85,offset:.9},{transform:`translateY(${span-len}px)`,opacity:0}],{duration:R(260,340)/speed,delay:R(0,fm*.7),fill:'forwards'});
+    an.onfinish=()=>d.remove(); } },i*fm));
+  return true; }
 // efeito do ninja u (tipo kind) em cima do alvo t; sobra (dy) sobe ou desce o ponto
-function fxAt(u,kind,t,sc,dy,ex){ const nm=(FXUSE[u.id]||{})[kind]; if(!nm)return 0; const p=cur(t);
+function fxAt(u,kind,t,sc,dy,ex){ if(kind==='imp'&&N[u.id]?.warp)warpHit(u,t); const nm=(FXUSE[u.id]||{})[kind]; if(!nm)return 0; const p=cur(t);
   return fxSpr(u.id,nm,{x:p.x+R(-6,6),y:p.y-62+(dy||0)+R(-5,5),flip:u.side==='e',dir:u.side==='p'?1:-1,sc,lo:kind==='imp'||kind==='dodge',...(ex||{})}); }
 // projétil desenhado: sai do atacante e viaja até o alvo. Devolve false se o ninja não tem projétil.
 // t pode ser um ninja ou um ponto {x,y} (pés); from = ponto de saída opcional (frasco multiplicado). psc = escala do projétil por ninja
 function fxShot(u,t,ms,from){ const U_=FXUSE[u.id]||{}, nm=U_.proj; if(!nm)return false; const a=cur(u), b=t.el?cur(t):t, d=u.side==='p'?1:-1;
-  return !!fxSpr(u.id,nm,{x:from?from.x:a.x+d*60,y:from?from.y:a.y-70,to:{x:b.x-d*20,y:b.y-66},flip:d<0,dir:d,sc:U_.psc||.75,fps:6/(ms/1000),linear:u.id==='kazan'}); }
+  return !!fxSpr(u.id,nm,{x:from?from.x:a.x+d*60,y:from?from.y:a.y-70,to:{x:b.x-d*20,y:b.y-66},flip:d<0,dir:d,sc:U_.psc||.75,fps:FXA[u.id].a[nm][1]/(ms/1000),linear:u.id==='kazan'}); }
 
 // ícone de jutsu (estilo barra do NO): recorta o centro do efeito do jutsu e anima os quadros em loop (CSS steps)
 function fxIcon(el,id,sz){ const A=FXA[id], nm=(FXUSE[id]||{}).jutsu; if(!A||!nm||!A.a[nm])return false;

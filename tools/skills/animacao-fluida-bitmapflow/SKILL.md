@@ -10,7 +10,7 @@ Resumo: a IA gera POUCAS poses com passo pequeno (ela erra menos), o `align_shee
 ## 1. Triagem (regra do repo: AskUserQuestion, recomendada primeiro)
 O que o ninja faz (ações em sequência), quantas poses (ver §6), onde a arma/acessório fica. **Conceito dele vale mais que o template.** Arma longa: embainhada, mão no cabo, inteira em todo quadro.
 
-## 2. Prompt (um por linha, colado no chat; anexo: `docs/refs/elenco_ref.png`)
+## 2. Prompt (um por linha, colado no chat; anexo: `formacao-shinobi-ctx/arte/refs/elenco_ref.png`)
 ```
 GRID=4x5 python3 tools/sprites/gen_prompts_lotes.py <ninja> A1 1      # 20 poses; GRID=2x5 = 10 poses
 ```
@@ -33,7 +33,10 @@ python3 tools/sprites/align_sheet.py <sheet.png> <colunas> <linhas> --cell 320  
 ```
 **Âncora certa por tipo de animação (erro meu em 27/11):** idle, pés plantados → `--anchor feet` (padrão). **Walk/corrida no lugar → `--anchor torso`**: o corpo fica parado e os pés é que andam; alinhar pelos pés num walk cancela a passada e faz o torso balançar. Acha cada pose, alinha a âncora e a sola, remonta em células inteiras (medidas divisíveis; célula fracionária também faz deslizar). Imprime os números da importação. Conferir: spread dos pés ≤1 px, nenhum pixel na borda da célula (`--cell` maior se avisar). Idle do Kaen em 10 poses: `--cell 400`; em 20 poses (1402×1122): `--cell 320`.
 
-## 5. Bitmapflow (configuração que ficou boa)
+## 5. Interpolação — PREFERIR `tools/skills/interpolar-quadros-pixelart` (script `tools/sprites/interp_flow.py`, 30/11/2026)
+Substitui o Bitmapflow no terminal (o dono teve crash nele), com contorno estável e porteiro de qualidade; ver a skill. O texto abaixo é o Bitmapflow original, mantido de referência.
+
+## 5b. Bitmapflow (configuração que ficou boa)
 Importação: Frame count = colunas×linhas, Frames per row = colunas, Width/Height = a célula, offsets e margens 0.
 Painel: Inbetweens 1, Loop seamlessly ligado, Motion multiplier 0,5x (testar 1x), **DenseRLOF**, Grid step X/Y 6, Forward backward threshold 1, Post processing ligado, Variational refinement desligado, **Pixel art mode ligado**.
 **fps:** o campo da prévia é a ENTRADA; a saída é o dobro com 1 inbetween. Duração = (poses×2) ÷ (entrada×2). Ex.: 20 poses, entrada 5 → saída 10 → 40 quadros, ~4 s.
@@ -51,7 +54,7 @@ Se distorcer: passos menores no prompt (mais poses), grid step maior, "Show moti
 - Ciclo que já fecha: **pingpong desligado** (senão vai e volta e dobra a volta). `seq` repete quadros (segurar poses extremas).
 - Só recortar/integrar quando o dono avisar que terminou; depois `audit_atlas.py`, `qa_anim.py`, `test_battle.py`, patch notes e versão.
 
-## 8. O que NÃO funcionou (não repetir; detalhes em `docs/licoes-validadas.md` do repo de contexto)
+## 8. O que NÃO funcionou (não repetir; detalhes em `formacao-shinobi-ctx/memoria/licoes-validadas.md` do repo de contexto)
 Smear por prompt (só dá pose esticada); smear por cópia deslocada/rastro/escala/skew; distorção aleatória em vídeo; fluxo óptico Farneback caseiro. Movimento grande (dash, salto) com Bitmapflow: sem teste, esperar ghosting.
 
 ## 9. Pendente (ideias, não feito)

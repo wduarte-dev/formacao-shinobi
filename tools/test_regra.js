@@ -20,8 +20,10 @@ function mundo(){
     vanishClone(c){ c.alive=false; c.hp=0; ctx.vanished.push(c); },
     clearStatus(u){ u.seal=u.blind=u.sleep=0; },
     refundJutsu(u){ ctx.refunded.push(u); }};
+  const refundStub=ctx.refundJutsu;
   vm.createContext(ctx);
-  vm.runInContext(src+'\n;Object.assign(globalThis,{BUS,hurt,landHit,damageRoll,elemMul,ELADV,ELDIS,canChase,chaseStart,chaseTsunami,chaseOutcome,chakraGain,CHAKRA_START,CHAKRA_MAX,vista,mostra,mostraChakra});',ctx);
+  vm.runInContext(src+'\n;Object.assign(globalThis,{BUS,hurt,landHit,damageRoll,elemMul,ELADV,ELDIS,canChase,chaseStart,chaseTsunami,chaseOutcome,poeEstado,soltaEstado,recolheClones,chakraGain,CHAKRA_START,CHAKRA_MAX,vista,mostra,mostraChakra,mostraHits});',ctx);
+  ctx.refundJutsu=refundStub;
   ctx.evs=[]; for(const k of ['dano','substitui'])ctx.BUS.on(k,e=>ctx.evs.push([k,e]));
   return ctx;
 }
@@ -109,26 +111,42 @@ const ninja=(o={})=>({side:'e',alive:true,hp:1000,max:1000,shield:0,def:0,atk:10
   w.rolls=[.1]; const K={c:k,t:p1}; assert.equal(w.chaseTsunami(K),false); assert.deepEqual([...w.rolls],[.1]);   // sem chance: não rola
   assert.equal(tsu,1); }
 
-// cópia da tela (fatia 3a): o dano leva a foto da HUD por VALOR; 'unidade' e 'chakra' anunciam fotos
+// cópia da tela (fatia 3a): o dano leva a foto da HUD por VALOR; 'unidade', 'chakra' e 'hits' anunciam fotos
 { const w=mundo(), t=ninja({shield:30,shM:30,cd:2,stunned:true,dot:{dmg:5,rounds:1},armedSkill:{name:'J'}});
   w.hurt(t,100,''); const v=w.evs[0][1].v;
   assert.deepEqual([v.hp,v.shield,v.shM,v.alive,v.stunned,v.dot,v.cd,v.armed.name,v.field],[930,0,30,true,true,true,2,'J',false]);
   t.hp=1; assert.equal(v.hp,930);                                        // foto não muda quando a regra segue em frente
   const seen=[]; w.BUS.on('unidade',e=>seen.push(e)); w.fieldA={owner:t}; w.mostra(t);
   assert.equal(seen[0].u,t); assert.equal(seen[0].v.hp,1); assert.equal(seen[0].v.field,true);
+  const t2=ninja(); w.hurt(t2,5,'dot'); w.hurt(t2,5,'cost'); w.hurt(t2,5,'',{friendly:true});
+  assert.equal(w.hitsR.p,1);                                             // DoT, custo e fogo amigo não somam no contador
   const ck=[]; w.BUS.on('chakra',e=>ck.push(e)); w.chakra={p:60,e:20}; w.mostraChakra(); w.chakra.p=0;
-  assert.deepEqual([ck[0].p,ck[0].e],[60,20]); }
+  assert.deepEqual([ck[0].p,ck[0].e],[60,20]);
+  const ht=[]; w.BUS.on('hits',e=>ht.push(e)); w.hitsR={p:4,e:2}; w.mostraHits(); w.hitsR.p=0;
+  assert.deepEqual([ht[0].p,ht[0].e],[4,2]); }
 
-// a HUD (upd) e a barra de jutsus (drawJ) desenham SÓ pela cópia (u.v / vChakra): nada de ler a unidade da regra
+// a HUD (upd), a barra de jutsus (drawJ) e o contador (renderHits) desenham SÓ pela cópia (u.v / vChakra / vHits): nada de ler a regra
 { const body=(file,name)=>{ const t=fs.readFileSync(path.join(ROOT,file),'utf8'), i=t.indexOf(`function ${name}(`);
     assert.ok(i>=0,`${name} sumiu de ${file}`); return t.slice(i,t.indexOf('\n}',i)); };
-  for(const [file,name] of [['js/battle.js','upd'],['js/combat.js','drawJ']]){ const b=body(file,name);
+  for(const [file,name] of [['js/battle.js','upd'],['js/combat.js','drawJ'],['js/cine.js','renderHits']]){ const b=body(file,name);
     for(const bad of ['u.hp','u.max','u.shield','u.shM','u.alive','u.stunned','u.armedSkill','u.cd','u.dot','u.seal','u.blind','u.sleep','u.power',
-                      'chakra[','canPrepareJutsu','selectedJutsu','availableJutsu','fieldA'])
+                      'chakra[','hitsR','canPrepareJutsu','selectedJutsu','availableJutsu','fieldA'])
       assert.ok(!b.replace(/u\.v\b/g,'').includes(bad),`${name} (${file}) lê ${bad} da regra; use a cópia da tela`); } }
 
 // curva de chakra: 20, 20, 40, 40, 60, 60, 80…; a luta começa em 0 (rodada 1 abre com 20); teto 100
 { const w=mundo(); assert.deepEqual([1,2,3,4,5,6,7].map(w.chakraGain),[20,20,40,40,60,60,80]);
   assert.equal(w.CHAKRA_START,0); assert.equal(w.CHAKRA_MAX,100); }
 
+
+// estado D/L/V/R (fatia 3b): a regra grava e anuncia; imune (Kazan) só anuncia; soltar não anuncia
+{ const w=mundo(), est=[]; w.BUS.on('estado',e=>est.push([e.t,e.s]));
+  const t=ninja(), k=ninja({d:{el:'Fogo',immuneState:true}});
+  assert.equal(w.poeEstado(t,'V'),true); assert.equal(t.state,'V');
+  assert.equal(w.poeEstado(k,'D'),false); assert.equal(k.state,null);
+  w.soltaEstado(t); assert.equal(t.state,null);
+  assert.deepEqual(est,[[t,'V'],[k,'imune']]); }
+
+// clone morto sai da lista só quando a regra recolhe (começo da rodada), nunca por timer da tela
+{ const w=mundo(), a=ninja({owner:{}}), b=ninja({owner:{},alive:false});
+  w.U.clones=[a,b]; w.recolheClones(); assert.deepEqual(w.U.clones,[a]); }
 console.log('ok');

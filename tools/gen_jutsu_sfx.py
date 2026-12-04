@@ -2,7 +2,7 @@
 """Gera pela API do ElevenLabs o som PRÓPRIO de cada jutsu (jutsux-<ninja>) e sons especiais de mecânica (capuz do Yugami).
 Pedido dele (22/11/2026): som por elemento + kiai em todo jutsu ficava sem sentido (Iwao gemendo ao erguer o Gigante de Pedra).
 Uso: python3 tools/gen_jutsu_sfx.py [nome...]  -> WAV em tools/audio/src/sfx/ ; depois: python3 tools/audio/convert_sfx.py
-Ninja novo: acrescentar ("jutsux-<id>", duração, descrição) em SONS e ligar em js/audio.js (lista JX). Prompts espelhados em docs/prompts-sfx.md, seção 15."""
+Ninja novo: acrescentar ("jutsux-<id>", duração, descrição) em SONS e ligar em js/audio.js (lista JX). Prompts espelhados em formacao-shinobi-ctx/audio/prompts-sfx.md, seção 15."""
 import os, sys, json, subprocess, time
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools/audio/src/sfx")
 BASE = ", crisp, punchy, no music, no voice, no speech, game sound effect, stylized anime action, exactly {d} seconds long, cuts off cleanly at the end"

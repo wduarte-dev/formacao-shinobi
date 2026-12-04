@@ -77,7 +77,7 @@ def seam_repair(cell):
 
 def anim_rows(root):
     atlases = registry((Path(root) / 'js/sprites.js').read_text(encoding='utf-8'))
-    return {ninja: {(anim.row + frame // atlas.columns, frame % atlas.columns): (name, frame)
+    return {ninja: {(anim.row + (anim.col + frame) // atlas.columns, (anim.col + frame) % atlas.columns): (name, frame)
                     for name, anim in atlas.animations.items() for frame in range(anim.frames)}
             for ninja, atlas in atlases.items()}
 

@@ -44,7 +44,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=root)
           if(phase==='tsunami'){
             setState(oldTarget,'D');
             action=aborted(chain('p',oldTarget,1,utsushi));
-            await until(()=>WAVES.length>0,phase);
+            await until(()=>WAVES.length>0||fxLive>0,phase);   // Tsunami da Mizuha é só sprite desde 30/11 (fxLive); a onda em código (WAVES) é o caminho de quem não tem sprite
           }else{
             const actor={jutsu:mizuha,clones:utsushi,forja:kazan}[phase];
             action=aborted(doSkill(actor,actor.d.jutsu,true));

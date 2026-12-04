@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Gera os efeitos de docs/prompts-sfx.md pela API do ElevenLabs (1 versão por prompt).
+"""Gera os efeitos de formacao-shinobi-ctx/audio/prompts-sfx.md pela API do ElevenLabs (1 versão por prompt).
 Uso: python3 tools/gen_sfx.py [limite]   -> salva em audio/sfx/<id>.wav (pula o que já existe).
 A chave vai no header xi-api-key (na nuvem o proxy injeta; local: exporte ELEVEN_KEY)."""
 import argparse, re, os, sys, json, time, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MD, OUT = os.path.join(ROOT, "docs/prompts-sfx.md"), os.path.join(ROOT, "audio/sfx")
+MD = os.path.join(ROOT, "..", "formacao-shinobi-ctx", "audio", "prompts-sfx.md")   # prompts moram no repo de contexto (privado) ao lado
+OUT = os.path.join(ROOT, "audio/sfx")
+if not os.path.exists(MD): sys.exit("prompts-sfx.md não encontrado: clone o repo de contexto em ../formacao-shinobi-ctx")
 ORDEM = [0, 1, 2, 3, 9, 7, 5, 4, 8, 10, 11, 12, 6, 13, 14]   # prioridade das seções
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("limite", nargs="?", type=int, default=100)

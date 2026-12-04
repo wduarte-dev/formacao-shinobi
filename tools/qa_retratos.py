@@ -19,8 +19,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 # Estima a cabeça no próprio PNG, independente da âncora FACE usada pelo jogo.
-def head_points(atlas, width, height, row):
-    alpha = atlas.crop((0, row * height, width, (row + 1) * height)).getchannel('A')
+def head_points(atlas, width, height, row, col0=0):
+    cols = max(1, atlas.width // width)
+    cx = (col0 % cols) * width
+    ry = (row + col0 // cols) * height
+    alpha = atlas.crop((cx, ry, cx + width, ry + height)).getchannel('A')
     # Ignora ruído e efeitos isolados nas extremidades.
     band = alpha.crop((width // 4, 0, 3 * width // 4, height)).point(lambda a: 255 if a > 120 else 0)
     for y in range(height - 24):
@@ -41,18 +44,19 @@ SCENE = """async ([id, side]) => {
     }
     const atlas = new Image(); atlas.src = 'spr/' + id + '_atlas.png'; await atlas.decode();
     const s = SH[id];
-    return [s.cw, s.ch, s.anim.cast[0], atlas.naturalWidth, atlas.naturalHeight];
+    return [s.cw, s.ch, s.anim.cast[0], s.anim.cast[1] || 0, atlas.naturalWidth, atlas.naturalHeight];
 }"""
 
 # Mede os pontos depois do espelhamento, da rotação e do recorte pelos ancestrais.
-MEASURE = """([points, row, ch, width, height, id]) => {
+MEASURE = """([points, row, col0, cw, ch, width, height, id]) => {
     const cp = $('cutP'), css = getComputedStyle(cp);
     if (!css.backgroundImage.endsWith('/spr/'+id+'_atlas.png")')) return false;
     const [w,h] = css.backgroundSize.split(' ').map(parseFloat);
     const dx = parseFloat(css.backgroundPositionX), dy = parseFloat(css.backgroundPositionY);
+    const cols = Math.max(1, Math.round(width / cw)), cx = col0 % cols, ry = row + Math.floor(col0 / cols);
     return points.every(([x,y]) => {
         const dot = document.createElement('i');
-        const left = dx+x*w/width, top = dy+(row*ch+y)*h/height;
+        const left = dx+(cx*cw+x)*w/width, top = dy+(ry*ch+y)*h/height;
         if (!(left>=0 && left<cp.clientWidth && top>=0 && top<cp.clientHeight)) return false;
         dot.style.cssText = 'position:absolute;width:2px;height:2px;pointer-events:auto';
         dot.style.left = left+'px'; dot.style.top = top+'px'; cp.append(dot);
@@ -89,9 +93,9 @@ def main():
             with Image.open(ROOT/'spr'/f'{ninja}_atlas.png') as src:
                 atlas = src.convert('RGBA')
             for j, side in enumerate(('p','e')):
-                cw,ch,row,w,h = page.evaluate(SCENE, [ninja,side])
-                points = head_points(atlas,cw,ch,row)
-                ok = bool(points) and page.evaluate(MEASURE,[points,row,ch,w,h,ninja])
+                cw,ch,row,col0,w,h = page.evaluate(SCENE, [ninja,side])
+                points = head_points(atlas,cw,ch,row,col0)
+                ok = bool(points) and page.evaluate(MEASURE,[points,row,col0,cw,ch,w,h,ninja])
                 if not ok:
                     alerts.append(f'{ninja}/{side}')
                 shot = Image.open(BytesIO(page.screenshot(clip={'x':0,'y':54,'width':1152,'height':420})))

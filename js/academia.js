@@ -9,7 +9,7 @@ let CSZ=30;   // diâmetro do retrato no painel (30 na Formação, 44 na Academi
 function cPor(id,name,cls){ const w=document.createElement('div'); w.className='cpor '+(cls||'');
   const c=document.createElement('i'); c.className='por'; w.appendChild(c); portrait(c,id,CSZ/40,CSZ,CSZ);   // zoom: cabeça com ~60% do círculo (conferido por tools/qa_retratos_mini.py)
   const n=document.createElement('small'); n.textContent=name; w.appendChild(n); return w; }
-function cBadge(st){ const b=document.createElement('span'); b.className='cbadge'; b.textContent=st; b.style.background=STC[st]; b.title=ST[st]; return b; }
+function cBadge(st){ const b=document.createElement('i'); b.className='cbadge cico'; b.style.backgroundImage=`url(${stIcoUrl(st)})`; b.title=ST[st]; return b; }
 function cArrow(){ const a=document.createElement('span'); a.className='carr'; a.textContent='→'; return a; }
 function drawCombos(el,placements,big){ if(!el)return; el.innerHTML=''; hideTip(); CSZ=big?38:30;
   const ids=comboIds(placements);
@@ -62,7 +62,7 @@ function drawAcad(){ BOARD=LAB_BOARD; ACT=[];
 // o time do Laboratório cumpre o desafio? (4 ninjas; no de Fogo, alguém de Fogo). Se não, o Lutar fica cinza: o card já diz o requisito
 const acadReady=c=>labTeam.length===4&&(!c.fire||labTeam.some(p=>N[p.id].el.includes('Fogo')));
 function acadFight(i){ const c=ACAD[i]; if(!acadReady(c))return;
-  sfx.ui('confirma'); acad={i,done:false}; provaOff(); startBattle(); }
+  sfx.ui('confirma'); acad={i,done:false}; expB=null; provaOff(); startBattle(); }
 $('aUse').onclick=()=>{ if(!labTeam.length)return; placed.length=0; labTeam.forEach(p=>placed.push({...p})); save(); sfx.ui('confirma'); const b=$('aUse'); b.textContent='Copiado!'; setTimeout(()=>b.textContent='Usar este time',1400); };
 $('aClear').onclick=()=>{ labTeam.length=0; sfx.ui('cancela'); drawAcad(); };
 $('aBack').onclick=()=>{ sfx.ui('cancela'); show('sForm'); };
@@ -74,12 +74,12 @@ function comboTitle(){ const rows=comboRows(comboIds(placed)), m=rows.length?row
 $('fComboT').onclick=()=>comboMin(!$('fComboW').classList.contains('min'));
 try{comboMin(localStorage.getItem('shinobi-combomin')==='1');}catch(e){}
 // ---- ficha do ninja (mesmo visual na Formação e no "segurar" da Academia; modelo: docs/refs/mock-ficha.png no repo de contexto) ----
-const stB=s=>s?`<span class="cbadge" style="background:${STC[s]}">${s}</span>`:'';
+const stB=stIcoHtml;
 function fichaHtml(id){ const d=N[id], n=d.normal, s=d.strong, j=d.jutsu, c=d.chase;
   const ex=sk=>(sk.burnChance?' + chance de Chamas':sk.dot?' + veneno':'')+(sk.stun?' + paralisa':'')+(sk.split?` · ${Math.round(sk.split*100)}%: acerta todos`:'');
   const row=(cls,lab,txt)=>`<div class="frow"><span class="flab ${cls}">${lab}</span><span>${txt}</span></div>`;
   return `<div class="fhead"><i class="fpor por"></i><div><b style="color:${shade(d.c)}">${d.name}</b><span class="chip">${d.el}</span><span class="chip">${d.role}</span></div></div>
-  <div class="fstat"><span>♥ Vida ${d.hp}</span><span>⚔ Ataque ${d.atk}</span><span>⛨ Defesa ${d.def}</span><span>» Esquiva ${d.dodge||0}</span></div>`
+  <div class="fstat"><span>♥ Vida ${d.hp}</span><span>⚔ Ataque ${d.atk}</span><span>⛨ Defesa ${d.def}</span><span>» Esquiva ${d.dodge||0}</span><span>Iniciativa ${d.iniciativa??INICIATIVA_BASE}</span></div>`
   +row('fb','Básico:',`${n.name} (${TG[n.target]})${n.cause?' → '+stB(n.cause):''}${ex(n)}`)
   +row('ff',`Forte (${Math.round(STRONG_CHANCE*100)}%):`,s?`${s.name}${s.cause?' → '+stB(s.cause):''}${ex(s)}`:'—')
   +row('fj','Jutsu:',`${j.name} · ${j.cost} chakra · ${j.desc}${j.cause?' → '+stB(j.cause):''}`)

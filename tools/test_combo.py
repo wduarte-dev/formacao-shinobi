@@ -111,10 +111,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=ROOT)
     scene([{"id": "iwao", "row": 0, "depth": 0}])
     r = page.evaluate("""async () => {
       const t=U.e[0]; await knock(t,'V'); const v=t.off.y; setState(t,null);
-      await knock(t,'L'); const l=t.off.y, an=t.an;
-      return {v, l, an};
+      await knock(t,'L'); const l=t.off.y, an=t.an, exp=an_of(t).trip?'trip':'knockdown';   // a rasteira usa 'trip' quando o atlas tem (Iwao remasterizado tem)
+      return {v, l, an, exp};
     }""")
-    assert r["v"] == -230 and -80 < r["l"] < 0 and r["an"] == "knockdown", r
+    assert r["v"] == -230 and -80 < r["l"] < 0 and r["an"] == r["exp"], r
 
     assert not errors, errors
     browser.close()

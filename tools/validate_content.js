@@ -22,6 +22,7 @@ function png(name){
   }catch(error){errors.push(name+' — '+error.message);return [0,0];}
 }
 for(const [id,unit] of Object.entries(N)){
+  if(unit.danoElemental!==undefined)check(Number.isFinite(unit.danoElemental)&&unit.danoElemental>=0,id+'.danoElemental','dano elemental inválido');
   for(const key of ['hp','atk','def'])check(Number.isFinite(unit[key])&&unit[key]>=(key==='def'?0:1),'N.'+id+'.'+key,'atributo inválido');
   check(SH[id]?.anim.idle&&SH[id].anim.cast,'N.'+id,'idle/cast ausente');
   for(const key of ['normal','jutsu','strong','chase','recast','volley']){
@@ -40,9 +41,9 @@ for(const [id,unit] of Object.entries(N)){
 for(const [id,v] of Object.entries(V2)){
   const [w,h]=png(id+'_atlas');
   check(SH[id].W===w&&SH[id].H===h,'V2.'+id,'dimensões divergentes do PNG');
-  for(const [name,[row,frames,fps,,,seq]] of Object.entries(v.a)){
+  for(const [name,[row,frames,fps,,,seq,,col0=0]] of Object.entries(v.a)){
     const path='V2.'+id+'.'+name;
-    check(Number.isInteger(row)&&row>=0&&(row+Math.ceil(frames/(w/192)))*160<=h,path,'animação fora do atlas');
+    check(Number.isInteger(row)&&row>=0&&Number.isInteger(col0)&&col0>=0&&(row+Math.ceil((col0+frames)/(w/192)))*160<=h,path,'animação fora do atlas');
     check(Number.isInteger(frames)&&frames>0&&Number.isFinite(fps)&&fps>0,path,'quadros ou FPS inválidos');
     if(seq)check(seq.length&&seq.every(x=>Number.isInteger(x)&&x>=0&&x<frames),path,'sequência fora da animação');
   }
@@ -60,7 +61,7 @@ for(const [id,use] of Object.entries(FXUSE)){
 }
 for(const mission of [...FOES,ACAD_FOE]){
   const cells=new Set();
-  for(const [id,row,depth] of mission.team){
+  for(const [id,row,depth] of mission.team){   // 4º item opcional = bônus {hp,atk} só dessa unidade
     const path='FOES.'+mission.name;
     check(Object.hasOwn(N,id),path,'ninja desconhecido: '+id);
     check([row,depth].every(x=>Number.isInteger(x)&&x>=0&&x<=2),path,'casa inválida');

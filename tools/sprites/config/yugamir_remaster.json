@@ -1,0 +1,126 @@
+{
+ "ninja": "yugamir",
+ "target_mass": 66.5,
+ "anims": {
+  "idle": {
+   "src": "sprites_novos/flow_yugamir/yugamir_idle_flow.png",
+   "cols": 4,
+   "cell": 400,
+   "fps": 12,
+   "loop": 1,
+   "pp": 1,
+   "ground": "g"
+  },
+  "entrada": {
+   "src": "sprites_novos/flow_yugamir/yugamir_entrada_aligned.png",
+   "cols": 3,
+   "cell": 560,
+   "fps": 10,
+   "loop": 0,
+   "pp": 0,
+   "ground": "f",
+   "stance": -1
+  },
+  "attack": {
+   "src": "sprites_novos/flow_yugamir/yugamir_attack_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "stance": -1
+  },
+  "strong": {
+   "src": "sprites_novos/flow_yugamir/yugamir_strong_flow.png",
+   "cols": 4,
+   "cell": 400,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "seals": {
+   "src": "sprites_novos/flow_yugamir/yugamir_seals_flow.png",
+   "cols": 4,
+   "cell": 400,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m"
+  },
+  "chase": {
+   "src": "sprites_novos/flow_yugamir/yugamir_chase_flow.png",
+   "cols": 4,
+   "cell": 560,
+   "fps": 24,
+   "loop": 0,
+   "pp": 0,
+   "ground": "m",
+   "stance": -1
+  }
+ },
+ "keep_old": [
+  "guard",
+  "stun",
+  "knockback",
+  "launched",
+  "knockdown",
+  "unhood",
+  "rehood"
+ ],
+ "alias": {
+  "hop": {
+   "of": "entrada",
+   "seq": [
+    3,
+    0,
+    3
+   ],
+   "fps": 16
+  },
+  "dodge": {
+   "of": "entrada",
+   "seq": [
+    3,
+    0,
+    3
+   ],
+   "fps": 14
+  },
+  "jutsu": {
+   "of": "seals",
+   "seq": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "fps": 24
+  }
+ },
+ "xstretch": 1.06,
+ "register": {
+  "hop_sprite": false,
+  "aura_kit": false,
+  "entry_step": 0,
+  "unlock": false
+ },
+ "keep_seq": {
+  "knockdown": [
+   0,
+   1,
+   2,
+   3,
+   6,
+   7
+  ]
+ }
+}

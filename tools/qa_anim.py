@@ -60,7 +60,8 @@ HOOK = r"""()=>{ window.QAL=[]; const L=(k,o)=>QAL.push(Object.assign({},o||{},{
  wrapA('chain',(side,t,count)=>L('chain',{t:nm(t),st:t.state}));
  wrap('comboLine',(name,count,id)=>L('chasePlayed',{u:id,s:name}));
  wrap('setAnim',(u,n)=>{ if(u&&u.side)L('anim',{u:nm(u),n}); });
- wrap('hurt',(t,d,c)=>L('hurt',{u:nm(t),d,c}));
+ // acerto = quando a TELA mostra o dano (tocador.js), não quando a regra calcula: na fatia 3b a regra resolve adiantada
+ if(typeof TELA==='object'&&TELA.dano){ const o=TELA.dano; TELA.dano=e=>{ try{L('hurt',{u:nm(e.t),d:e.d+(e.esc||0),c:e.cls});}catch(_){} return o(e); }; } else wrap('hurt',(t,d,c)=>L('hurt',{u:nm(t),d,c}));
  wrap('knock',(t,s)=>L('knock',{u:nm(t),s}));
  wrap('retrig',(el)=>{ if(el.id==='cut')L('fx',{n:'cut-in'}); });
  wrap('ink',text=>L('fx',{n:text}));
@@ -83,7 +84,7 @@ HOOK = r"""()=>{ window.QAL=[]; const L=(k,o)=>QAL.push(Object.assign({},o||{},{
 # Monta uma luta mínima com o HUD, sprites e efeitos normais, sem iniciar os turnos.
 REPLAY_SETUP = """async ({id, targetId, side, kind, clones, custom}) => {
     for (const ninja of [id, targetId]) {
-        if (!IDS.includes(ninja)) throw Error('Ninja desconhecido: ' + ninja);
+        if (!N[ninja]) throw Error('Ninja desconhecido: ' + ninja);
     }
     const skill = N[id][{chase:'chase', basico:'normal', forte:'strong', jutsu:'jutsu'}[kind]];
     if (!skill && !custom) throw Error(id + ' não tem ação ' + kind);
@@ -109,7 +110,7 @@ REPLAY_ACTION = """async ({side, kind, ko, rate}) => {
     Math.random = () => .5;
     const hp = target.hp, before = hitsR[side];
     if (kind === 'chase') {
-        await knock(target, skill.on);
+        poeEstado(target, skill.on); await knock(target, skill.on);   // fatia 3b: a regra grava o estado, o knock só posa
         const u = actor.id + ':' + side;
         QAL.push({k:'act', u, s:skill.name, kind, ts:Date.now()});
         try { await chain(side, target, 1); }
@@ -122,7 +123,8 @@ REPLAY_ACTION = """async ({side, kind, ko, rate}) => {
         try {
             if (kind === 'dragao') {
                 setField(actor, actor.d.jutsu.field);
-                await kazanSkill(actor, actor.d.recast);
+                const R = adianta(() => resolveKazan(actor, actor.d.recast));   // fatia 3b: regra resolve, a tela toca
+                try { await kazanSkill(R); } finally { tocaTudo(); }
             } else if (kind === 'contador') {
                 window.qaReplayCounter = true;
                 hitsR[side] = actor.d.combo.at; actor.comboUsed = false;

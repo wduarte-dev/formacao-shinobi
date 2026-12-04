@@ -1,0 +1,7 @@
+{
+  "name": "formacao-shinobi-tools",
+  "private": true,
+  "devDependencies": {
+    "acorn": "8.19.0"
+  }
+}

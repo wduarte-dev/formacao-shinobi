@@ -73,7 +73,7 @@ def cmd_snippets(nid):
         g = lambda i: names[i] if i < len(names) else names[0]
         print(f" {nid}:{{hit:'{g(1)}',jutsu:'{g(2)}',chase:'{g(3)}',imp:'{g(4)}',aura:'{g(5)}',proj:'{g(0)}'}},")
         print('// + FXMOVE (como cada efeito se mexe) e complemento em código (fxCont/jutsuFx), regra de 22/11.\n')
-    print('// js/data.js — objeto N (esqueleto; hits = fração do contato de cada golpe, ver docs/fluidez.md):')
+    print('// js/data.js — objeto N (esqueleto; hits = fração do contato de cada golpe, ver formacao-shinobi-ctx/animacao/fluidez.md):')
     print(f""" {nid}:{{name:'{nid.title()}',el:'Neutro',c:'#e8803a',role:'Atacante',hp:900,atk:100,def:15,dodge:10,
   normal:{{name:'Basico',mult:.45,target:'front',hits:[.2,.5,.8]}},
   jutsu:{{name:'Jutsu',cost:40,cd:2,mult:1,target:'front',an:'atk2',desc:'...'}},
@@ -126,7 +126,7 @@ def cmd_checklist(nid):
         ('N em js/data.js', has('js/data.js', rf"\b{nid}:\{{name:")),
         ('FXA/FXUSE em js/fx.js', has('js/fx.js', rf'\b{nid}:\{{hit:')),
         ('sons gerados (audio/sfx: -atk, -chase, esq-, jutsux-)', all(os.path.exists(f'{ROOT}/audio/sfx/{f}.ogg') for f in (f'{nid}-atk', f'{nid}-chase', f'esq-{nid}', f'jutsux-{nid}'))),
-        ('ficha em docs/ninjas.md (repo de contexto)', hasctx('docs/ninjas.md', nid.title())),
+        ('ficha em formacao-shinobi-ctx/ninjas/fichas.md (repo de contexto)', hasctx('ninjas/fichas.md', nid.title())),
         ('patch notes (docs/patch-notes.md)', has('docs/patch-notes.md', nid.title())),
     ]
     for t, ok in items: print(('✅' if ok else '⬜'), t)

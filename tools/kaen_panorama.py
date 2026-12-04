@@ -20,7 +20,7 @@ anims = []
 for n, a in spec.animations.items():
     seq = list(a.sequence) or list(range(a.frames))
     st = 'novo' if n in NOVO else 'antigo'
-    anims.append(dict(n=n, row=a.row, frames=a.frames, fps=a.fps, loop=a.loop, pp=a.pingpong, seq=seq, st=st, nota=NOVO.get(n) or PEND.get(n, '')))
+    anims.append(dict(n=n, row=a.row, col=a.col, frames=a.frames, fps=a.fps, loop=a.loop, pp=a.pingpong, seq=seq, st=st, nota=NOVO.get(n) or PEND.get(n, '')))
 anims.sort(key=lambda x: (x['st'] != 'novo', x['n']))
 novos = sum(a['st'] == 'novo' for a in anims)
 html = """<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,7 +46,7 @@ if(a.pp&&n>1){const p=2*n-2;i%=p;if(i>=n)i=p-i}else i=a.loop?i%n:Math.min(i,n-1)
 if(!a.loop&&!a.pp&&Math.floor(t*a.fps/1000)>=n+Math.ceil(a.fps*.6))return -1;return a.seq[i]}
 const COLS=__COLS__;
 function tick(t){for(const [a,c] of cv){const f=frameOf(a,t%(((a.frames/a.fps)*1000)+1200));if(f<0)continue;
-c.clearRect(0,0,CW,CH);const col=f%COLS,row=a.row+Math.floor(f/COLS);c.drawImage(img,col*CW,row*CH,CW,CH,0,0,CW,CH)}requestAnimationFrame(tick)}
+c.clearRect(0,0,CW,CH);const cell=(a.col||0)+f,col=cell%COLS,row=a.row+Math.floor(cell/COLS);c.drawImage(img,col*CW,row*CH,CW,CH,0,0,CW,CH)}requestAnimationFrame(tick)}
 img.onload=()=>requestAnimationFrame(tick);
 </script></html>"""
 html = html.replace('__COLS__', str(spec.columns)).replace('__DATA__', json.dumps(anims, ensure_ascii=False)).replace('__RESUMO__', f'{novos} de {len(anims)} animações já no estilo novo.')

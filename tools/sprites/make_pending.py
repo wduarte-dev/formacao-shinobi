@@ -3,10 +3,10 @@
 Monta a fila de geração de sprites pro ChatGPT em sprites_novos/GERAÇÃO_PENDENTE/.
 Uso: python3 tools/sprites/make_pending.py <ninja> --rows   (MODO LINHA, o padrão novo do Utsushi)\n     python3 tools/sprites/make_pending.py <ninja> [A1 A1B A2 ...]   (modo sheet antigo)   (sem lotes = cadeia completa do ninja novo)
 Cria jobs/<NN>_<ninja>_<lote>/ com prompt.txt + refs + ANEXOS.txt + SAIDA.txt e acrescenta linhas em FILA.md.
-Prompts vêm de ../formacao-shinobi-ctx/docs/refs/<ninja>_<lote>_prompt.txt (gerados por gen_prompts_lotes.py)."""
+Prompts vêm de ../formacao-shinobi-ctx/arte/refs/<ninja>_<lote>_prompt.txt (gerados por gen_prompts_lotes.py)."""
 import os, sys, shutil, re
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-CTX = os.path.join(R, '..', 'formacao-shinobi-ctx', 'docs', 'refs')
+CTX = os.path.join(R, '..', 'formacao-shinobi-ctx', 'arte', 'refs')
 BASE = os.path.join(R, 'sprites_novos', 'GERAÇÃO_PENDENTE')
 # lote -> lote cujo PNG aprovado vai anexado (None = só a ref do elenco). STYLE = 1 frame de idle pra aprovar o visual
 # antes de gastar geração nos sheets; A1 anexa elenco_ref + STYLE aprovado. Use --no-style se o ninja já tem A1 (ex.: Utsushi).

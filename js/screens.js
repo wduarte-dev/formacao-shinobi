@@ -1,33 +1,44 @@
 // screens.js — telas: título, hub, formação, mapa, galeria
 "use strict";
 /* ================= TELAS ================= */
-const SCR=['sTitle','sHub','sForm','sMap','sGal','sBattle','sAcad'];
+const SCR=['sTitle','sHub','sForm','sMap','sGal','sBattle','sAcad','sExp'];
 function show(id){ const enteringFormation=id==='sForm'&&$('sForm').classList.contains('hide');
   if(drag){ drag=null; $('drag').classList.add('hide'); holdEnd(); }
   SCR.forEach(s=>$(s).classList.toggle('hide',s!==id)); ACT=[]; battleOn=false;
-  if(id==='sHub')drawHub(); if(id==='sForm')drawForm(enteringFormation); if(id==='sAcad')drawAcad(); if(id==='sMap')drawMap(); if(id==='sGal')drawGal(); }
+  if(id==='sHub')drawHub(); if(id==='sForm')drawForm(enteringFormation); if(id==='sAcad')drawAcad(); if(id==='sMap')drawMap(); if(id==='sGal')drawGal(); if(id==='sExp'&&typeof drawExp==='function')drawExp(); }
 // celular mais largo que 16:9: o palco continua 1152x648 (layout intacto), mas o cenário se estende pras laterais com as pontas da
 // própria imagem ESPELHADAS (emenda invisível, chão na mesma altura). Gera uma vez por imagem (canvas → blob) e guarda.
-const BGX={}, BGE=300;
+const BGX={}, BGX_ORDER=[], BGE=360;
 function bgExt(el,src){ el.classList.remove('ext'); el.style.backgroundImage=`url(${src})`; el.dataset.bg=src;
-  return (BGX[src]||(BGX[src]=new Promise(res=>{ const im=new Image(); im.onerror=()=>res(null);
-    im.onload=()=>{ try{ const w=im.width, h=im.height, E=Math.round(BGE*w/1152), c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w+2*E; c.height=h;
-      x.drawImage(im,E,0); x.save(); x.translate(E,0); x.scale(-1,1); x.drawImage(im,0,0,E,h,0,0,E,h); x.restore();
-      x.save(); x.translate(E+w,0); x.scale(-1,1); x.drawImage(im,w-E,0,E,h,-E,0,E,h); x.restore();
-      c.toBlob(b=>res(b?URL.createObjectURL(b):null)); }catch(e){ res(null); } };   // por file:// o canvas fica "sujo": segue sem estender
-    im.src=src; }))).then(u=>{ if(u&&el.dataset.bg===src){ el.style.backgroundImage=`url(${u})`; el.classList.add('ext'); } }); }
+  if(!BGX[src]){
+    BGX_ORDER.push(src);
+    while(BGX_ORDER.length>5){ const old=BGX_ORDER.find(k=>k!=='bg/sakura.png'&&k!==src); if(!old)break; BGX_ORDER.splice(BGX_ORDER.indexOf(old),1);
+      const p=BGX[old]; delete BGX[old]; p?.then(u=>{ if(u&&u.startsWith('blob:'))URL.revokeObjectURL(u); }); }
+    BGX[src]=new Promise(res=>{ const im=new Image(); im.onerror=()=>res(null);
+      im.onload=()=>{ try{ const w=im.width, h=im.height, E=Math.round(BGE*w/1152), c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w+2*E; c.height=h;
+        x.drawImage(im,E,0); x.save(); x.translate(E,0); x.scale(-1,1); x.drawImage(im,0,0,E,h,0,0,E,h); x.restore();
+        x.save(); x.translate(E+w,0); x.scale(-1,1); x.drawImage(im,w-E,0,E,h,-E,0,E,h); x.restore();
+        c.toBlob(b=>{ c.width=c.height=0; res(b?URL.createObjectURL(b):null); }); }catch(e){ res(null); } };   // por file:// o canvas fica "sujo": segue sem estender
+      im.src=src; });
+  }
+  return BGX[src].then(u=>{ if(u&&el.dataset.bg===src){ el.style.backgroundImage=`url(${u})`; el.classList.add('ext'); } }); }
 document.querySelectorAll('.bgi').forEach(el=>{ const m=(el.getAttribute('style')||'').match(/url\(([^)]+)\)/); if(m)bgExt(el,m[1].replace(/["']/g,'')); });
-// escala do palco. Em tela cheia/app instalado usa o tamanho da TELA (não da janela): puxar a cortina de notificações mostra a
-// barra do sistema por cima e encolhia a janela (o jogo diminuía). Redimensionamento com atraso curto: rotação/teclado não piscam.
+// escala do palco + REGRA GLOBAL DE COBERTURA: calcula a sobra exata do viewport além do palco 1152x648
+// para que todo fundo, plano, vídeo cinematográfico, cortina, cut-in e overlay preencha 100% da tela sem vazar bordas.
 function fitStage(){ const full=document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone;
   let w=innerWidth, h=innerHeight;
   if(full&&screen.width&&screen.height){ const land=w>=h; w=land?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height); h=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height); }
   const wrap=$('wrap');
   w-=Math.max(0,innerWidth-wrap.clientWidth); h-=Math.max(0,innerHeight-wrap.clientHeight);
   const s=Math.min(w/1152,h/648), stage=$('stage');
-  const bleed=Math.max(0,Math.ceil((w/s-1152)/2))+22;
-  stage.style.setProperty('--field-bleed',`${Math.max(300,bleed)}px`);
-  stage.style.setProperty('--plan-bleed',`${bleed}px`);
+  const extraX=Math.max(0,Math.ceil((w/s-1152)/2)), extraY=Math.max(0,Math.ceil((h/s-648)/2));
+  const safeX=extraX+36, safeY=extraY+36;   // +36 px cobre o maior shake do motor (shake(2.1) ≈ 26 px) sem revelar borda
+  stage.style.setProperty('--vp-bleed-x',`${extraX+2}px`);
+  stage.style.setProperty('--vp-bleed-y',`${extraY+2}px`);
+  stage.style.setProperty('--bleed-x',`${safeX}px`);
+  stage.style.setProperty('--bleed-y',`${safeY}px`);
+  stage.style.setProperty('--field-bleed',`${Math.max(BGE,safeX)}px`);
+  stage.style.setProperty('--plan-bleed',`${safeX}px`);
   stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
 let fitT=0;
 addEventListener('resize',()=>{ cancelAnimationFrame(fitT); fitT=requestAnimationFrame(fitStage); }); document.addEventListener('fullscreenchange',fitStage); fitStage();
@@ -36,7 +47,7 @@ document.querySelectorAll('.petals').forEach(p=>{for(let i=0;i<22;i++){const d=d
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{sfx.ui('cancela');show('sHub');});
 $('sTitle').onclick=()=>{if(matchMedia('(pointer:coarse)').matches&&!STANDALONE)goFull(); initAudio(); sfx.ui('titulo'); show('sHub'); musMenu();};
 $('sTitle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('sTitle').click();$('hMap').focus();}};
-$('hMap').onclick=()=>{sfx.ui('clique');show('sMap');}; $('hForm').onclick=()=>{sfx.ui('clique');show('sForm');}; $('hGal').onclick=()=>{sfx.ui('clique');show('sGal');};
+$('hMap').onclick=()=>{sfx.ui('clique');show('sMap');}; $('hExp').onclick=()=>{sfx.ui('clique');show('sExp');}; $('hForm').onclick=()=>{sfx.ui('clique');show('sForm');}; $('hGal').onclick=()=>{sfx.ui('clique');show('sGal');};
 $('hSnd').onclick=()=>{sndOn=!sndOn; $('hSnd').classList.toggle('on',sndOn); $('hSnd').setAttribute('aria-pressed',sndOn); sndApply(); sfx.arm();};
 function liteUi(){document.body.classList.toggle('lite',lite); $('hLite').classList.toggle('on',lite);}
 $('hLite').onclick=()=>{lite=!lite; save(); liteUi();}; liteUi();
@@ -54,7 +65,6 @@ $('hFull').onclick=toggleFull; $('instOk').onclick=()=>$('instHelp').classList.a
 if(STANDALONE)$('hFull').classList.add('hide');   // instalado como app: já abre em tela cheia
 
 // posição dos pés de cada casa do tabuleiro (lado do jogador; o inimigo é espelhado)
-function cell(row,depth){return{x:[470,370,270][depth]+(1-row)*16,y:[424,478,532][row]};}   // casa no campo de BATALHA (pos em state.js)
 function formCell(row,depth){const c=cell(row,depth); return{x:c.x,y:c.y-92};}   // Formação: mesmo grid, 92px acima (embaixo fica o painel de Combos)
 
 /* ---- menu ---- */
@@ -161,11 +171,13 @@ $('fClear').onclick=()=>{placed.length=0;save();drawForm();};
 $('fDone').onclick=()=>{sfx.ui('confirma');show('sHub');};
 
 /* ---- mapa de fases ---- */
-const NODE=[[76,372],[196,268],[330,350],[430,206],[500,96]];
+const NODE=[[76,372],[196,268],[330,350],[430,206],[500,96],[290,150],[392,58]];   // 5 da fila + lateral (ramal do nó 2) + secreta (ramal da lateral)
+const BRANCH=[[1,5],[5,6]];
 function drawMap(){
-  if(foeIx>unlocked)foeIx=unlocked;
-  const m=$('mMap'); m.innerHTML=`<svg viewBox="0 0 574 470"><polyline points="${NODE.map(n=>n.join(',')).join(' ')}" fill="none" stroke="#7a5230" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/></svg>`;
-  FOES.forEach((f,i)=>{ const b=document.createElement('button'), lock=i>unlocked, done=i<unlocked;
+  if(!foeAvail(foeIx))foeIx=Math.min(unlocked,LIN-1);
+  const m=$('mMap'); m.innerHTML=`<svg viewBox="0 0 574 470"><polyline points="${NODE.slice(0,LIN).map(n=>n.join(',')).join(' ')}" fill="none" stroke="#7a5230" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/>${BRANCH.filter(([a,b])=>foeAvail(b)||foeAvail(a)&&FOES[b].side&&!FOES[b].secret).map(([a,b])=>`<line x1="${NODE[a][0]}" y1="${NODE[a][1]}" x2="${NODE[b][0]}" y2="${NODE[b][1]}" stroke="#7a5230" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/>`).join('')}</svg>`;
+  FOES.forEach((f,i)=>{ if(f.side&&!foeAvail(i)&&(f.secret||!foeAvail(BRANCH.find(x=>x[1]===i)[0])))return;   // lateral some até a fila chegar nela; a secreta só aparece depois de revelada
+    const b=document.createElement('button'), lock=!foeAvail(i), done=foeDone(i);
     b.className='node'+(lock?' lock':'')+(done?' done':'')+(i===foeIx?' sel':''); b.style.left=NODE[i][0]+'px'; b.style.top=NODE[i][1]+'px';
     b.innerHTML=lock?'<i style="background-image:url(ui/lock.png)"></i>':done?'<i style="background-image:url(ui/check.png)"></i>':String(i+1);
     b.onclick=()=>{ if(lock)return; foeIx=i; sfx.ui('missao'); drawMap(); }; m.appendChild(b);
@@ -174,7 +186,7 @@ function drawMap(){
   s.innerHTML=`<h4>${foeIx+1}. ${f.name}</h4><div>Dificuldade: <b>${f.lvl}</b></div><div>Inimigos:</div><div id="mFoes"></div><div>${f.team.map(t=>N[t[0]].name+' ('+N[t[0]].el+')').join(', ')}</div>`;
   ACT=[]; f.team.forEach((t,i)=>actor(t[0],1.75,44+i*70,136,$('mFoes'),true));   // cabe no painel (antes o 4º saía pra fora)
   const b=document.createElement('button'); b.className='btn'; b.textContent=placed.length?'Lutar':'Montar o time';
-  b.onclick=()=>{ if(!placed.length)show('sForm'); else{ acad=null; provaOff(); startBattle(); } }; s.appendChild(b);
+  b.onclick=()=>{ if(!placed.length)show('sForm'); else{ acad=null; expB=null; provaOff(); startBattle(); } }; s.appendChild(b);
 }
 
 /* ---- galeria ---- */
@@ -211,7 +223,7 @@ function galTip(b,label,ms=1400){ const t=$('gTip'), r=b.getBoundingClientRect()
   t.textContent=label; t.classList.add('on'); t.style.left=((r.left+r.width/2-w.left)/k)+'px'; t.style.top=((r.top-w.top)/k-6)+'px';
   clearTimeout(gTipT); if(ms)gTipT=setTimeout(()=>t.classList.remove('on'),ms); }
 function galChips(box,items,set,cls){ box.innerHTML=''; items.forEach(([k,label])=>{ const b=document.createElement('button'); b.className='gchip'+(set.has(k)?' on':''); b.dataset.k=k; b.setAttribute('aria-label',label);
-  const ic=document.createElement('i'); ic.className='ico'; ic.style.backgroundImage=`url(ui/ico/${icoFile(cls+'-'+k)}.png)`; b.appendChild(ic);
+  const ic=document.createElement('i'); ic.className='ico'; ic.style.backgroundImage=cls==='st'?`url(${stIcoUrl(k)})`:`url(ui/ico/${icoFile(cls+'-'+k)}.png)`; b.appendChild(ic);
   let hold=null, held=false;
   b.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse')galTip(b,label,0); });
   b.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'){ clearTimeout(gTipT); $('gTip').classList.remove('on'); } });
@@ -240,11 +252,11 @@ function drawGal(center=true){
   const before=d.chase?IDS.filter(o=>o!==sel&&[N[o].normal.cause,N[o].jutsu.cause,N[o].chase?.cause,N[o].strong&&N[o].strong.cause].includes(d.chase.on)).map(o=>N[o].name):[];
   const st=(t,v,m,c)=>`<div class="stt"><span>${t}</span><div class="bar ${c}"><i style="width:${Math.round(v/m*100)}%"></i></div><b>${v}</b></div>`;
   $('gInfo').innerHTML=`<h4 style="color:${shade(d.c)}">${d.name}</h4><span class="chip" style="margin:0">${d.el}</span><span class="chip">${d.role}</span>
-   <div style="height:8px"></div>${st('Vida',d.hp,1500,'g')}${st('Ataque',d.atk,140,'r')}${st('Defesa',d.def,50,'b')}
+   <div style="height:8px"></div>${st('Vida',d.hp,1500,'g')}${st('Ataque',d.atk,140,'r')}${st('Defesa',d.def,50,'b')}<div>Iniciativa ${d.iniciativa??INICIATIVA_BASE}</div>
    <p><u>Normal:</u> ${n.name}. Alvo: ${TG[n.target]}${n.cause?'. Deixa '+ST[n.cause]:''}${n.burnChance?'. Terra, 75% de chance de dividir em duas chamas, 50% de queimar':n.dot?'. Envenena':''}${n.split?`. ${Math.round(n.split*100)}% de chance de se multiplicar e acertar todos`:''}.</p>
    ${d.strong?`<p><u>Forte</u> (30% de chance por ação sem jutsu): ${d.strong.name}. Alvo: ${TG[d.strong.target]}${d.strong.cause?'. Deixa '+ST[d.strong.cause]:''}${d.strong.stun?'. Paralisa':''}${d.strong.dot?'. Envenena':''}.</p>`:''}
    <p><u>Jutsu:</u> ${j.name} (${j.cost} de chakra, recarga ${d.recast?.cd??j.cd}). Alvo: ${TG[j.target]}; ${j.desc}${j.cause?'. Deixa '+ST[j.cause]:''}.</p>
-   ${d.passive?`<p><u>${d.passive}</u> — um clone absorve o primeiro golpe recebido na rodada.</p>`:''}
+   ${(d.passives||[]).length?d.passives.slice(0,2).map(p=>`<p><u>${p.nome||d.passive||'Passiva'}</u> — ${passivaTxt(p)}</p>`).join(''):`<p><u>Passiva</u> — ???</p>`}
    ${d.chase?`<p><u>Perseguição:</u> ${d.chase.name}. Persegue ${ST[d.chase.on]} e deixa ${ST[d.chase.cause]}.</p>`:
    `<p><u>${d.recast.name}</u> (${d.recast.cost} de chakra). ${d.recast.desc}.</p>
    <p>Imune a D/L/V/R.</p>`}
